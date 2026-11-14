@@ -72,10 +72,6 @@
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
-.natal .preview-note {
-  padding: 8px 20px; color: #65452e; background: #eee3ce;
-  text-align: center; font-size: .75rem; line-height: 1.5; letter-spacing: .015em;
-}
 /* The original site shell, with the Christmas palette. */
 .natal .navbar-glass {
   position: fixed; inset: 0 0 auto; z-index: 50; min-height: 70px;
@@ -400,7 +396,7 @@
   .natal *, .natal *::before, .natal *::after { scroll-behavior: auto !important; transition: none !important; }
 }
 @media print {
-  .natal .preview-note, .natal .navbar-glass, .natal .catalog-tools,
+  .natal .navbar-glass, .natal .catalog-tools,
   .natal .whatsapp-float, .natal .privacy-banner,
   .natal .product-order, .natal .product-open, .natal dialog { display: none !important; }
   .natal { padding: 0; background: white; color: black; }

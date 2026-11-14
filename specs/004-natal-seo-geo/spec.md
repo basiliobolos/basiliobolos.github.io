@@ -376,3 +376,17 @@ conferir contagens derivadas, seleções corretas e exclusão de itens em rascun
 
 - O hub e todas as páginas filhas de Natal usam o mesmo fundo verde suave
   no hero, com texto escuro legível e distinto do fundo creme do catálogo.
+
+### Aviso e navegação compartilhada
+
+- Remover a faixa Prévia · fotos e preços provisórios, mantendo os gates de
+  publicação e noindex da revisão local.
+- A navbar usa os mesmos itens, ordem e submenu dentro e fora do Natal.
+  A presença do item Natal é decidida uma só vez para todo o site; na revisão
+  local ele aparece em todas as páginas. Cores da coleção podem ser próprias.
+
+### Textos de divulgação sem rótulo de prévia
+
+- Usar somente Um presente doce. no título da chamada de Natal.
+- Remover Prévia do rótulo da chamada e omitir a FAQ exclusiva de prévia em
+  todas as páginas renderizadas, preservando os controles de publicação.

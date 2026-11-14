@@ -353,3 +353,10 @@ conteúdo ao trocar versão e recolher o menu ao abrir um item.
 Aplicar pine-light ao seletor compartilhado .natal .hero. Usar ink na descrição
 e nota para preservar contraste. A regra atende às cinco rotas e futuras filhas
 que reutilizem o template de Natal.
+
+### Navbar com os mesmos itens
+
+Remover o banner visual de prévia sem mudar publicado:false ou robôs.
+A navbar compartilhada calcula showNatal pelo mesmo registro em todas as
+páginas: registro habilitado no modo local e registro público no build normal.
+Retirar o override próprio da coleção; preservar submenu, destinos e cores.

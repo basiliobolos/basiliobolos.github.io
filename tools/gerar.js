@@ -379,7 +379,8 @@ ${ldScripts}
 </head>`;
 }
 
-function navbar(active, { icon: renderIcon, nativeDropdown = false, message, showNatal = natalPublico.some(ctx => ctx.pagina.rota === '/natal/'), closed = false } = {}) {
+function navbar(active, { icon: renderIcon, nativeDropdown = false, message, closed = false } = {}) {
+  const showNatal = (natalPreview ? natalRegistro : natalPublico).some(ctx => ctx.pagina.rota === '/natal/');
   const isProductPage = produtos.some((p) => p.slug === active);
   const glyph = (name, fa) => renderIcon ? renderIcon(name) : `<i class="fa-solid fa-${fa}" aria-hidden="true"></i>`;
   const item = (href, label, slug) => `
@@ -779,7 +780,7 @@ function chamadaNatal() {
   }).join('');
   return `<section class="natal-callout" id="natal-em-destaque" data-natal-promotion data-natal-until="${esc(info.fimExclusivo)}" aria-labelledby="natal-callout-title">
     <div class="container"><div class="natal-callout-card">
-      <div class="natal-callout-copy"><div><p class="natal-callout-eyebrow">${esc(natalPreview ? `Prévia · ${info.eyebrow}` : info.eyebrow)}</p>
+      <div class="natal-callout-copy"><div><p class="natal-callout-eyebrow">${esc(info.eyebrow)}</p>
         <h2 id="natal-callout-title">${esc(info.titulo)}</h2><p class="natal-callout-description">${esc(info.descricao)}</p></div>
         <a class="natal-callout-button" href="/natal/">${esc(info.botao)} <span aria-hidden="true">→</span></a>
       </div><div class="natal-feature-grid">${cards}</div>
@@ -1619,7 +1620,7 @@ function renderNatal(ctx) {
   }).join('');
   const cardCount = ctx.itensPrincipais.length;
   const data = { produtos: selected.map(natalCatalogo.produtoPublico), pedidos, pagina: page.id, ano: natal.ano, encerrada: ctx.encerrada, corporativo: corporate, contatoGeral: defaultWa };
-  const faq = [...ctx.faq.filter(f => ctx.publico ? f.id !== 'previa' : true).filter(f => !ctx.encerrada || !['agenda', 'como-pedir'].includes(f.id)), {
+  const faq = [...ctx.faq.filter(f => f.id !== 'previa').filter(f => !ctx.encerrada || !['agenda', 'como-pedir'].includes(f.id)), {
     pergunta: natal.seo.faqLocal.pergunta,
     resposta: `${natal.seo.faqLocal.resposta} Endereço: ${site.endereco.rua}, ${site.endereco.bairro}, ${site.endereco.cidade}/${site.endereco.uf}. Atendemos ${site.bairrosAtendidos.join(', ')}. ${site.politicas.retirada}`
   }, { pergunta: 'Como funcionam retirada e pagamento?', resposta: `${site.politicas.retirada} ${site.politicas.antecedencia} ${site.politicas.confirmacao} ${site.politicas.pagamento}` }];
@@ -1665,8 +1666,7 @@ function renderNatal(ctx) {
     <script id="natal-data" type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
     </head><body class="natal" data-catalog-page="${page.id}" data-campaign-year="${natal.ano}">
     <a href="#catalogo" class="skip-link">Pular para o catálogo</a>
-    ${ctx.publico ? '' : `<div class="preview-note">${esc(natal.preview)}</div>`}
-    ${navbar('natal', { icon, nativeDropdown: true, message: ctx.encerrada ? site.mensagemPadrao : corporate ? 'Olá! Quero um orçamento para minha empresa.' : 'Olá! Quero fazer uma encomenda da coleção de Natal.', showNatal: true, closed: ctx.encerrada })}
+    ${navbar('natal', { icon, nativeDropdown: true, message: ctx.encerrada ? site.mensagemPadrao : corporate ? 'Olá! Quero um orçamento para minha empresa.' : 'Olá! Quero fazer uma encomenda da coleção de Natal.', closed: ctx.encerrada })}
     <main>${breadcrumb(crumbs.map((c, i) => i === crumbs.length - 1 ? { nome: c.nome } : c))}<section class="hero"><div class="n-wrap hero-grid"><div class="hero-copy"><p class="eyebrow">${icon('star')} ${esc(natal.hero.eyebrow)}</p><h1 class="hero-title">${esc(page.h1)}</h1><p class="hero-description">${esc(page.introducao)}</p>${ctx.encerrada ? `<p class="agenda-note" role="status">Agenda de Natal encerrada. ${esc(natal.agenda.mensagem)}</p>` : ''}<div class="hero-actions"><a class="n-button" href="#catalogo">Ver presentes ${icon('arrow')}</a></div><nav class="selection-links" aria-label="Coleções de Natal">${links.map(other => `<a class="text-link" href="${other.pagina.rota}">${esc(other.pagina.nome)}</a>`).join('')}</nav><p class="hero-note">${icon('pin')} ${esc(natal.hero.nota)}</p></div><div class="hero-art"><div class="hero-main">${photo(natal.hero.alt || natal.hero.foto, 'dee7da', true, natal.hero.imagem, natal.hero.largura, natal.hero.altura)}</div><div class="hero-small">${photo(natal.hero.altMenor || natal.hero.fotoMenor, 'eee7d9', false, natal.hero.imagemMenor)}</div><span class="hero-seal">${icon('star')} ${esc(natal.hero.selo)}</span></div></div></section>
     <section class="catalog-section" id="catalogo" aria-labelledby="catalog-title"><div class="n-wrap"><div class="section-heading"><h2 id="catalog-title">${esc(natal.catalogo.titulo)}</h2></div>
     <div class="catalog-tools js-only"><nav class="category-nav" aria-label="Filtrar por tipo de produto"><button type="button" class="category-button" data-category="todos" aria-pressed="true">${icon('gift')} Ver tudo</button>${filterCategories.map(c => `<button type="button" class="category-button" data-category="${esc(c.id)}" aria-pressed="false">${icon(c.icone)} ${esc(c.nome)}</button>`).join('')}</nav><div class="filter-row"><div class="search-field"><label class="sr-only" for="product-search">Buscar por produto ou presente</label>${icon('search')}<input type="search" id="product-search" placeholder="O que você procura?" autocomplete="off"></div></div><p class="catalog-status" id="catalog-status" role="status" aria-live="polite">${cardCount} presentes para descobrir</p></div>

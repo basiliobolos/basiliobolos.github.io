@@ -250,6 +250,10 @@ async function chamadas(browser) {
   const output = executarGerador(undefined, undefined, { preview: true });
   const origin = await servir(output);
   const end = Date.parse(data.divulgacao.fimExclusivo);
+  const readNavigation = nav => ({
+    items: [...nav.querySelectorAll('.navbar-nav > li')].map(item => item.querySelector(':scope > a, :scope > button').textContent.replace(/\s+/g, ' ').trim()),
+    products: [...nav.querySelectorAll('.dropdown-item')].map(link => ({ label: link.textContent.trim(), href: link.getAttribute('href') }))
+  });
   for (const route of ['/', '/404.html']) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const errors = [];
@@ -269,6 +273,16 @@ async function chamadas(browser) {
     check(await promotion.isVisible() && await link.isVisible(), `${route}: chamada sazonal visível até 31/12`);
     check(await page.locator('meta[name="robots"]').getAttribute('content') === 'noindex, nofollow', 'Home/404 locais continuam noindex');
     if (route === '/') {
+      check(!/pr[eé]via/iu.test(await page.locator('#natal-em-destaque').innerText()), 'Chamada da home sem rótulo de prévia');
+      const commonNavigation = await page.locator('#mainNav').evaluate(readNavigation);
+      check(commonNavigation.items.includes('Natal'), 'Prévia tem o item Natal também fora da coleção');
+      for (const ctx of registro) {
+        await page.goto(`${origin}${ctx.pagina.rota}`, { waitUntil: 'domcontentloaded' });
+        const navigation = await page.locator('#mainNav').evaluate(readNavigation);
+        check(JSON.stringify(navigation) === JSON.stringify(commonNavigation), `${ctx.pagina.id}: mesmos itens, ordem e submenu da navbar principal`);
+        check(await page.locator('.preview-note').count() === 0 && !/pr[eé]via/iu.test(await page.locator('body').innerText()), `${ctx.pagina.id}: faixa de prévia removida`);
+      }
+      await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
       check(await promotion.evaluate(el => el.previousElementSibling.id === 'hero'), 'Chamada fica logo após a abertura da home');
       await page.mouse.move(0, 0);
       const colors = await page.locator('.natal-callout-card').evaluate(el => ({ light: getComputedStyle(el).backgroundColor, red: getComputedStyle(el.querySelector('.natal-callout-button')).backgroundColor, text: getComputedStyle(el).color, buttonText: getComputedStyle(el.querySelector('.natal-callout-button')).color }));
