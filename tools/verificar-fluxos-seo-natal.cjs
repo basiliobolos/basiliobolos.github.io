@@ -1,0 +1,370 @@
+'use strict';
+// QA local, sem screenshots, tráfego de analytics ou mudanças nos dados comerciais.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const { chromium } = require('playwright');
+const { criarRegistro } = require('./natal-catalogo.cjs');
+const { executarGerador, fixtureAprovada } = require('./verificar-seo-natal.cjs');
+const data = require('../data/natal.json');
+const site = require('../data/site.json');
+const registro = criarRegistro(data, site);
+const servers = [];
+let checks = 0;
+const check = (value, label) => { assert.ok(value, label); checks++; };
+async function servir(output) {
+  const base = path.resolve(__dirname, '../dist');
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.jpeg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml' };
+  const server = http.createServer((req, res) => {
+    const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
+    const rel = pathname.slice(1) + (pathname.endsWith('/') ? 'index.html' : '');
+    const target = path.resolve(base, rel);
+    if (!target.startsWith(base + path.sep)) { res.writeHead(403).end(); return; }
+    const content = output?.get(rel);
+    if (content !== undefined) { res.writeHead(200, { 'content-type': types[path.extname(rel)] || 'text/plain' }).end(content); return; }
+    if (output && !/^(css|js|assets)\//.test(rel)) { res.writeHead(404).end(); return; }
+    try { const body = fs.readFileSync(target); res.writeHead(200, { 'content-type': types[path.extname(rel)] || 'application/octet-stream' }).end(body); }
+    catch { res.writeHead(404).end(); }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  servers.push(server);
+  return `http://127.0.0.1:${server.address().port}`;
+}
+async function pagina(browser, ctx, origin) {
+  const main = ctx.itensPrincipais;
+  const products = ctx.produtosPrincipais;
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const url = `${origin}${ctx.pagina.rota}?utm_source=qa`;
+  check((await page.goto(url, { waitUntil: 'domcontentloaded' })).status() === 200, 'Acesso direto');
+  await page.waitForSelector('body.js-ready');
+  await page.locator('[data-privacy-reject]').click();
+  check(await page.locator('[data-product]').count() === main.length, 'Contagem só dos produtos principais');
+  check(await page.locator('[data-related-product]').count() === ctx.itensRelacionados.length, 'Relacionados separados da contagem principal');
+  check(await page.locator('h1').count() === 1 && await page.locator('h1').textContent() === ctx.pagina.h1, 'H1 único por intenção');
+  check(await page.title() === ctx.pagina.seo.title, 'Título por intenção');
+  check(await page.locator('.breadcrumb [aria-current="page"]').count() === 1, 'Trilha acessível');
+  check(await page.locator('link[rel="canonical"]').getAttribute('href') === `${site.url}${ctx.pagina.rota}`, 'Canonical sem query');
+  check(await page.locator('meta[name="robots"]').getAttribute('content') === 'noindex, nofollow', 'Prévia noindex');
+  const ids = await page.locator('[id]').evaluateAll(els => els.map(e => e.id));
+  check(ids.length === new Set(ids).size, 'IDs únicos em todo o documento');
+  check(await page.locator('.footer-gradient .social-link').count() === 5 && await page.locator('.whatsapp-float').isVisible(), 'Rodapé e WhatsApp originais');
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${ctx.pagina.id}: sem overflow ${width}`);
+    check(await page.locator('.product-grid, .company-grid').evaluateAll(grids => grids.every(grid => getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length === (innerWidth >= 1024 ? 4 : 2))), `${ctx.pagina.id}: quatro colunas no desktop e duas no celular ${width}`);
+    check(await page.locator('.product-card').evaluateAll(cards => cards.every(card => [...card.querySelectorAll('h4, .product-price, .fee-note, .product-order, .product-open, .product-details summary')].every(el => el.scrollWidth <= el.clientWidth + 1))), `${ctx.pagina.id}: preço/taxa/ação sem corte ${width}`);
+    check(await page.locator('.related-card').evaluateAll(cards => cards.every(el => el.scrollWidth <= el.clientWidth + 1 && el.querySelector('h3').scrollWidth <= el.querySelector('h3').clientWidth + 1)), `${ctx.pagina.id}: recomendação sem corte ${width}`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('[data-menu-toggle]').click();
+  check(await page.locator('#navbarContent').isVisible(), 'Menu mobile');
+  await page.locator('[data-natal-dropdown]').click();
+  check(await page.locator('#product-links').isVisible(), 'Submenu de produtos');
+  await page.keyboard.press('Escape');
+  check(await page.locator('[data-menu-toggle]').getAttribute('aria-expanded') === 'true', 'Primeiro Escape fecha submenu');
+  await page.keyboard.press('Escape');
+  check(await page.locator('[data-menu-toggle]').getAttribute('aria-expanded') === 'false', 'Segundo Escape fecha menu');
+  check(await page.locator('[data-menu-toggle]').evaluate(el => el === document.activeElement), 'Foco do menu restaurado');
+  for (const { produto: p, variante: v } of main) {
+    const card = page.locator(`[data-product="${p.id}"][data-variant-id="${v.id}"]`);
+    check(await card.locator('h4').textContent() === v.referencia, `${v.referencia}: nome completo`);
+    const href = new URL(await card.locator('.product-order').getAttribute('href'));
+    check(href.origin === 'https://wa.me' && href.pathname === `/${site.whatsappNumero}` && href.searchParams.get('text').includes(v.referencia), 'Destino e referência WhatsApp');
+    check(await card.locator('.product-order').getAttribute('target') === '_blank' && (await card.locator('.product-order').getAttribute('rel')).includes('noopener'), 'Contato em nova aba protegida');
+    check(await card.locator('.product-media > .product-open[aria-haspopup="dialog"]').count() === 1 && await card.locator('.product-open').textContent() === '', 'Só a foto tem ação de abrir detalhes, sem texto extra');
+    check(await card.locator('.product-open').evaluate(button => {
+      const hit = button.getBoundingClientRect(), photo = button.parentElement.querySelector('.photo-frame').getBoundingClientRect();
+      return ['left', 'top', 'right', 'bottom'].every(edge => Math.abs(hit[edge] - photo[edge]) <= 1);
+    }), 'Área de clique coincide com a foto inteira');
+    await card.locator('.product-open').click();
+    check(await page.locator('#variant-select').inputValue() === v.id && await page.locator('#dialog-order').getAttribute('data-order-reference') === (p.sabores?.[0]?.referencia || v.referencia), 'Modal abre versão correta');
+    check(await page.locator('#dialog-order').getAttribute('data-variant-id') === v.id, 'Contexto da versão no modal');
+    await page.keyboard.press('Escape');
+    check(await card.locator('.product-open').evaluate(el => el === document.activeElement), 'Foco do modal restaurado');
+    for (const legacy of v.ancorasLegadas || []) check(await page.locator(`[id="${legacy}"]`).count() === 1, 'Âncora antiga preservada');
+  }
+  check(await page.locator('.product-card .product-details:visible').count() === 0, 'Menu Detalhes não aparece fora da janela');
+  check(await page.locator('.product-open').evaluateAll(buttons => buttons.every(button => getComputedStyle(button).cursor === 'pointer')), 'Cursor pointer nas fotos');
+  const first = main[0];
+  const card = page.locator(`[data-product="${first.produto.id}"][data-variant-id="${first.variante.id}"]`);
+  await card.locator('h4').click();
+  await card.locator('.product-price').click();
+  check(!await page.locator('#product-dialog').isVisible(), 'Título e preço não abrem o modal');
+  await page.context().route('https://wa.me/**', route => route.fulfill({ contentType: 'text/html', body: '<title>WhatsApp simulado no QA</title>' }));
+  const popupReady = page.waitForEvent('popup');
+  await card.locator('.product-order').click();
+  const popup = await popupReady;
+  await popup.waitForLoadState('domcontentloaded');
+  check(popup.url() === await card.locator('.product-order').getAttribute('href'), 'Clique nativo abre URL exata em aba simulada');
+  await popup.close();
+  await card.locator('.product-open').click();
+  await page.locator('#dialog-details summary').click();
+  check(await page.locator('#dialog-details-body').isVisible(), 'Detalhes nativos dentro da janela da foto');
+  await page.keyboard.press('Escape');
+  await card.locator('.product-open').focus(); await page.keyboard.press('Enter');
+  check(await page.locator('#product-dialog').isVisible(), 'Modal por teclado');
+  check(!await page.locator('#dialog-details').evaluate(el => el.open), 'Menu volta recolhido ao reabrir a janela');
+  await page.keyboard.press('Escape');
+  await page.locator('#product-search').fill('zzzzzz');
+  check(await page.locator('#empty-state').isVisible(), 'Busca vazia');
+  await page.locator('#clear-filters').click();
+  check(await page.locator('[data-product]:visible').count() === main.length, 'Limpar restaura seleção principal');
+  for (const category of [...new Set(products.flatMap(p => p.familias))]) {
+    await page.locator(`[data-category="${category}"]`).click();
+    check(await page.locator('[data-product]:visible').count() === products.filter(p => p.familias.includes(category)).reduce((n, p) => n + p.variantes.length, 0), 'Filtro deriva somente dos principais');
+  }
+  await page.locator('[data-category="todos"]').click();
+  if (ctx.pagina.id === 'colecao') {
+    await page.locator('#product-search').fill('pao mel grande');
+    check(await page.locator('[data-product]:visible').count() === 1 && await page.locator('[data-product="pao-mel-saquinho"][data-variant-id="grande"]').isVisible(), 'Busca sem acento por versão');
+    await page.locator('#product-search').fill('');
+    await page.locator('[data-open-product="chocotone-trufado"]').click();
+    const before = await page.locator('#dialog-photo img').getAttribute('src');
+    await page.locator('#flavor-select').selectOption('leite-em-po');
+    check(await page.locator('#dialog-photo img').getAttribute('src') !== before, 'Recheio muda foto');
+    check(new URL(await page.locator('#dialog-order').getAttribute('href')).searchParams.get('text').includes('Chocotone trufado · Leite em pó'), 'Recheio no pedido');
+    await page.locator('.thumb-option[data-choice="doce-de-leite"]').click();
+    check(await page.locator('#flavor-select').inputValue() === 'doce-de-leite', 'Miniatura muda recheio por ID');
+    await page.keyboard.press('Escape');
+    const colors = await page.locator('.catalog-group').evaluateAll(groups => groups.map(g => getComputedStyle(g).backgroundColor));
+    check(new Set(colors).size === 2 && colors.every((c, i) => c === colors[i % 2]), 'Duas cores alternadas');
+    await page.locator('.hero-main img').dispatchEvent('error');
+    check(await page.locator('.hero-main .photo-fallback').isVisible(), `Falha da foto mantém texto e espaço: ${await page.locator('.hero-main').innerHTML()}`);
+  }
+  if (ctx.pagina.id === 'biscoitos') check(await page.locator('[data-group-role="principal"] [data-product]').count() === ctx.grupos.filter(g => g.funcao === 'principal').flatMap(g => g.produtos).reduce((n, p) => n + p.variantes.length, 0), 'Principal separada de relacionados');
+  if (['colecao', 'corporativo'].includes(ctx.pagina.id)) {
+    const business = page.locator('[data-group="empresas"] [data-product]');
+    const ids = await business.evaluateAll(cards => cards.map(card => card.dataset.product));
+    check(['logo-carimbada', 'logo-impressa', 'cupcakes-logo-chantilly-quatro'].every(id => ids.includes(id)), 'Cupcake e biscoitos com logo ficam juntos');
+    check(await page.locator('#grupo-cupcakes').count() === 1, 'Âncora anterior do grupo de cupcakes preservada');
+  }
+  if (ctx.pagina.id === 'corporativo') {
+    const text = await card.innerText();
+    check(!text.includes('Quantidade mínima sob consulta.') && !text.includes('Prazo de produção sob consulta.') && !text.includes('Logo carimbada em relevo'), 'Card corporativo mostra só o essencial');
+    await card.locator('.product-open').click();
+    await page.locator('#dialog-details summary').click();
+    const businessDetails = await page.locator('#dialog-details-body').innerText();
+    check(businessDetails.includes('Quantidade mínima sob consulta.') && businessDetails.includes('Prazo de produção sob consulta.') && businessDetails.includes('Logo carimbada em relevo') && businessDetails.includes('cortador e carimbo'), 'Técnica, mínimo, prazo e composição da taxa preservados nos detalhes');
+    await page.keyboard.press('Escape');
+    check(text.includes('35,00') && text.includes('8,00'), 'Taxa separada do valor unitário');
+    check(new URL(await card.locator('.product-order').getAttribute('href')).searchParams.get('text').includes('quantidade desejada, data'), 'Orçamento com quantidade e data');
+    const cupcake = page.locator('[data-product="cupcakes-logo-chantilly-quatro"]');
+    const content = await cupcake.innerText();
+    await cupcake.locator('.product-open').click();
+    await page.locator('#dialog-details summary').click();
+    const details = await page.locator('#dialog-details-body').innerText();
+    check(content.includes('44,00') && content.includes('caixa') && !content.includes('35,00'), 'Cupcake: R$44 por caixa, sem taxa herdada');
+    check(details.includes('quatro cupcakes') && details.includes('topo de papel') && details.includes('Manter na geladeira.') && details.includes('3 dias; após o preparo'), 'Cupcake mantém conteúdo, cobertura e conservação próprios');
+    await page.keyboard.press('Escape');
+  }
+  await page.evaluate(() => {
+    window.qaEvents = []; window.gtag = (...args) => window.qaEvents.push(args);
+    document.addEventListener('click', event => { if (event.target.closest('a[href*="wa.me"]')) event.preventDefault(); });
+  });
+  const events = () => page.evaluate(() => window.qaEvents.filter(e => e[0] === 'event' && e[1] === 'whatsapp_click'));
+  await card.locator('.product-order').click();
+  check((await events()).length === 0, 'Recusa: zero evento');
+  await page.locator('[data-privacy-settings]').click(); await page.locator('[data-privacy-accept]').click();
+  await card.locator('.product-order').click();
+  let captured = await events();
+  check(captured.length === 1, 'Aceite: um evento por clique');
+  const payload = captured[0][2];
+  check(payload.page === ctx.pagina.rota && payload.catalog_page === ctx.pagina.id && payload.product_id === first.produto.id && payload.variant_id === first.variante.id, 'IDs públicos e pathname sem query');
+  check(Object.keys(payload).every(k => ['page', 'catalog_page', 'product_id', 'variant_id', 'flavor_id', 'placement', 'campaign_year'].includes(k)), 'Sem mensagem ou dados de cliente');
+  await card.locator('.product-open').click(); await page.locator('#dialog-order').click();
+  captured = await events();
+  check(captured.length === 2 && captured[1][2].placement === 'modal' && captured[1][2].variant_id === first.variante.id, 'Modal sem duplicação');
+  await page.keyboard.press('Escape');
+  if (ctx.pagina.id === 'colecao') {
+    await page.locator('[data-open-product="chocotone-trufado"]').click();
+    await page.locator('#flavor-select').selectOption('leite-em-po'); await page.locator('#dialog-order').click();
+    captured = await events();
+    check(captured.at(-1)[2].flavor_id === 'leite-em-po' && captured.at(-1)[2].product_id === 'chocotone-trufado', 'Recheio atualiza evento');
+    await page.keyboard.press('Escape');
+  }
+  await page.locator('[data-privacy-settings]').click(); await page.locator('[data-privacy-reject]').click();
+  const before = (await events()).length;
+  await card.locator('.product-order').click();
+  check((await events()).length === before, 'Revogação interrompe eventos');
+  check(errors.length === 0, `${ctx.pagina.id}: sem erro JavaScript`);
+  check(await page.locator('.selection-links a').count() === (ctx.pagina.linksIds || []).length, 'Links cruzados só quando escolhidos');
+  if (ctx.itensRelacionados.length) {
+    check(await page.locator('main').evaluate(el => el.lastElementChild.classList.contains('related-section')), 'Ver também é a última seção');
+    check(await page.locator('.related-card').first().evaluate(el => el.querySelector('img').getBoundingClientRect().width <= 96), 'Card relacionado usa foto menor');
+    const mainPhoto = await card.locator('.product-media img').boundingBox();
+    const relatedPhoto = await page.locator('.related-card img').first().boundingBox();
+    check(relatedPhoto.width < mainPhoto.width && relatedPhoto.height < mainPhoto.height, 'Recomendação é menor que o card principal');
+  }
+  console.log(`${ctx.pagina.rota}: DOMContentLoaded local ${await page.evaluate(() => Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd))} ms; ${main.length} cards principais + ${ctx.itensRelacionados.length} relacionados; fontes externas bloqueadas no QA.`);
+  if (ctx.itensRelacionados.length) {
+    const link = page.locator('.related-card').first();
+    const expected = new URL(await link.getAttribute('href'), url);
+    await link.focus(); await page.keyboard.press('Enter');
+    await page.waitForURL(expected.href);
+    check(await page.locator(`[id="${expected.hash.slice(1)}"][data-product]`).count() === 1, 'Recomendação abre o card completo por teclado');
+  }
+  await page.close();
+  const noJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const fallback = await noJs.newPage(); await fallback.goto(url);
+  check(await fallback.locator('[data-product]:visible').count() === main.length, 'Seleção principal completa sem scripts');
+  check(await fallback.locator('.product-order:visible').count() === main.length, 'Pedidos nativos sem scripts');
+  check(await fallback.locator('.product-media .photo-frame:visible').count() === main.length && await fallback.locator('.product-open:visible').count() === 0, 'Fotos visíveis sem controles inativos quando não há JavaScript');
+  check(await fallback.locator('[data-related-product]:visible').count() === ctx.itensRelacionados.length, 'Recomendações visíveis sem scripts');
+  check(!await fallback.locator('.catalog-tools').isVisible() && await fallback.locator('#product-links a').first().isVisible(), 'Navegação sem scripts, controles locais ocultos');
+  for (const link of await fallback.locator('.selection-links a').all()) check((await fallback.request.get(new URL(await link.getAttribute('href'), url).href)).status() === 200, 'Links HTML resolvem');
+  await fallback.locator('.product-details summary').first().click();
+  check(await fallback.locator('.details-body').first().isVisible(), 'Detalhes sem scripts');
+  check(await fallback.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Sem scripts: sem overflow 390px');
+  if (ctx.itensRelacionados.length) {
+    const link = fallback.locator('.related-card').first();
+    const expected = new URL(await link.getAttribute('href'), url);
+    await link.click();
+    check(fallback.url() === expected.href && await fallback.locator(`[id="${expected.hash.slice(1)}"][data-product]`).count() === 1, 'Recomendação navega sem JavaScript');
+  }
+  await noJs.close();
+}
+async function estados(browser) {
+  const f = fixtureAprovada();
+  const origin = await servir(executarGerador(f.catalogo, f.site));
+  const page = await browser.newPage(); await page.goto(origin);
+  check(await page.locator('#mainNav a[href="/natal/"]').count() === 1, 'Natal público na home');
+  await page.locator('#mainNav a[href="/natal/"]').click(); check(page.url() === `${origin}/natal/`, 'Coleção em um link');
+  await page.locator('.selection-links a[href="/natal/biscoitos/"]').click(); check(page.url() === `${origin}/natal/biscoitos/`, 'Biscoitos em dois links');
+  check((await page.request.get(`${origin}/natal/pao-de-mel/`)).status() === 404, 'Desabilitada: HTTP 404 real');
+  const closed = fixtureAprovada('encerrada');
+  const closedOrigin = await servir(executarGerador(closed.catalogo, closed.site));
+  for (const ctx of criarRegistro(closed.catalogo, closed.site)) {
+    await page.goto(`${closedOrigin}${ctx.pagina.rota}`); await page.waitForSelector('body.js-ready');
+    check(await page.locator('.agenda-note').isVisible() && await page.locator('[data-order-reference]').count() === 0, 'Encerrada: sem pedido de campanha');
+    await page.locator('.product-open').first().click();
+    check(await page.locator('#dialog-order').textContent() === 'Contato geral', 'Encerrada: contato geral no modal');
+    check(!new URL(await page.locator('#dialog-order').getAttribute('href')).searchParams.get('text').includes('Natal'), 'Encerrada: mensagem geral');
+    await page.keyboard.press('Escape');
+  }
+  await page.close();
+}
+async function chamadas(browser) {
+  const output = executarGerador(undefined, undefined, { preview: true });
+  const origin = await servir(output);
+  const end = Date.parse(data.divulgacao.fimExclusivo);
+  for (const route of ['/', '/404.html']) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.context().addInitScript(({ now }) => {
+      const NativeDate = Date;
+      window.qaNow = now;
+      window.Date = class extends NativeDate {
+        constructor(...args) { super(...(args.length ? args : [window.qaNow])); }
+        static now() { return window.qaNow; }
+      };
+    }, { now: end - 5000 });
+    await page.goto(`${origin}${route}`, { waitUntil: 'domcontentloaded' });
+    if (await page.locator('[data-privacy-reject]').isVisible()) await page.locator('[data-privacy-reject]').click();
+    const promotion = page.locator(route === '/' ? '#natal-em-destaque' : '.not-found-natal');
+    const link = promotion.locator('a[href="/natal/"]');
+    check(await promotion.isVisible() && await link.isVisible(), `${route}: chamada sazonal visível até 31/12`);
+    check(await page.locator('meta[name="robots"]').getAttribute('content') === 'noindex, nofollow', 'Home/404 locais continuam noindex');
+    if (route === '/') {
+      check(await promotion.evaluate(el => el.previousElementSibling.id === 'hero'), 'Chamada fica logo após a abertura da home');
+      await page.mouse.move(0, 0);
+      const colors = await page.locator('.natal-callout-card').evaluate(el => ({ light: getComputedStyle(el).backgroundColor, red: getComputedStyle(el.querySelector('.natal-callout-button')).backgroundColor, text: getComputedStyle(el).color, buttonText: getComputedStyle(el.querySelector('.natal-callout-button')).color }));
+      check(colors.light === 'rgb(255, 251, 245)' && colors.red === 'rgb(112, 42, 53)', 'Destaques em creme com ação em vermelho escuro');
+      const luminance = rgb => rgb.match(/\d+/g).slice(0, 3).map(Number).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+      const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
+      check(contrast(colors.light, colors.text) >= 4.5 && contrast(colors.red, colors.buttonText) >= 4.5, 'Texto e ação preservam contraste legível');
+      const highlights = page.locator('[data-feature-product]');
+      check(await highlights.count() === data.divulgacao.destaques.length, 'Destaques usam a curadoria de dados');
+      for (const ref of data.divulgacao.destaques) {
+        const feature = page.locator(`[data-feature-product="${ref.produtoId}"][data-feature-variant="${ref.varianteId}"]`);
+        const product = registro.find(ctx => ctx.pagina.id === 'colecao').produtosPrincipais.find(p => p.id === ref.produtoId);
+        const variant = product.variantes.find(v => v.id === ref.varianteId);
+        check(await feature.locator('h3').textContent() === variant.referencia, 'Destaque mantém nome completo');
+        const target = await feature.getAttribute('href');
+        await page.goto(`${origin}${target}`);
+        check(await page.locator(`[id="${target.split('#')[1]}"]`).count() === 1, 'Destaque chega ao produto exato');
+        await page.goto(`${origin}/`);
+      }
+      const logo = page.locator('.hero-natal-logo');
+      await logo.evaluate(el => el.decode());
+      check(await logo.isVisible() && await logo.evaluate(el => el.naturalWidth === Number(el.getAttribute('width')) && el.naturalHeight === Number(el.getAttribute('height'))), 'PNG com gorro carrega nas dimensões aparadas');
+      check(!await page.locator('.hero-default-logo').isVisible(), 'Só um logo visível no hero sazonal');
+      for (const width of [320, 390, 768, 991, 992, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Home com destaques sem overflow a ${width}`);
+        const visual = await logo.evaluate(el => {
+          const image = getComputedStyle(el), wrapper = getComputedStyle(el.closest('.hero-visual-wrapper'));
+          const hero = el.closest('#hero').getBoundingClientRect(), bounds = el.getBoundingClientRect();
+          const clip = el.closest('.hero-visual-wrapper').getBoundingClientRect();
+          return { filter: image.filter, position: wrapper.position, opacity: Number(wrapper.opacity), events: wrapper.pointerEvents, logoLeft: bounds.left - hero.left, logoWidth: bounds.width, rightGap: hero.right - bounds.right, topGap: bounds.top - hero.top, heightGap: hero.height - bounds.height, clipStart: clip.left - hero.left, heroWidth: hero.width, clipOverflow: wrapper.overflowX };
+        });
+        if (width < 992) {
+          check(/blur\((\d+(?:\.\d+)?)px\)/.test(visual.filter) && Number(visual.filter.match(/blur\(([^p]+)px/)[1]) >= 10 && visual.position === 'absolute' && visual.opacity <= .2 && visual.events === 'none', `Logo no fundo bem embaçado a ${width}`);
+          const expectedLeft = Math.max(visual.heroWidth / 2, visual.heroWidth - visual.logoWidth);
+          check(Math.abs(visual.logoLeft - expectedLeft) <= 1 && visual.rightGap <= 1 && Math.abs(visual.topGap) <= 1 && Math.abs(visual.heightGap) <= 1, `Borda esquerda do logo não passa do meio; corte só à direita a ${width}: ${JSON.stringify(visual)}`);
+          check(visual.clipStart >= visual.heroWidth / 2 - 1 && visual.clipOverflow === 'hidden', `Logo limitado à metade direita a ${width}`);
+        } else check(!visual.filter.includes('blur') && visual.opacity === 1 && visual.position !== 'absolute', `Logo nítido ao lado no desktop a ${width}`);
+        check(await page.locator('.hero-cta-stack a').evaluateAll(links => links.every(link => {
+          const b = link.getBoundingClientRect();
+          const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          return hit?.closest('a') === link;
+        })), `Logo não cobre nem intercepta os botões a ${width}`);
+      }
+    } else check(await promotion.evaluate(el => el.previousElementSibling.matches('a[href="/"]')), '404: Natal logo abaixo do link de início');
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route}: sem overflow a ${width}`);
+      check(await link.evaluate(el => el.scrollWidth <= el.clientWidth + 1), `${route}: ação sem corte a ${width}`);
+      check(await promotion.evaluate(el => [...el.querySelectorAll('h2, p, a')].every(node => node.scrollWidth <= node.clientWidth + 1)), `${route}: textos cabem a ${width}`);
+    }
+    await page.evaluate(now => { window.qaNow = now; document.dispatchEvent(new Event('visibilitychange')); }, end);
+    check(!await promotion.isVisible(), `${route}: some em 01/01, inclusive em aba aberta`);
+    if (route === '/') {
+      check(!await page.locator('.hero-natal-logo').isVisible() && await page.locator('.hero-default-logo').isVisible(), 'Ano novo restaura logo original em aba aberta');
+      check(!await page.locator('.hero-natal-eyebrow').isVisible(), 'Ano novo remove chamada natalina do hero');
+      check(await page.locator('.hero-title').evaluate(el => getComputedStyle(el).color === 'rgb(56, 34, 27)'), 'Ano novo restaura cor original do hero');
+    }
+    await page.evaluate(now => { window.qaNow = now; document.dispatchEvent(new Event('visibilitychange')); }, end - 1);
+    await link.focus(); await page.keyboard.press('Enter');
+    await page.waitForURL(`${origin}/natal/`);
+    check(await page.locator('h1').count() === 1, `${route}: ação por teclado abre a coleção`);
+    check(errors.length === 0, `${route}: sem erros JavaScript na divulgação`);
+    await page.close();
+  }
+  const noJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const page = await noJs.newPage();
+  for (const route of ['/', '/404.html']) {
+    await page.goto(`${origin}${route}`);
+    check(await page.locator('[data-natal-promotion] a[href="/natal/"]').isVisible(), 'Divulgação ativa também é link HTML sem JavaScript');
+    if (route === '/') {
+      const feature = page.locator('[data-feature-product]').first();
+      const target = await feature.getAttribute('href');
+      await feature.click();
+      check(page.url() === `${origin}${target}`, 'Produto em destaque funciona sem JavaScript');
+      check(await page.locator(`[id="${target.split('#')[1]}"]`).count() === 1, 'Âncora do destaque existe sem JavaScript');
+    }
+  }
+  await noJs.close();
+}
+(async () => {
+  let browser;
+  try {
+    const origin = process.env.NATAL_URL ? new URL(process.env.NATAL_URL).origin : await servir();
+    browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+    const qa = {
+      async newContext(options) { const context = await browser.newContext(options); await context.route('https://**', route => route.abort()); return context; },
+      async newPage(options) { const context = await this.newContext(options); return context.newPage(); }
+    };
+    if (!process.argv.includes('--chamadas')) {
+      for (const ctx of registro) await pagina(qa, ctx, origin);
+      await estados(qa);
+    }
+    await chamadas(qa);
+    console.log(`${checks} verificações DOM/fluxos aprovadas: ${process.argv.includes('--chamadas') ? 'home, 404 e divulgação sazonal' : `${registro.length} rotas, pedidos, relacionados, consentimento, encerramento e divulgação sazonal`}; teclado, responsividade e sem scripts.`);
+  } finally {
+    await browser?.close(); await Promise.all(servers.map(server => new Promise(resolve => server.close(resolve))));
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

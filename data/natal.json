@@ -1,47 +1,412 @@
 {
   "ano": 2026,
+  "divulgacao": {
+    "ativa": true,
+    "fimExclusivo": "2027-01-01T00:00:00-03:00",
+    "eyebrow": "Coleção de Natal 2026",
+    "titulo": "Um presente doce. Um carinho que fica.",
+    "descricao": "Biscoitos, chocotones e kits para presentear quem faz seu ano especial.",
+    "botao": "Ver toda a coleção de Natal",
+    "heroEyebrow": "Um Natal cheio de carinho",
+    "botaoHero": "Natal 2026",
+    "logo": {"imagem":"/assets/images/brand/logo-natal.png","largura":1112,"altura":1037},
+    "destaques": [
+      {"produtoId":"cartao-biscoito","varianteId":"decorado"},
+      {"produtoId":"chocotone-trufado","varianteId":"unidade"},
+      {"produtoId":"caneca-mini-chocotone","varianteId":"kit-na-sacola"}
+    ],
+    "link404": "Conheça a coleção de Natal"
+  },
   "publicado": false,
   "seo": {"title":"Presentes e lembrancinhas de Natal em Santo André | Basilio Bolos","description":"Biscoitos e cartões de Natal, chocotones e presentes personalizados. Lembrancinhas corporativas sob encomenda, com retirada no Parque das Nações, Santo André.","faqLocal":{"pergunta":"Onde retirar presentes de Natal em Santo André?","resposta":"Encomende pelo WhatsApp e retire no ateliê, com horário marcado."}},
   "preview": "Prévia · fotos e preços provisórios.",
-  "hero": {"eyebrow":"Basilio Bolos · Natal 2026","titulo":"Presentes de Natal","destaque":"em Santo André.","descricao":"Lembrancinhas, biscoitos e chocotones feitos para presentear.","nota":"Retirada em Santo André","foto":"Presentes de Natal","fotoMenor":"Biscoitos decorados","selo":"Feito para presentear"},
+  "hero": {"eyebrow":"Basilio Bolos · Natal 2026","titulo":"Presentes de Natal","destaque":"em Santo André.","descricao":"Lembrancinhas, biscoitos e chocotones feitos para presentear.","nota":"Retirada em Santo André","foto":"Presentes de Natal","fotoMenor":"Biscoitos decorados","selo":"Feito para presentear","imagem":null,"imagemMenor":null,"alt":"","altMenor":"","largura":800,"altura":800},
   "catalogo": {"eyebrow":"Escolha pelo que você ama","titulo":"Presentes de Natal","descricao":""},
-  "categorias": [
-    {"id":"biscoitos","nome":"Biscoitos de Natal","icone":"cookie","descricao":"Do mimo no saquinho à caixa para compartilhar."},
-    {"id":"chocotones","nome":"Chocotones e bites","icone":"popcorn","descricao":"Recheados, em miniatura ou em pequenos pedaços.","titulo":"Chocotones e bites de panetone"},
-    {"id":"pao-de-mel","nome":"Pão de mel","icone":"heart","descricao":"Um clássico aconchegante, em dois tamanhos ou em dupla."},
-    {"id":"canecas","nome":"Canecas com doces","icone":"cup","descricao":"Um presente para saborear. Uma caneca para guardar."}
-  ],
+  "categorias": [{"id":"biscoitos","nome":"Biscoitos de Natal","icone":"cookie","descricao":"Do mimo no saquinho à caixa para compartilhar."},{"id":"chocotones","nome":"Chocotones e bites","icone":"popcorn","descricao":"Recheados, em miniatura ou em pequenos pedaços.","titulo":"Chocotones e bites de panetone"},{"id":"pao-de-mel","nome":"Pão de mel","icone":"heart","descricao":"Um clássico aconchegante, em dois tamanhos ou em dupla."},{"id":"canecas","nome":"Canecas com doces","icone":"cup","descricao":"Um presente para saborear. Uma caneca para guardar."},{"id":"cupcakes","nome":"Cupcakes com logo","icone":"cake","descricao":"Chantilly e topo de papel com logo, em caixa com quatro."}],
   "produtos": [
-    {"id":"biscoito-saquinho","nome":"Biscoito no saquinho","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Um pequeno carinho","descricao":"Um biscoito natalino embalado individualmente, com laço. Escolha o desenho carimbado ou a decoração em glacê real.","detalhes":"Um mimo de Natal com um biscoito por saquinho. Modelos e cores combinados no atendimento.","cor":"eee7d9","etiqueta":"Duas versões","variantes":[{"nome":"Carimbado","preco":8,"foto":"Biscoito carimbado","imagem":null,"cor":"eee7d9","referencia":"Biscoito carimbado no saquinho"},{"nome":"Decorado","preco":14,"foto":"Biscoito decorado","imagem":null,"cor":"eee7d9","referencia":"Biscoito decorado no saquinho"}]},
-    {"id":"cartao-biscoito","nome":"Cartão com biscoito","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Uma mensagem doce","descricao":"Uma mensagem de Natal acompanhada de biscoito. Um gesto simples para quem fez parte do seu ano.","detalhes":"Cartão de Natal com um biscoito embalado. Consulte a possibilidade de mensagem personalizada.","cor":"eee7d9","variantes":[{"nome":"Carimbado","preco":12,"foto":"Cartao + carimbado","imagem":null,"cor":"eee7d9","referencia":"Cartão com biscoito carimbado"},{"nome":"Decorado","preco":18,"foto":"Cartao + decorado","imagem":null,"cor":"eee7d9","referencia":"Cartão com biscoito decorado"}]},
-    {"id":"cartao-meio-globo","nome":"Cartão com meio-globo","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Um Natal delicado","descricao":"Biscoito decorado e flocos de arroz em um meio-globo transparente, preso a um cartão natalino.","detalhes":"Inclui um biscoito decorado, flocos de arroz e cartão. Embalagem pronta para presentear.","cor":"eee7d9","variantes":[{"nome":"Unidade","preco":24,"foto":"Cartao + meio-globo","imagem":null,"cor":"eee7d9","referencia":"Cartão com meio-globo"}]},
-    {"id":"globo-biscoito","nome":"Globo com biscoito decorado","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Doce enfeite","descricao":"Um globo inteiro com biscoito decorado e flocos de arroz. Um presente com cara de Natal.","detalhes":"Inclui globo transparente, um biscoito decorado e flocos de arroz. Modelo combinado no atendimento.","cor":"eee7d9","variantes":[{"nome":"Unidade","preco":28,"foto":"Globo + biscoito","imagem":null,"cor":"eee7d9","referencia":"Globo com biscoito decorado"}]},
-    {"id":"livro-polaroid","nome":"Livro com biscoito Polaroid","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Sua foto, seu presente","descricao":"Uma lembrança que vira doce: biscoito com sua foto em estilo Polaroid, dentro de uma embalagem em formato de livro.","detalhes":"Presente personalizado com sua foto em um biscoito Polaroid. Envie a foto pelo WhatsApp para combinar o enquadramento e a arte antes da produção.","cor":"eee7d9","personalizavel":true,"etiqueta":"Com sua foto","variantes":[{"nome":"Unidade personalizada","preco":38,"foto":"Livro + foto Polaroid","imagem":null,"cor":"eee7d9","referencia":"Livro com biscoito Polaroid"}]},
-    {"id":"globo-mini-biscoitos","nome":"Globo com mini biscoitos","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Pequenos encantos","descricao":"Mini biscoitos decorados em um globo transparente. Um presente delicado para surpreender.","detalhes":"Composição e desenhos natalinos definidos no atendimento. Globo com acabamento de presente.","cor":"eee7d9","variantes":[{"nome":"Globo","preco":32,"foto":"Mini biscoitos no globo","imagem":null,"cor":"eee7d9","referencia":"Globo com mini biscoitos"}]},
-    {"id":"caixa-biscoitos","nome":"Caixa de biscoitos & doce de leite","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Para dividir à mesa","descricao":"Três sabores de biscoito e um potinho de doce de leite. Uma pausa gostosa para compartilhar.","detalhes":"Sugestão da coleção: baunilha, chocolate e especiarias. Caixa com três sabores e um potinho de doce de leite; confirme a composição no pedido.","cor":"eee7d9","etiqueta":"Para compartilhar","variantes":[{"nome":"Caixa","preco":69,"foto":"Caixa de biscoitos","imagem":null,"cor":"eee7d9","referencia":"Caixa de biscoitos & doce de leite"}]},
-    {"id":"tubo-lata","nome":"Tubo lata com globo","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Presente com surpresa","descricao":"Biscoitos em um tubo lata com globo no topo. Um presente que encanta por dentro e por fora.","detalhes":"Composição sugerida: biscoitos carimbados no tubo e mini biscoitos decorados no globo. Confirme a composição no atendimento.","cor":"eee7d9","variantes":[{"nome":"Tubo com globo","preco":59,"foto":"Tubo lata + globo","imagem":null,"cor":"eee7d9","referencia":"Tubo lata com globo"}]},
-    {"id":"chocotone-trufado","nome":"Chocotone trufado","categoria":"chocotones","familias":["chocotones"],"tipo":"O centro da mesa","descricao":"Massa com gotas de chocolate e recheio cremoso à sua escolha. Para abrir, cortar e dividir bons momentos.","detalhes":"Embalado para presente. Peso final e disponibilidade dos recheios serão confirmados no atendimento.","cor":"dee7da","etiqueta":"Escolha o recheio","sabores":[{"nome":"Brigadeiro","foto":"Chocotone trufado · Brigadeiro","imagem":null,"cor":"dee7da","referencia":"Chocotone trufado · Brigadeiro"},{"nome":"Leite em pó","foto":"Chocotone trufado · Leite em pó","imagem":null,"cor":"dee7da","referencia":"Chocotone trufado · Leite em pó"},{"nome":"Doce de leite","foto":"Chocotone trufado · Doce de leite","imagem":null,"cor":"dee7da","referencia":"Chocotone trufado · Doce de leite"}],"variantes":[{"nome":"Unidade","preco":89,"foto":"Chocotone trufado","imagem":null,"cor":"dee7da","referencia":"Chocotone trufado"}]},
-    {"id":"mini-chocotone","nome":"Mini chocotone","categoria":"chocotones","familias":["chocotones"],"tipo":"Todo seu","descricao":"O sabor do Natal em uma versão individual. Escolha o recheio e transforme uma pausa em um pequeno presente.","detalhes":"Unidade embalada individualmente. Sabores propostos para a coleção; confirme a disponibilidade ao encomendar.","cor":"dee7da","sabores":[{"nome":"Brigadeiro","foto":"Mini chocotone · Brigadeiro","imagem":null,"cor":"dee7da","referencia":"Mini chocotone · Brigadeiro"},{"nome":"Leite em pó","foto":"Mini chocotone · Leite em pó","imagem":null,"cor":"dee7da","referencia":"Mini chocotone · Leite em pó"},{"nome":"Doce de leite","foto":"Mini chocotone · Doce de leite","imagem":null,"cor":"dee7da","referencia":"Mini chocotone · Doce de leite"}],"variantes":[{"nome":"Individual","preco":25,"foto":"Mini chocotone","imagem":null,"cor":"dee7da","referencia":"Mini chocotone"}]},
-    {"id":"globo-bites","nome":"Globo com bites de panetone","categoria":"chocotones","familias":["chocotones"],"tipo":"Um pedacinho de Natal","descricao":"Pequenos pedaços de panetone em um globo transparente. Um jeito diferente de presentear com um clássico.","detalhes":"Versão de panetone. A composição e o acabamento dos bites serão combinados no atendimento.","cor":"dee7da","variantes":[{"nome":"Globo","preco":35,"foto":"Bites de panetone","imagem":null,"cor":"dee7da","referencia":"Globo com bites de panetone"}]},
-    {"id":"pao-mel-saquinho","nome":"Pão de mel no saquinho","categoria":"pao-de-mel","familias":["pao-de-mel"],"tipo":"Abraço em forma de doce","descricao":"Pão de mel embalado individualmente. Escolha o pequeno para um mimo ou o grande para um presente caprichado.","detalhes":"Uma unidade por saquinho. Sugestão de recheio: doce de leite. Confirme composição e tamanho ao encomendar.","cor":"eee7d9","etiqueta":"Dois tamanhos","variantes":[{"nome":"Pequeno","preco":8,"foto":"Pao de mel pequeno","imagem":null,"cor":"eee7d9","referencia":"Pão de mel pequeno no saquinho"},{"nome":"Grande","preco":15,"foto":"Pao de mel grande","imagem":null,"cor":"eee7d9","referencia":"Pão de mel grande no saquinho"}]},
-    {"id":"caixa-pao-mel","nome":"Caixinha com 2 pães de mel","categoria":"pao-de-mel","familias":["pao-de-mel"],"tipo":"Carinho em dobro","descricao":"Dois pães de mel em uma caixinha de presente. Pronta para agradecer, celebrar ou surpreender.","detalhes":"Caixa com duas unidades. Tamanho, recheio e acabamento combinados no atendimento.","cor":"eee7d9","variantes":[{"nome":"Caixa com 2","preco":28,"foto":"Caixa com 2 paes de mel","imagem":null,"cor":"eee7d9","referencia":"Caixinha com 2 pães de mel"}]},
-    {"id":"caneca-biscoitos","nome":"Caneca com biscoitos","categoria":"canecas","familias":["canecas","biscoitos"],"tipo":"Para a hora do café","descricao":"Uma caneca acompanhada de biscoitos carimbados. O doce acaba, o carinho fica.","detalhes":"Inclui uma caneca e biscoitos carimbados. Consulte os modelos de caneca e a composição do kit.","cor":"dee7da","variantes":[{"nome":"Kit","preco":49,"foto":"Caneca + biscoitos","imagem":null,"cor":"dee7da","referencia":"Caneca com biscoitos"}]},
-    {"id":"caneca-globo-biscoitos","nome":"Caneca & globo de biscoitos","categoria":"canecas","familias":["canecas","biscoitos"],"tipo":"Um presente completo","descricao":"Caneca com globo de mini biscoitos decorados. Dois encantos para presentear juntos.","detalhes":"Inclui uma caneca e um globo com mini biscoitos decorados. Modelos combinados no atendimento.","cor":"dee7da","variantes":[{"nome":"Kit","preco":65,"foto":"Caneca + globo biscoitos","imagem":null,"cor":"dee7da","referencia":"Caneca & globo de biscoitos"}]},
-    {"id":"caneca-mini-chocotone","nome":"Caneca & mini chocotone","categoria":"canecas","familias":["canecas","chocotones"],"tipo":"Um café com Natal","descricao":"Caneca e mini chocotone reunidos em uma sacola de presente. Escolha o sabor do seu mini.","detalhes":"Inclui uma caneca, um mini chocotone e sacola. Consulte os modelos de caneca disponíveis.","cor":"dee7da","sabores":[{"nome":"Brigadeiro","foto":"Caneca & mini chocotone · Brigadeiro","imagem":null,"cor":"dee7da","referencia":"Caneca & mini chocotone · Brigadeiro"},{"nome":"Leite em pó","foto":"Caneca & mini chocotone · Leite em pó","imagem":null,"cor":"dee7da","referencia":"Caneca & mini chocotone · Leite em pó"},{"nome":"Doce de leite","foto":"Caneca & mini chocotone · Doce de leite","imagem":null,"cor":"dee7da","referencia":"Caneca & mini chocotone · Doce de leite"}],"variantes":[{"nome":"Kit na sacola","preco":59,"foto":"Caneca + mini chocotone","imagem":null,"cor":"dee7da","referencia":"Caneca & mini chocotone"}]},
-    {"id":"caneca-globo-bites","nome":"Caneca & globo de bites","categoria":"canecas","familias":["canecas","chocotones"],"tipo":"Para saborear sem pressa","descricao":"Caneca acompanhada de um globo com bites de chocotone. Pequenos pedaços, um grande carinho.","detalhes":"Inclui uma caneca e um globo com bites de chocotone. Neste kit, os bites são de chocotone, com gotas de chocolate.","cor":"dee7da","variantes":[{"nome":"Kit","preco":69,"foto":"Caneca + bites chocotone","imagem":null,"cor":"dee7da","referencia":"Caneca & globo de bites"}]},
-    {"id":"logo-carimbada","nome":"Biscoito com logo carimbada","categoria":"empresas","familias":["biscoitos"],"tipo":"Sua marca em relevo","descricao":"A sua marca carimbada no biscoito. Um gesto de cuidado para clientes, parceiros e equipe.","detalhes":"Acréscimo único de R$ 35 por arte personalizada para criação da arte, cortador e carimbo. Envie a marca e a quantidade para avaliar a viabilidade.","cor":"dee7da","personalizavel":true,"taxaArte":35,"variantes":[{"nome":"Por unidade","preco":8,"foto":"Biscoito + logo carimbada","imagem":null,"cor":"dee7da","referencia":"Biscoito com logo carimbada"}]},
-    {"id":"logo-impressa","nome":"Biscoito com logo impressa","categoria":"empresas","familias":["biscoitos"],"tipo":"Sua marca, suas cores","descricao":"Logo impressa em papel de arroz sobre glacê real. Cores e detalhes da sua marca em um presente especial.","detalhes":"Personalização incluída no valor por unidade, na faixa dos biscoitos decorados. Envie o arquivo da marca e a quantidade desejada.","cor":"dee7da","personalizavel":true,"variantes":[{"nome":"Por unidade","preco":14,"foto":"Biscoito + logo colorida","imagem":null,"cor":"dee7da","referencia":"Biscoito com logo impressa"}]}
+    {"id":"biscoito-saquinho","nome":"Biscoito no saquinho","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Um pequeno carinho","descricao":"Um biscoito natalino embalado individualmente, com laço. Escolha o desenho carimbado ou a decoração em glacê real.","detalhes":"Um mimo de Natal com um biscoito por saquinho. Modelos e cores combinados no atendimento.","cor":"eee7d9","etiqueta":"Duas versões","variantes":[{"nome":"Carimbado","preco":8,"foto":"Biscoito carimbado","imagem":null,"cor":"eee7d9","referencia":"Biscoito carimbado no saquinho","id":"carimbado","ancorasLegadas":["biscoito-saquinho-0"],"precoStatus":"provisorio","unidade":"unidade"},{"nome":"Decorado","preco":14,"foto":"Biscoito decorado","imagem":null,"cor":"eee7d9","referencia":"Biscoito decorado no saquinho","id":"decorado","ancorasLegadas":["biscoito-saquinho-1"],"precoStatus":"provisorio","unidade":"unidade"}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"]},
+    {"id":"cartao-biscoito","nome":"Cartão com biscoito","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Uma mensagem doce","descricao":"Uma mensagem de Natal acompanhada de biscoito. Um gesto simples para quem fez parte do seu ano.","detalhes":"Cartão de Natal com um biscoito embalado. Consulte a possibilidade de mensagem personalizada.","cor":"eee7d9","variantes":[{"nome":"Carimbado","preco":12,"foto":"Cartao + carimbado","imagem":null,"cor":"eee7d9","referencia":"Cartão com biscoito carimbado","id":"carimbado","ancorasLegadas":["cartao-biscoito-0"],"precoStatus":"provisorio","unidade":"unidade"},{"nome":"Decorado","preco":18,"foto":"Cartao + decorado","imagem":null,"cor":"eee7d9","referencia":"Cartão com biscoito decorado","id":"decorado","ancorasLegadas":["cartao-biscoito-1"],"precoStatus":"provisorio","unidade":"unidade"}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"]},
+    {"id":"cartao-meio-globo","nome":"Cartão com meio-globo","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Um Natal delicado","descricao":"Biscoito decorado e flocos de arroz em um meio-globo transparente, preso a um cartão natalino.","detalhes":"Inclui um biscoito decorado, flocos de arroz e cartão. Embalagem pronta para presentear.","cor":"eee7d9","variantes":[{"nome":"Unidade","preco":24,"foto":"Cartao + meio-globo","imagem":null,"cor":"eee7d9","referencia":"Cartão com meio-globo","id":"unidade","ancorasLegadas":["cartao-meio-globo"],"precoStatus":"provisorio","unidade":"unidade"}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"]},
+    {"id":"globo-biscoito","nome":"Globo com biscoito decorado","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Doce enfeite","descricao":"Um globo inteiro com biscoito decorado e flocos de arroz. Um presente com cara de Natal.","detalhes":"Inclui globo transparente, um biscoito decorado e flocos de arroz. Modelo combinado no atendimento.","cor":"eee7d9","variantes":[{"nome":"Unidade","preco":28,"foto":"Globo + biscoito","imagem":null,"cor":"eee7d9","referencia":"Globo com biscoito decorado","id":"unidade","ancorasLegadas":["globo-biscoito"],"precoStatus":"provisorio","unidade":"unidade"}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"]},
+    {"id":"livro-polaroid","nome":"Livro com biscoito Polaroid","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Sua foto, seu presente","descricao":"Uma lembrança que vira doce: biscoito com sua foto em estilo Polaroid, dentro de uma embalagem em formato de livro.","detalhes":"Presente personalizado com sua foto em um biscoito Polaroid. Envie a foto pelo WhatsApp para combinar o enquadramento e a arte antes da produção.","cor":"eee7d9","personalizavel":true,"etiqueta":"Com sua foto","variantes":[{"nome":"Unidade personalizada","preco":38,"foto":"Livro + foto Polaroid","imagem":null,"cor":"eee7d9","referencia":"Livro com biscoito Polaroid","id":"unidade-personalizada","ancorasLegadas":["livro-polaroid"],"precoStatus":"provisorio","unidade":"unidade"}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"]},
+    {"id":"globo-mini-biscoitos","nome":"Globo com mini biscoitos","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Pequenos encantos","descricao":"Mini biscoitos decorados em um globo transparente. Um presente delicado para surpreender.","detalhes":"Composição e desenhos natalinos definidos no atendimento. Globo com acabamento de presente.","cor":"eee7d9","variantes":[{"nome":"Globo","preco":32,"foto":"Mini biscoitos no globo","imagem":null,"cor":"eee7d9","referencia":"Globo com mini biscoitos","id":"globo","ancorasLegadas":["globo-mini-biscoitos"],"precoStatus":"provisorio","unidade":"unidade"}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"]},
+    {"id":"caixa-biscoitos","nome":"Caixa de biscoitos & doce de leite","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Para dividir à mesa","descricao":"Três sabores de biscoito e um potinho de doce de leite. Uma pausa gostosa para compartilhar.","detalhes":"Sugestão da coleção: baunilha, chocolate e especiarias. Caixa com três sabores e um potinho de doce de leite; confirme a composição no pedido.","cor":"eee7d9","etiqueta":"Para compartilhar","variantes":[{"nome":"Caixa","preco":69,"foto":"Caixa de biscoitos","imagem":null,"cor":"eee7d9","referencia":"Caixa de biscoitos & doce de leite","id":"caixa","ancorasLegadas":["caixa-biscoitos"],"precoStatus":"provisorio","unidade":"caixa"}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"]},
+    {"id":"tubo-lata","nome":"Tubo lata com globo","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Presente com surpresa","descricao":"Biscoitos em um tubo lata com globo no topo. Um presente que encanta por dentro e por fora.","detalhes":"Composição sugerida: biscoitos carimbados no tubo e mini biscoitos decorados no globo. Confirme a composição no atendimento.","cor":"eee7d9","variantes":[{"nome":"Tubo com globo","preco":59,"foto":"Tubo lata + globo","imagem":null,"cor":"eee7d9","referencia":"Tubo lata com globo","id":"tubo-com-globo","ancorasLegadas":["tubo-lata"],"precoStatus":"provisorio","unidade":"unidade"}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"]},
+    {"id":"chocotone-trufado","nome":"Chocotone trufado","categoria":"chocotones","familias":["chocotones"],"tipo":"O centro da mesa","descricao":"Massa com gotas de chocolate e recheio cremoso à sua escolha. Para abrir, cortar e dividir bons momentos.","detalhes":"Embalado para presente. Peso final e disponibilidade dos recheios serão confirmados no atendimento.","cor":"dee7da","etiqueta":"Escolha o recheio","sabores":[{"nome":"Brigadeiro","foto":"Chocotone trufado · Brigadeiro","imagem":null,"cor":"dee7da","referencia":"Chocotone trufado · Brigadeiro","id":"brigadeiro"},{"nome":"Leite em pó","foto":"Chocotone trufado · Leite em pó","imagem":null,"cor":"dee7da","referencia":"Chocotone trufado · Leite em pó","id":"leite-em-po"},{"nome":"Doce de leite","foto":"Chocotone trufado · Doce de leite","imagem":null,"cor":"dee7da","referencia":"Chocotone trufado · Doce de leite","id":"doce-de-leite"}],"variantes":[{"nome":"Unidade","preco":89,"foto":"Chocotone trufado","imagem":null,"cor":"dee7da","referencia":"Chocotone trufado","id":"unidade","ancorasLegadas":["chocotone-trufado"],"precoStatus":"provisorio","unidade":"unidade"}],"statusCatalogo":"pronto","tipoProduto":"chocotones","publicos":["presentes"]},
+    {"id":"mini-chocotone","nome":"Mini chocotone","categoria":"chocotones","familias":["chocotones"],"tipo":"Todo seu","descricao":"O sabor do Natal em uma versão individual. Escolha o recheio e transforme uma pausa em um pequeno presente.","detalhes":"Unidade embalada individualmente. Sabores propostos para a coleção; confirme a disponibilidade ao encomendar.","cor":"dee7da","sabores":[{"nome":"Brigadeiro","foto":"Mini chocotone · Brigadeiro","imagem":null,"cor":"dee7da","referencia":"Mini chocotone · Brigadeiro","id":"brigadeiro"},{"nome":"Leite em pó","foto":"Mini chocotone · Leite em pó","imagem":null,"cor":"dee7da","referencia":"Mini chocotone · Leite em pó","id":"leite-em-po"},{"nome":"Doce de leite","foto":"Mini chocotone · Doce de leite","imagem":null,"cor":"dee7da","referencia":"Mini chocotone · Doce de leite","id":"doce-de-leite"}],"variantes":[{"nome":"Individual","preco":25,"foto":"Mini chocotone","imagem":null,"cor":"dee7da","referencia":"Mini chocotone","id":"individual","ancorasLegadas":["mini-chocotone"],"precoStatus":"provisorio","unidade":"unidade"}],"statusCatalogo":"pronto","tipoProduto":"chocotones","publicos":["presentes"]},
+    {"id":"globo-bites","nome":"Globo com bites de panetone","categoria":"chocotones","familias":["chocotones"],"tipo":"Um pedacinho de Natal","descricao":"Pequenos pedaços de panetone em um globo transparente. Um jeito diferente de presentear com um clássico.","detalhes":"Versão de panetone. A composição e o acabamento dos bites serão combinados no atendimento.","cor":"dee7da","variantes":[{"nome":"Globo","preco":35,"foto":"Bites de panetone","imagem":null,"cor":"dee7da","referencia":"Globo com bites de panetone","id":"globo","ancorasLegadas":["globo-bites"],"precoStatus":"provisorio","unidade":"unidade"}],"statusCatalogo":"pronto","tipoProduto":"chocotones","publicos":["presentes"]},
+    {"id":"pao-mel-saquinho","nome":"Pão de mel no saquinho","categoria":"pao-de-mel","familias":["pao-de-mel"],"tipo":"Abraço em forma de doce","descricao":"Pão de mel embalado individualmente. Escolha o pequeno para um mimo ou o grande para um presente caprichado.","detalhes":"Uma unidade por saquinho. Sugestão de recheio: doce de leite. Confirme composição e tamanho ao encomendar.","cor":"eee7d9","etiqueta":"Dois tamanhos","variantes":[{"nome":"Pequeno","preco":8,"foto":"Pao de mel pequeno","imagem":null,"cor":"eee7d9","referencia":"Pão de mel pequeno no saquinho","id":"pequeno","ancorasLegadas":["pao-mel-saquinho-0"],"precoStatus":"provisorio","unidade":"unidade"},{"nome":"Grande","preco":15,"foto":"Pao de mel grande","imagem":null,"cor":"eee7d9","referencia":"Pão de mel grande no saquinho","id":"grande","ancorasLegadas":["pao-mel-saquinho-1"],"precoStatus":"provisorio","unidade":"unidade"}],"statusCatalogo":"pronto","tipoProduto":"pao-de-mel","publicos":["presentes"]},
+    {"id":"caixa-pao-mel","nome":"Caixinha com 2 pães de mel","categoria":"pao-de-mel","familias":["pao-de-mel"],"tipo":"Carinho em dobro","descricao":"Dois pães de mel em uma caixinha de presente. Pronta para agradecer, celebrar ou surpreender.","detalhes":"Caixa com duas unidades. Tamanho, recheio e acabamento combinados no atendimento.","cor":"eee7d9","variantes":[{"nome":"Caixa com 2","preco":28,"foto":"Caixa com 2 paes de mel","imagem":null,"cor":"eee7d9","referencia":"Caixinha com 2 pães de mel","id":"caixa-com-2","ancorasLegadas":["caixa-pao-mel"],"precoStatus":"provisorio","unidade":"caixa"}],"statusCatalogo":"pronto","tipoProduto":"pao-de-mel","publicos":["presentes"]},
+    {"id":"caneca-biscoitos","nome":"Caneca com biscoitos","categoria":"canecas","familias":["canecas","biscoitos"],"tipo":"Para a hora do café","descricao":"Uma caneca acompanhada de biscoitos carimbados. O doce acaba, o carinho fica.","detalhes":"Inclui uma caneca e biscoitos carimbados. Consulte os modelos de caneca e a composição do kit.","cor":"dee7da","variantes":[{"nome":"Kit","preco":49,"foto":"Caneca + biscoitos","imagem":null,"cor":"dee7da","referencia":"Caneca com biscoitos","id":"kit","ancorasLegadas":["caneca-biscoitos"],"precoStatus":"provisorio","unidade":"kit"}],"statusCatalogo":"pronto","tipoProduto":"kit","publicos":["presentes"],"componentes":[{"nome":"Caneca","quantidade":1,"unidade":"unidade"},{"nome":"Biscoitos carimbados","quantidade":null,"unidade":"unidade"}],"conservacao":{"texto":"Conservação do kit sob consulta."},"validade":{"texto":"Validade do kit sob consulta."}},
+    {"id":"caneca-globo-biscoitos","nome":"Caneca & globo de biscoitos","categoria":"canecas","familias":["canecas","biscoitos"],"tipo":"Um presente completo","descricao":"Caneca com globo de mini biscoitos decorados. Dois encantos para presentear juntos.","detalhes":"Inclui uma caneca e um globo com mini biscoitos decorados. Modelos combinados no atendimento.","cor":"dee7da","variantes":[{"nome":"Kit","preco":65,"foto":"Caneca + globo biscoitos","imagem":null,"cor":"dee7da","referencia":"Caneca & globo de biscoitos","id":"kit","ancorasLegadas":["caneca-globo-biscoitos"],"precoStatus":"provisorio","unidade":"kit"}],"statusCatalogo":"pronto","tipoProduto":"kit","publicos":["presentes"],"componentes":[{"nome":"Caneca","quantidade":1,"unidade":"unidade"},{"produtoId":"globo-mini-biscoitos","quantidade":1,"unidade":"globo"}],"conservacao":{"texto":"Conservação do kit sob consulta."},"validade":{"texto":"Validade do kit sob consulta."}},
+    {"id":"caneca-mini-chocotone","nome":"Caneca & mini chocotone","categoria":"canecas","familias":["canecas","chocotones"],"tipo":"Um café com Natal","descricao":"Caneca e mini chocotone reunidos em uma sacola de presente. Escolha o sabor do seu mini.","detalhes":"Inclui uma caneca, um mini chocotone e sacola. Consulte os modelos de caneca disponíveis.","cor":"dee7da","sabores":[{"nome":"Brigadeiro","foto":"Caneca & mini chocotone · Brigadeiro","imagem":null,"cor":"dee7da","referencia":"Caneca & mini chocotone · Brigadeiro","id":"brigadeiro"},{"nome":"Leite em pó","foto":"Caneca & mini chocotone · Leite em pó","imagem":null,"cor":"dee7da","referencia":"Caneca & mini chocotone · Leite em pó","id":"leite-em-po"},{"nome":"Doce de leite","foto":"Caneca & mini chocotone · Doce de leite","imagem":null,"cor":"dee7da","referencia":"Caneca & mini chocotone · Doce de leite","id":"doce-de-leite"}],"variantes":[{"nome":"Kit na sacola","preco":59,"foto":"Caneca + mini chocotone","imagem":null,"cor":"dee7da","referencia":"Caneca & mini chocotone","id":"kit-na-sacola","ancorasLegadas":["caneca-mini-chocotone"],"precoStatus":"provisorio","unidade":"kit"}],"statusCatalogo":"pronto","tipoProduto":"kit","publicos":["presentes"],"componentes":[{"nome":"Caneca","quantidade":1,"unidade":"unidade"},{"produtoId":"mini-chocotone","quantidade":1,"unidade":"unidade"},{"nome":"Sacola","quantidade":1,"unidade":"unidade"}],"conservacao":{"texto":"Conservação do kit sob consulta."},"validade":{"texto":"Validade do kit sob consulta."}},
+    {"id":"caneca-globo-bites","nome":"Caneca & globo de bites","categoria":"canecas","familias":["canecas","chocotones"],"tipo":"Para saborear sem pressa","descricao":"Caneca acompanhada de um globo com bites de chocotone. Pequenos pedaços, um grande carinho.","detalhes":"Inclui uma caneca e um globo com bites de chocotone. Neste kit, os bites são de chocotone, com gotas de chocolate.","cor":"dee7da","variantes":[{"nome":"Kit","preco":69,"foto":"Caneca + bites chocotone","imagem":null,"cor":"dee7da","referencia":"Caneca & globo de bites","id":"kit","ancorasLegadas":["caneca-globo-bites"],"precoStatus":"provisorio","unidade":"kit"}],"statusCatalogo":"pronto","tipoProduto":"kit","publicos":["presentes"],"componentes":[{"nome":"Caneca","quantidade":1,"unidade":"unidade"},{"nome":"Globo com bites de chocotone","quantidade":1,"unidade":"globo"}],"conservacao":{"texto":"Conservação do kit sob consulta."},"validade":{"texto":"Validade do kit sob consulta."}},
+    {"id":"logo-carimbada","nome":"Biscoito com logo carimbada","categoria":"empresas","familias":["biscoitos"],"tipo":"Sua marca em relevo","descricao":"A sua marca carimbada no biscoito. Um gesto de cuidado para clientes, parceiros e equipe.","detalhes":"Acréscimo único de R$ 35 por arte personalizada para criação da arte, cortador e carimbo. Envie a marca e a quantidade para avaliar a viabilidade.","cor":"dee7da","personalizavel":true,"taxaArte":35,"variantes":[{"nome":"Por unidade","preco":8,"foto":"Biscoito + logo carimbada","imagem":null,"cor":"dee7da","referencia":"Biscoito com logo carimbada","id":"por-unidade","ancorasLegadas":["logo-carimbada"],"precoStatus":"provisorio","unidade":"unidade"}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["corporativo"],"minimo":{"estado":"sob-consulta","mensagem":"Quantidade mínima sob consulta."},"prazo":{"estado":"sob-consulta","mensagem":"Prazo de produção sob consulta."},"personalizacao":{"tecnica":"Logo carimbada em relevo","condicoes":"Envie a marca, a quantidade desejada e a data para orçamento."},"taxaArteDescricao":"por arte"},
+    {"id":"logo-impressa","nome":"Biscoito com logo impressa","categoria":"empresas","familias":["biscoitos"],"tipo":"Sua marca, suas cores","descricao":"Logo impressa em papel de arroz sobre glacê real. Cores e detalhes da sua marca em um presente especial.","detalhes":"Personalização incluída no valor por unidade, na faixa dos biscoitos decorados. Envie o arquivo da marca e a quantidade desejada.","cor":"dee7da","personalizavel":true,"variantes":[{"nome":"Por unidade","preco":14,"foto":"Biscoito + logo colorida","imagem":null,"cor":"dee7da","referencia":"Biscoito com logo impressa","id":"por-unidade","ancorasLegadas":["logo-impressa"],"precoStatus":"provisorio","unidade":"unidade"}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["corporativo"],"minimo":{"estado":"sob-consulta","mensagem":"Quantidade mínima sob consulta."},"prazo":{"estado":"sob-consulta","mensagem":"Prazo de produção sob consulta."},"personalizacao":{"tecnica":"Logo impressa em papel de arroz sobre glacê real","condicoes":"Envie a marca, a quantidade desejada e a data para orçamento."}},
+    {"id":"cupcakes-logo-chantilly-quatro","nome":"Cupcakes com logo | Chantilly","tipoProduto":"cupcakes","publicos":["corporativo"],"statusCatalogo":"rascunho","conteudoEmbalagem":{"quantidade":4,"item":"cupcakes"},"opcoes":{"massa":["branca","chocolate"],"recheio":["Brigadeiro tradicional","Brigadeiro de leite Ninho"]},"cobertura":{"tipo":"Chantilly","logo":"Topo de papel personalizado com o logo"},"variantes":[{"id":"caixa","referencia":"Caixa com 4 cupcakes com logo e chantilly","preco":44,"precoStatus":"informado","unidade":"caixa","imagem":null,"nome":"Caixa com 4 cupcakes","foto":"Cupcakes com logo, chantilly e topo de papel","cor":"eee7d9"}],"validade":{"tipo":"consumo-sugerido","dias":3,"marcoInicial":"após o preparo"},"conservacao":{"texto":"Manter na geladeira.","refrigeracao":"refrigerado"},"pendencias":["Foto real","Revisão para publicação","Condições de personalização e eventual taxa adicional","Quantidade mínima e prazo de encomenda"],"categoria":"cupcakes","familias":["cupcakes"],"descricao":"Caixa com quatro cupcakes, chantilly e topo de papel com logo.","detalhes":"Caixa com quatro cupcakes com cobertura de chantilly e topo de papel personalizado com o logo.","cor":"eee7d9","origem":"Orçamentos da Basilio Bolos de 12/11/2026, fornecidos pelo usuário em 14/11/2026."}
   ],
-  "empresas": {"eyebrow":"Para a sua empresa","titulo":"Lembrancinhas corporativas","descricao":"Biscoitos personalizados com a marca da sua empresa."},
+  "empresas": {"eyebrow":"Para a sua empresa","titulo":"Lembrancinhas corporativas","descricao":"Biscoitos e cupcakes com logo para sua empresa."},
   "comoPedir": {"titulo":"Do seu carinho para as nossas mãos.","passos":[{"titulo":"Escolha seus doces","texto":"Veja as fotos e escolha seu presente."},{"titulo":"Fale com a gente","texto":"Toque em Pedir no WhatsApp. Combinamos quantidade, data e pagamento."},{"titulo":"Retire e presenteie","texto":"Busque sua encomenda no horário combinado em Santo André."}]},
-  "faq": [
-    {"pergunta":"Como faço minha encomenda?","resposta":"Toque em Pedir no WhatsApp no produto desejado. A mensagem já leva o nome completo do produto. Quantidade, data e pagamento são combinados no atendimento."},
-    {"pergunta":"Até quando posso pedir para o Natal?","resposta":"A agenda especial de Natal ainda será definida. Consulte a disponibilidade para sua data pelo WhatsApp; vale a antecedência mínima informada abaixo."},
-    {"pergunta":"Posso trocar os sabores ou personalizar?","resposta":"Nos produtos com opções de sabor, escolha seu favorito. Fotos, mensagens e logos são combinados no atendimento. Outras alterações dependem da viabilidade de produção."},
-    {"pergunta":"Tem quantidade mínima para empresas?","resposta":"Conte a quantidade desejada para receber uma proposta. O mínimo, a data e as condições serão confirmados conforme o modelo e a personalização."},
-    {"pergunta":"E as restrições alimentares?","resposta":"Avise sobre alergias e restrições antes de pedir. Confirme os ingredientes e o risco de contato com alergênicos no atendimento; este catálogo não garante opções livres de alérgenos."},
-    {"pergunta":"As fotos e os valores já são finais?","resposta":"Esta é uma prévia para revisão. As imagens reservam o espaço das futuras fotos. Preços, sabores e detalhes propostos ainda serão ajustados antes do lançamento."},
-    {"pergunta":"Tem panetone ou chocotone?","resposta":"A coleção tem chocotones trufados, mini chocotones e bites de panetone no globo. Os kits de caneca com bites usam chocotone."},
-    {"pergunta":"Quais lembrancinhas de Natal posso personalizar?","resposta":"Há biscoitos com logo e biscoito Polaroid com foto. Consulte também mensagens nos cartões de Natal. Arte, quantidade e data são combinadas pelo WhatsApp."}
+  "faq": [{"pergunta":"Como faço minha encomenda?","resposta":"Toque em Pedir no WhatsApp no produto desejado. A mensagem já leva o nome completo do produto. Quantidade, data e pagamento são combinados no atendimento.","id":"como-pedir"},{"pergunta":"Até quando posso pedir para o Natal?","resposta":"A agenda especial de Natal ainda será definida. Consulte a disponibilidade e as condições para sua data pelo WhatsApp.","id":"agenda"},{"pergunta":"Posso trocar os sabores ou personalizar?","resposta":"Nos produtos com opções de sabor, escolha seu favorito. Fotos, mensagens e logos são combinados no atendimento. Outras alterações dependem da viabilidade de produção.","id":"personalizar"},{"pergunta":"Tem quantidade mínima para empresas?","resposta":"Conte a quantidade desejada para receber uma proposta. O mínimo, a data e as condições serão confirmados conforme o modelo e a personalização.","id":"minimo"},{"pergunta":"E as restrições alimentares?","resposta":"Avise sobre alergias e restrições antes de pedir. Confirme os ingredientes e o risco de contato com alergênicos no atendimento; este catálogo não garante opções livres de alérgenos.","id":"alergias"},{"pergunta":"As fotos e os valores já são finais?","resposta":"Esta é uma prévia para revisão. As imagens reservam o espaço das futuras fotos. Preços, sabores e detalhes propostos ainda serão ajustados antes do lançamento.","id":"previa"},{"pergunta":"Tem panetone ou chocotone?","resposta":"A coleção tem chocotones trufados, mini chocotones e bites de panetone no globo. Os kits de caneca com bites usam chocotone.","id":"panetone"},{"pergunta":"Quais lembrancinhas de Natal posso personalizar?","resposta":"Há biscoitos com logo e biscoito Polaroid com foto. Consulte também mensagens nos cartões de Natal. Arte, quantidade e data são combinadas pelo WhatsApp.","id":"lembrancinhas"}],
+  "agenda": {"estado":"a-confirmar","mensagem":"Consulte a agenda de Natal e as condições para sua data pelo WhatsApp."},
+  "paginas": [
+    {
+      "habilitada": true,
+      "publicada": false,
+      "updatedAt": null,
+      "id": "colecao",
+      "nome": "Natal",
+      "rota": "/natal/",
+      "tipo": "colecao",
+      "intencao": "Escolher um presente entre os itens da coleção de Natal.",
+      "h1": "Presentes de Natal em Santo André",
+      "introducao": "Lembrancinhas, biscoitos e chocotones feitos para presentear.",
+      "seo": {
+        "title": "Presentes e lembrancinhas de Natal em Santo André | Basilio Bolos",
+        "description": "Biscoitos e cartões de Natal, chocotones e presentes personalizados. Lembrancinhas corporativas sob encomenda, com retirada no Parque das Nações, Santo André.",
+        "faqLocal": {
+          "pergunta": "Onde retirar presentes de Natal em Santo André?",
+          "resposta": "Encomende pelo WhatsApp e retire no ateliê, com horário marcado."
+        },
+        "imagemSocial": null,
+        "imagemSocialAlt": ""
+      },
+      "breadcrumb": [],
+      "grupos": [
+        {
+          "id": "presentes",
+          "titulo": "Presentes de Natal",
+          "funcao": "principal",
+          "selecao": {
+            "modo": "prontos"
+          }
+        },
+        {
+          "id": "cupcakes-em-preparacao",
+          "titulo": "Cupcakes com logo",
+          "funcao": "principal",
+          "selecao": {
+            "modo": "ids",
+            "ids": [
+              "cupcakes-logo-chantilly-quatro"
+            ],
+            "incluirRascunhos": true
+          }
+        }
+      ],
+      "faqIds": [
+        "como-pedir",
+        "agenda",
+        "personalizar",
+        "minimo",
+        "alergias",
+        "previa",
+        "panetone",
+        "lembrancinhas"
+      ],
+      "linksIds": [
+        "biscoitos",
+        "chocotones",
+        "kits",
+        "corporativo"
+      ]
+    },
+    {
+      "habilitada": true,
+      "publicada": false,
+      "updatedAt": null,
+      "id": "biscoitos",
+      "nome": "Biscoitos e cartões",
+      "rota": "/natal/biscoitos/",
+      "tipo": "categoria",
+      "intencao": "Comparar biscoitos e cartões pela decoração e embalagem.",
+      "h1": "Biscoitos e cartões de Natal",
+      "introducao": "Escolha o carimbo, o glacê real ou a foto para presentear.",
+      "seo": {
+        "title": "Biscoitos de Natal em Santo André | Basilio Bolos",
+        "description": "Compare biscoitos e cartões de Natal, carimbados, decorados ou com foto. Encomendas com retirada agendada em Santo André.",
+        "imagemSocial": null,
+        "imagemSocialAlt": ""
+      },
+      "breadcrumb": [
+        "colecao"
+      ],
+      "grupos": [
+        {
+          "id": "biscoitos",
+          "titulo": "Biscoitos e cartões",
+          "funcao": "principal",
+          "selecao": {
+            "modo": "tipo",
+            "tipoProduto": "biscoitos",
+            "excluirIds": [
+              "logo-carimbada",
+              "logo-impressa"
+            ]
+          }
+        },
+        {
+          "id": "relacionados",
+          "titulo": "Ver também",
+          "funcao": "relacionados",
+          "selecao": {
+            "modo": "ids",
+            "ids": [
+              "caneca-biscoitos",
+              "logo-carimbada"
+            ]
+          }
+        }
+      ],
+      "faqIds": [
+        "como-pedir",
+        "personalizar",
+        "alergias",
+        "previa"
+      ],
+      "faqProprias": [
+        {
+          "pergunta": "Qual a diferença entre carimbado e decorado?",
+          "resposta": "O carimbado tem desenho em relevo. O decorado usa glacê real; confira a versão e a embalagem no card."
+        },
+        {
+          "pergunta": "Como envio a foto do biscoito Polaroid?",
+          "resposta": "Envie a foto pelo WhatsApp para combinar enquadramento e arte antes da produção."
+        }
+      ],
+      "linksIds": []
+    },
+    {
+      "habilitada": true,
+      "publicada": false,
+      "updatedAt": null,
+      "id": "corporativo",
+      "nome": "Para empresas",
+      "rota": "/natal/corporativo/",
+      "tipo": "intencao",
+      "intencao": "Pedir orçamento de presentes personalizados para uma empresa.",
+      "h1": "Lembrancinhas de Natal para empresas",
+      "introducao": "Compare as opções e envie produto, quantidade desejada e data.",
+      "seo": {
+        "title": "Lembrancinhas de Natal para empresas em Santo André | Basilio Bolos",
+        "description": "Presentes corporativos sob encomenda. Compare personalização, embalagem e condições para orçamento, com retirada agendada em Santo André.",
+        "imagemSocial": null,
+        "imagemSocialAlt": ""
+      },
+      "breadcrumb": [
+        "colecao"
+      ],
+      "grupos": [
+        {
+          "id": "empresas",
+          "titulo": "Opções para empresas",
+          "funcao": "principal",
+          "selecao": {
+            "modo": "publico",
+            "publico": "corporativo"
+          }
+        },
+        {
+          "id": "cupcakes",
+          "titulo": "Cupcakes com topo de papel",
+          "funcao": "principal",
+          "selecao": {
+            "modo": "ids",
+            "ids": [
+              "cupcakes-logo-chantilly-quatro"
+            ],
+            "incluirRascunhos": true
+          }
+        },
+        {
+          "id": "relacionados",
+          "titulo": "Ver também",
+          "funcao": "relacionados",
+          "selecao": {
+            "modo": "ids",
+            "ids": [
+              "cartao-biscoito",
+              "caneca-biscoitos"
+            ]
+          }
+        }
+      ],
+      "faqIds": [
+        "minimo",
+        "agenda",
+        "alergias",
+        "previa"
+      ],
+      "faqProprias": [
+        {
+          "pergunta": "O orçamento confirma meu pedido?",
+          "resposta": "Não. Envie produto, quantidade desejada, data e arquivo da marca. A viabilidade e as condições são combinadas no atendimento."
+        },
+        {
+          "pergunta": "A personalização tem taxa de arte?",
+          "resposta": "A condição depende do produto. No biscoito com logo carimbada, o valor por unidade é separado da taxa por arte, cortador e carimbo. Confira a condição junto ao preço."
+        },
+        {
+          "pergunta": "Como conservar o cupcake com topo de papel?",
+          "resposta": "A caixa com quatro cupcakes tem cobertura de chantilly e topo de papel personalizado. Manter na geladeira; consumo sugerido em três dias após o preparo."
+        }
+      ],
+      "linksIds": []
+    },
+    {
+      "id": "chocotones",
+      "nome": "Chocotones e bites",
+      "rota": "/natal/chocotones/",
+      "tipo": "categoria",
+      "habilitada": true,
+      "publicada": false,
+      "intencao": "Comparar chocotones, mini chocotones e bites pelas versões e recheios.",
+      "breadcrumb": [
+        "colecao"
+      ],
+      "grupos": [
+        {
+          "id": "chocotones",
+          "titulo": "Chocotones e bites de panetone",
+          "funcao": "principal",
+          "selecao": {
+            "modo": "tipo",
+            "tipoProduto": "chocotones"
+          }
+        },
+        {
+          "id": "relacionados",
+          "titulo": "Ver também",
+          "funcao": "relacionados",
+          "selecao": {
+            "modo": "ids",
+            "ids": [
+              "caneca-mini-chocotone",
+              "caneca-globo-bites"
+            ]
+          }
+        }
+      ],
+      "linksIds": [],
+      "updatedAt": null,
+      "h1": "Chocotones e bites de Natal",
+      "introducao": "Escolha entre chocotones recheados, minis e bites para presentear.",
+      "seo": {
+        "title": "Chocotones de Natal em Santo André | Basilio Bolos",
+        "description": "Compare chocotone trufado, mini chocotone e bites de panetone. Veja recheios e opções de presente, com retirada agendada em Santo André.",
+        "imagemSocial": null,
+        "imagemSocialAlt": ""
+      },
+      "faqIds": [
+        "como-pedir",
+        "agenda",
+        "panetone",
+        "alergias",
+        "previa"
+      ],
+      "faqProprias": [
+        {
+          "pergunta": "Quais recheios posso escolher?",
+          "resposta": "Os recheios estão nos detalhes de cada produto. Escolha a opção no WhatsApp e confirme a disponibilidade para sua data."
+        },
+        {
+          "pergunta": "Qual o peso dos chocotones?",
+          "resposta": "O peso final de cada versão será confirmado no atendimento."
+        }
+      ]
+    },
+    {
+      "id": "kits",
+      "nome": "Kits de Natal",
+      "rota": "/natal/kits/",
+      "tipo": "categoria",
+      "habilitada": true,
+      "publicada": false,
+      "updatedAt": null,
+      "linksIds": [],
+      "intencao": "Escolher um kit pela composição, embalagem e opções de doces.",
+      "h1": "Kits de Natal para presentear",
+      "introducao": "Compare os kits e confira o que acompanha cada presente.",
+      "seo": {
+        "title": "Kits de Natal em Santo André | Basilio Bolos",
+        "description": "Kits de Natal com caneca, biscoitos, mini chocotone ou bites. Compare a composição e o preço por kit, com retirada agendada em Santo André.",
+        "imagemSocial": null,
+        "imagemSocialAlt": ""
+      },
+      "breadcrumb": [
+        "colecao"
+      ],
+      "grupos": [
+        {
+          "id": "kits",
+          "titulo": "Kits para presentear",
+          "funcao": "principal",
+          "selecao": {
+            "modo": "tipo",
+            "tipoProduto": "kit"
+          }
+        },
+        {
+          "id": "relacionados",
+          "titulo": "Ver também",
+          "funcao": "relacionados",
+          "selecao": {
+            "modo": "ids",
+            "ids": [
+              "caixa-biscoitos",
+              "mini-chocotone"
+            ]
+          }
+        }
+      ],
+      "faqIds": [
+        "como-pedir",
+        "agenda",
+        "alergias",
+        "previa"
+      ],
+      "faqProprias": [
+        {
+          "pergunta": "O que acompanha cada kit?",
+          "resposta": "A composição está nos detalhes do kit. Modelos de caneca e quantidades ainda pendentes são combinados no atendimento."
+        },
+        {
+          "pergunta": "O preço é por kit?",
+          "resposta": "Sim. Cada kit tem preço próprio; não é calculado pela soma dos produtos avulsos."
+        },
+        {
+          "pergunta": "Como conservar meu kit?",
+          "resposta": "A conservação e a validade são próprias de cada kit. Consulte as condições nos detalhes e confirme no atendimento."
+        }
+      ]
+    },
+    {
+      "id": "pao-de-mel",
+      "nome": "Pão de mel",
+      "rota": "/natal/pao-de-mel/",
+      "tipo": "categoria",
+      "habilitada": false,
+      "publicada": false,
+      "intencao": "Pendente de conteúdo e revisão próprios.",
+      "breadcrumb": [
+        "colecao"
+      ],
+      "grupos": [],
+      "linksIds": []
+    },
+    {
+      "id": "canecas",
+      "nome": "Canecas",
+      "rota": "/natal/canecas/",
+      "tipo": "categoria",
+      "habilitada": false,
+      "publicada": false,
+      "intencao": "Pendente de conteúdo e revisão próprios.",
+      "breadcrumb": [
+        "colecao"
+      ],
+      "grupos": [],
+      "linksIds": []
+    }
   ]
 }

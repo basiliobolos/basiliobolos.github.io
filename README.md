@@ -10,6 +10,8 @@ Site: https://basiliobolos.com.br/
 - [Arquitetura e publicação](ARCHITECTURE.md)
 - [Constituição do projeto](.specify/memory/constitution.md)
 - [Instruções operacionais para agentes](AGENTS.md)
+- [Pesquisa de SEO/GEO e estratégia do Natal](docs/seo-geo/README.md)
+- [SDD de SEO/GEO do Natal: requisitos, plano e tarefas](specs/004-natal-seo-geo/spec.md)
 
 ## Quick Start
 
@@ -27,6 +29,42 @@ git diff --check
 O conteúdo público é criado em `dist/`, que não deve ser editado nem versionado. O workflow
 `.github/workflows/deploy-pages.yml` gera esse diretório no GitHub Actions e publica somente o
 artefato no GitHub Pages.
+
+### Natal em preparação
+
+A branch `004-natal-seo-geo` mantém `publicado:false`. O build gera prévias
+em `/natal/`, `/natal/biscoitos/`, `/natal/corporativo/`, `/natal/chocotones/`
+e `/natal/kits/`, todas com noindex,
+sem anúncio na home, sitemap ou `llms.txt`.
+
+`data/natal.json` concentra produtos, versões com IDs estáveis, kits, agenda
+e seleções de páginas. `data/natal-rascunhos.json` preserva os três orçamentos
+ainda fora do catálogo. O cupcake com chantilly/topo de papel está em natal.json,
+selecionado explicitamente como rascunho na prévia. Cadastro, promoção e revisão estão no
+[guia de catalogação](docs/seo-geo/estrategia-natal.md#continuar-a-catalogação).
+
+```bash
+node tools/revisar-natal.cjs --check
+node tools/revisar-natal.cjs --fingerprints
+node tools/verificar-seo-natal.cjs
+```
+
+O primeiro comando passa na prévia e lista os impedimentos do lançamento.
+Se publicação for solicitada com fatos inválidos, o comando e o build falham.
+O [quickstart do SDD](specs/004-natal-seo-geo/quickstart.md) descreve o QA de navegador.
+
+Para revisar também a chamada natalina da home e o link no 404, gerar apenas
+a prévia local:
+
+```bash
+NATAL_PREVIEW=1 node tools/gerar.js
+```
+
+Nesse modo todas as páginas recebem noindex, sem mudar publicado:false. No build
+normal, as chamadas só aparecem quando a coleção estiver pública e ativa.
+`natal.divulgacao.fimExclusivo` limita a divulgação a 31/12/2026, inclusive,
+no horário de São Paulo. Isso não anuncia prazo para encomendas. O navegador
+oculta chamadas vencidas; HTML antigo sem JavaScript exige novo build.
 
 ### Onde editar
 

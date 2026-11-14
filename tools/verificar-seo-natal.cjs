@@ -1,0 +1,264 @@
+'use strict';
+// Fixtures sintéticas em memória. Nenhum cadastro/revisão real é alterado.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { createRequire } = require('node:module');
+const lib = require('./natal-catalogo.cjs');
+const ROOT = path.resolve(__dirname, '..');
+const load = file => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', file), 'utf8'));
+const clone = value => structuredClone(value);
+function executarGerador(catalogo = load('natal.json'), site = load('site.json'), options = {}) {
+  const output = new Map();
+  const generator = path.join(__dirname, 'gerar.js');
+  const realRequire = createRequire(generator);
+  const virtualFs = { ...fs, rmSync() {}, mkdirSync() {}, cpSync() {}, copyFileSync() {},
+    readFileSync(file, ...args) {
+      if (path.resolve(file) === path.join(ROOT, 'data/natal.json')) return JSON.stringify(catalogo);
+      if (path.resolve(file) === path.join(ROOT, 'data/site.json')) return JSON.stringify(site);
+      return fs.readFileSync(file, ...args);
+    },
+    writeFileSync(file, content) { output.set(path.relative(path.join(ROOT, 'dist'), file), content); }
+  };
+  vm.runInNewContext(fs.readFileSync(generator, 'utf8'), { URL, process: { env: { NATAL_PREVIEW: options.preview ? '1' : '' } }, require: name => name === 'fs' ? virtualFs : name === './natal-catalogo.cjs' ? { ...lib, criarRegistro: (c, s) => lib.criarRegistro(c, s, options) } : realRequire(name), __dirname, console: { log() {} } }, { filename: generator });
+  return output;
+}
+function aprovarFixture(catalogo, site, options = {}) {
+  // Revisões rotuladas como fixture, jamais gravadas na fonte ou oferecidas como aprovação.
+  const contexts = lib.criarRegistro(catalogo, site, { ...options, validarPublicacao: false });
+  const ano = catalogo.ano;
+  const rev = hash => ({ ano, responsavel: 'FIXTURE DE TESTE', revisadoEm: `${ano}-01-01`, assinatura: hash });
+  site.revisao = rev(contexts[0].assinaturas.negocio);
+  for (const ctx of contexts) {
+    for (const [id, hash] of Object.entries(ctx.assinaturas.produtos)) catalogo.produtos.find(p => p.id === id).revisao = rev(hash);
+    ctx.pagina.revisao = rev(ctx.assinaturas.pagina);
+    if (ctx.pagina.tipo !== 'colecao') ctx.pagina.revisaoEditorial = { ...rev(ctx.assinaturas.pagina), aprovada: true, diferencaUtil: `Escolha própria da fixture ${ctx.pagina.id}` };
+  }
+  return { catalogo, site };
+}
+function fixtureAprovada(estado = 'aberta') {
+  const catalogo = load('natal.json'); const site = load('site.json');
+  const image = '/assets/images/brand/logo.jpeg'; // Teste de encanamento, não aprovação de foto comercial.
+  catalogo.ano = Number(new Intl.DateTimeFormat('en', { timeZone: 'America/Sao_Paulo', year: 'numeric' }).format(new Date()));
+  catalogo.publicado = true;
+  catalogo.agenda = { estado, mensagem: estado === 'encerrada' ? 'Pedidos desta coleção encerrados.' : 'Agenda aberta somente nesta fixture.' };
+  Object.assign(catalogo.hero, { imagem: image, imagemMenor: image, alt: 'Foto da fixture', altMenor: 'Foto menor da fixture' });
+  for (const p of catalogo.produtos) {
+    for (const v of p.variantes) Object.assign(v, { precoStatus: 'confirmado', imagem: image });
+    for (const s of p.sabores || []) s.imagem = image;
+    for (const c of p.componentes || []) if (c.quantidade == null) c.quantidade = 1;
+  }
+  for (const p of catalogo.paginas.filter(p => p.habilitada)) {
+    p.publicada = true;
+    p.grupos = p.grupos.filter(g => !g.selecao.incluirRascunhos); // Fixture pública só seleciona itens prontos.
+    p.seo.imagemSocial = image; p.seo.imagemSocialAlt = 'Imagem social da fixture';
+  }
+  return aprovarFixture(catalogo, site);
+}
+function jsonLd(html) { return [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m => JSON.parse(m[1])); }
+function dataHtml(html) { return JSON.parse(html.match(/<script id="natal-data" type="application\/json">(.*?)<\/script>/s)[1]); }
+function testar() {
+  let checks = 0;
+  const check = (condition, message) => { assert.ok(condition, message); checks++; };
+  const rejects = (fn, expected) => { assert.throws(fn, expected); checks++; };
+  const real = load('natal.json'); const site = load('site.json');
+  const originalSource = fs.readFileSync(path.join(ROOT, 'data/natal.json'));
+  const draftsSource = fs.readFileSync(path.join(ROOT, 'data/natal-rascunhos.json'));
+  const previews = lib.criarRegistro(real, site);
+  // Somente esta fixture histórica tem totais fixos; demais cenários derivam as seleções.
+  const historicos = real.produtos.filter(p => p.variantes.some(v => v.ancorasLegadas?.length));
+  check(historicos.length === 19 && historicos.reduce((n, p) => n + p.variantes.length, 0) === 22, 'Migração histórica: 19 cadastros/22 cards preservados');
+  check(previews.find(c => c.pagina.id === 'biscoitos').grupos.find(g => g.funcao === 'principal').produtos.reduce((n, p) => n + p.variantes.length, 0) === 10, 'Fixture histórica: dez biscoitos principais');
+  const previewOutput = executarGerador(real, site);
+  check(!previewOutput.get('sitemap.xml').includes('/natal/') && !previewOutput.get('llms.txt').includes('/natal/'), 'Prévia fora de descoberta');
+  check(!previewOutput.get('index.html').includes('href="/natal/"'), 'Home pública não divulga prévia');
+  check(!previewOutput.get('404.html').includes('class="not-found-natal"'), '404 do build normal não divulga catálogo em prévia');
+  const local = executarGerador(real, site, { preview: true });
+  for (const file of ['index.html', '404.html']) {
+    check(local.get(file).includes('data-natal-promotion') && local.get(file).includes('content="noindex, nofollow"'), `${file}: divulgação local com noindex, sem aprovar publicação`);
+  }
+  for (const ctx of previews) {
+    const html = previewOutput.get(`${ctx.pagina.rota.slice(1)}index.html`);
+    check(html.includes('noindex, nofollow'), `${ctx.pagina.id}: prévia noindex`);
+    check(!html.includes('"offers"'), `${ctx.pagina.id}: sem ofertas provisórias`);
+    check(!html.includes('"revisao"') && !html.includes('"pendencias"'), 'Campos privados fora do JSON público');
+    const dto = dataHtml(html);
+    check(dto.produtos.reduce((n, p) => n + p.variantes.length, 0) === ctx.itens.length, 'JSON e cards derivam da mesma seleção');
+  }
+  const quotes = load('natal-rascunhos.json');
+  const quoteById = id => quotes.produtos.find(p => p.id === id) || real.produtos.find(p => p.id === id);
+  const expectedQuotes = [
+    ['biscoitos-logo-mini-tubo-kraft', 25, 'tubo', 'nao-refrigerar', 10],
+    ['biscoitos-logo-caixa-quatro', 25, 'caixa', 'nao-refrigerar', 10],
+    ['cupcakes-logo-pasta-americana-quatro', 54, 'caixa', 'fora-da-geladeira', 2],
+    ['cupcakes-logo-chantilly-quatro', 44, 'caixa', 'refrigerado', 3]
+  ];
+  for (const [id, price, unit, storage, days] of expectedQuotes) {
+    const p = quoteById(id);
+    check(p && p.variantes[0].preco === price && p.variantes[0].unidade === unit, `${id}: preço por embalagem preservado`);
+    check(p.conservacao.refrigeracao === storage && p.validade.dias === days && p.taxaArte === undefined, `${id}: condições próprias, sem taxa herdada`);
+    const selected = previews.some(ctx => ctx.produtos.some(p => p.id === id));
+    check(selected ? previewOutput.get('natal/corporativo/index.html').includes(id) : [...previewOutput.values()].every(html => !html.includes(id)), `${id}: somente seleção explícita mostra rascunho na prévia`);
+    const source = clone(real); source.produtos = source.produtos.filter(p => p.id !== id);
+    for (const page of source.paginas) page.grupos = page.grupos.filter(g => !(g.selecao.ids || []).includes(id));
+    const inputs = { ...quotes, produtos: [...quotes.produtos.filter(p => p.id !== id), p] };
+    const moved = lib.promoverRascunho(source, inputs, id);
+    const promoted = moved.catalogo.produtos.find(p => p.id === id);
+    check(promoted.statusCatalogo === 'rascunho' && promoted.revisao === undefined && !moved.rascunhos.produtos.some(p => p.id === id), `${id}: promoção mantém identidade sem duplicação/aprovação`);
+    check(JSON.stringify(promoted.variantes) === JSON.stringify(p.variantes), `${id}: promoção não multiplica valor pelo conteúdo`);
+    check(!lib.criarRegistro(moved.catalogo, site).some(c => c.produtos.some(p => p.id === id)), `${id}: promover não publica`);
+  }
+  check(quoteById('cupcakes-logo-pasta-americana-quatro').cobertura.segueRecheio && !quoteById('cupcakes-logo-chantilly-quatro').cobertura.segueRecheio, 'Cobertura de brigadeiro segue recheio somente na pasta americana');
+  check(quoteById('cupcakes-logo-chantilly-quatro').cobertura.tipo === 'Chantilly' && quoteById('cupcakes-logo-chantilly-quatro').cobertura.logo.includes('papel'), 'Chantilly e topo de papel preservados');
+  check(quotes.produtos.slice(0, 2).every(p => p.tamanhoBiscoitosInformado === '5 x 5 cm'), 'Não inferir diâmetro dos biscoitos');
+  const invalid = clone(real); invalid.publicado = true; invalid.paginas[0].publicada = true;
+  invalid.paginas[0].grupos = invalid.paginas[0].grupos.filter(g => !g.selecao.incluirRascunhos);
+  rejects(() => executarGerador(invalid, site), /Publicação de Natal rejeitada[\s\S]*hero.imagem/);
+  const approved = fixtureAprovada();
+  const active = executarGerador(approved.catalogo, approved.site);
+  const contexts = lib.criarRegistro(approved.catalogo, approved.site);
+  check(lib.divulgacaoAtiva(approved.catalogo, contexts, { now: new Date('2027-01-01T02:59:59.999Z') }), 'Divulgação ativa até o último instante de 31/12 em São Paulo');
+  check(!lib.divulgacaoAtiva(approved.catalogo, contexts, { now: new Date('2027-01-01T03:00:00.000Z') }), 'Divulgação encerra à meia-noite local de 01/01');
+  check(!lib.divulgacaoAtiva(real, previews), 'Catálogo em rascunho não entra na divulgação pública');
+  check(lib.divulgacaoAtiva(real, previews, { preview: true, now: new Date('2026-12-31T23:00:00-03:00') }), 'Prévia local permite conferir a divulgação sem mudar os gates');
+  const disabledPromotion = clone(approved.catalogo); disabledPromotion.divulgacao.ativa = false;
+  check(!lib.divulgacaoAtiva(disabledPromotion, contexts), 'Flag permite desligar divulgação antecipadamente');
+  const closedPromotion = contexts.map(ctx => ({ ...ctx, encerrada: true }));
+  check(!lib.divulgacaoAtiva(approved.catalogo, closedPromotion, { preview: true }), 'Agenda encerrada não recebe chamada de pedidos nem em prévia');
+  check(active.get('index.html').includes('id="natal-em-destaque"') && active.get('404.html').includes('class="not-found-natal"'), 'Coleção pública ativa recebe divulgação na home e no 404');
+  for (const ctx of contexts) {
+    const html = active.get(`${ctx.pagina.rota.slice(1)}index.html`);
+    check(html.includes('content="index, follow"') && !html.includes('preview-note'), `${ctx.pagina.id}: publicação revisada`);
+    check(html.includes(`rel="canonical" href="${site.url}${ctx.pagina.rota}"`), 'Canonical próprio');
+    const ld = jsonLd(html); const collection = ld.find(x => x['@type'] === 'CollectionPage');
+    check(collection.mainEntity.numberOfItems === ctx.itens.length && collection.mainEntity.itemListElement.every((x, i) => x.position === i + 1), 'ItemList por seleção com posições consecutivas');
+    check(ld.find(x => x['@type'] === 'BreadcrumbList').itemListElement.length === ctx.trail.length + 2, 'Trilha completa e sem URL duplicada');
+    check(!html.includes('.br/https:') && !html.includes('placehold.co/800'), 'URLs válidas e fotos presentes');
+    check(active.get('sitemap.xml').includes(`${site.url}${ctx.pagina.rota}</loc>`) && active.get('llms.txt').includes(`](${site.url}${ctx.pagina.rota})`), 'Registro público único no sitemap e resumo');
+  }
+  const cupcakeId = 'cupcakes-logo-chantilly-quatro';
+  check(!quotes.produtos.some(p => p.id === cupcakeId) && real.produtos.filter(p => p.id === cupcakeId).length === 1, 'Cupcake tem fonte única após promoção');
+  check([...active.values()].every(html => !html.includes(cupcakeId)), 'Fixture pública exclui cupcake ainda em rascunho');
+  const forced = clone(approved.catalogo);
+  forced.paginas[0].grupos.push({ id: 'rascunho-forcado', titulo: 'Rascunho', funcao: 'principal', selecao: { modo: 'ids', ids: [cupcakeId], incluirRascunhos: true } });
+  rejects(() => executarGerador(forced, approved.site), /rascunhos só podem ser incluídos explicitamente em prévia/);
+  for (const ctx of previews) {
+    const html = previewOutput.get(`${ctx.pagina.rota.slice(1)}index.html`);
+    const cards = [...html.matchAll(/data-related-product="([^"]+)" data-related-variant="([^"]+)" href="([^"]+)"/g)];
+    check(cards.length === ctx.itensRelacionados.length, `${ctx.pagina.id}: recomendações selecionadas`);
+    if (cards.length) check(html.indexOf('class="related-section"') > html.indexOf('id="retirada"'), 'Ver também ao final');
+    for (const [, id, variant, href] of cards) {
+      const url = new URL(href, site.url);
+      const target = previewOutput.get(`${url.pathname.slice(1)}index.html`);
+      check(target && target.includes(`id="${url.hash.slice(1)}"`) && target.includes(`data-product="${id}" data-variant-id="${variant}"`), 'Recomendação chega ao card completo certo');
+    }
+    const primaryIds = new Set(ctx.produtosPrincipais.map(p => p.id));
+    check(ctx.itensRelacionados.every(item => !primaryIds.has(item.produto.id)), 'Relacionado não repete principal');
+    const nav = html.match(/<nav class="selection-links"[^>]*>(.*?)<\/nav>/s)[1];
+    check((nav.match(/<a /g) || []).length === (ctx.pagina.linksIds || []).length, 'Somente links escolhidos na navegação');
+  }
+  const badLinks = clone(real); badLinks.paginas[0].linksIds.push('pagina-ausente');
+  rejects(() => executarGerador(badLinks, site), /linksIds/);
+  const hubData = dataHtml(active.get('natal/index.html'));
+  for (const ctx of contexts.slice(1)) for (const p of dataHtml(active.get(`${ctx.pagina.rota.slice(1)}index.html`)).produtos) {
+    check(JSON.stringify(hubData.produtos.find(h => h.id === p.id)) === JSON.stringify(p), `${p.id}: mesmo cadastro entre seleções`);
+  }
+  check(executarGerador(approved.catalogo, approved.site).get('sitemap.xml') === active.get('sitemap.xml'), 'lastmod determinístico');
+  check(!active.get('sitemap.xml').includes('<lastmod>'), 'Sem data editorial comprovada, omitir lastmod');
+  for (const file of ['bolos/index.html', 'doces/index.html', 'biscoitos/index.html']) check(!active.get(file).includes('AggregateOffer'), 'Família não representa oferta única nem mistura unidades');
+  const changedPrice = clone(approved.catalogo); changedPrice.produtos[0].variantes[0].preco += 1;
+  rejects(() => executarGerador(changedPrice, approved.site), /produto.biscoito-saquinho.revisao/);
+  const changedCommon = clone(approved.catalogo); changedCommon.seo.faqLocal.resposta = 'Texto comum alterado após revisão';
+  rejects(() => executarGerador(changedCommon, approved.site), /pagina.colecao.revisao/);
+  const changedBytes = file => String(file).endsWith('logo.jpeg') ? Buffer.from('bytes alterados em memória') : fs.readFileSync(file);
+  rejects(() => executarGerador(approved.catalogo, approved.site, { readFile: changedBytes }), /revisao/);
+  const badRevision = clone(approved.catalogo); badRevision.paginas[0].revisao.ano--;
+  rejects(() => executarGerador(badRevision, approved.site), /pagina.colecao.revisao/);
+  const future = clone(approved.catalogo); future.paginas[0].revisao.revisadoEm = `${future.ano + 1}-01-01`;
+  rejects(() => executarGerador(future, approved.site), /pagina.colecao.revisao/);
+  const noHero = clone(approved.catalogo); noHero.hero.imagem = null;
+  rejects(() => executarGerador(noHero, approved.site), /hero.imagem/);
+  const closedFixture = fixtureAprovada('encerrada');
+  const closed = executarGerador(closedFixture.catalogo, closedFixture.site);
+  for (const ctx of lib.criarRegistro(closedFixture.catalogo, closedFixture.site)) {
+    const html = closed.get(`${ctx.pagina.rota.slice(1)}index.html`);
+    check(html.includes('Agenda de Natal encerrada.') && html.includes('Contato geral'), 'Encerramento útil');
+    check(!html.includes('data-order-reference=') && !html.includes('"offers"') && Object.keys(dataHtml(html).pedidos).length === 0, 'Encerramento sem CTAs de campanha/Offer/pedidos');
+  }
+  const reordered = clone(real); reordered.produtos[0].variantes.reverse();
+  const consultation = fixtureAprovada();
+  Object.assign(consultation.catalogo.produtos[0].variantes[0], { preco: null, precoStatus: 'sob-consulta' });
+  aprovarFixture(consultation.catalogo, consultation.site);
+  const consultationHtml = executarGerador(consultation.catalogo, consultation.site).get('natal/index.html');
+  check(consultationHtml.includes('Sob consulta') && !consultationHtml.includes('"offers"'), 'Consulta pública não vira oferta zero');
+  const hours = fixtureAprovada();
+  hours.site.horariosEspeciais = [
+    { data: `${hours.catalogo.ano}-12-24`, fechado: false, abre: '09:00', fecha: '12:00', revisadoEm: `${hours.catalogo.ano}-01-01` },
+    { data: `${hours.catalogo.ano}-12-25`, fechado: true, revisadoEm: `${hours.catalogo.ano}-01-01` }
+  ];
+  aprovarFixture(hours.catalogo, hours.site);
+  const hoursHtml = executarGerador(hours.catalogo, hours.site).get('natal/index.html');
+  const special = jsonLd(hoursHtml).find(x => x['@type'] === 'Bakery').specialOpeningHoursSpecification;
+  check(hoursHtml.includes('09:00 às 12:00') && hoursHtml.includes('Fechado para retirada.'), 'Horários especiais no texto');
+  check(special[0].opens === '09:00' && special[1].opens === undefined && special[1].closes === undefined, 'Dia fechado não ganha abre/fecha no schema');
+  const reorderHtml = executarGerador(reordered, site).get('natal/index.html');
+  for (const v of real.produtos[0].variantes) check(reorderHtml.includes(`id="${v.ancorasLegadas[0]}"`) && reorderHtml.includes(`id="${lib.ancoraVersao(real.produtos[0], v)}"`), 'Reordenar preserva âncoras antigas e novas');
+  const partial = clone(approved.catalogo);
+  const draft = clone(quotes.produtos[2]); partial.produtos.push(draft);
+  partial.categorias.push({ id: 'categoria-rascunho', nome: 'Categoria ainda fora da seleção', icone: 'gift' });
+  const partialOutput = executarGerador(partial, approved.site);
+  check(![...partialOutput.values()].some(v => v.includes(draft.id)), 'Rascunho não selecionado não bloqueia nem vaza em público');
+  check(!partialOutput.get('natal/index.html').includes('Categoria ainda fora da seleção'), 'Categoria de rascunho não selecionado não invalida nem vaza na página pronta');
+  const explicit = clone(partial); explicit.paginas[0].grupos[0].selecao = { modo: 'ids', ids: [draft.id] };
+  rejects(() => executarGerador(explicit, approved.site), /não está pronto/);
+  const selectedBad = clone(approved.catalogo); selectedBad.produtos[0].variantes[0].imagem = null;
+  rejects(() => executarGerador(selectedBad, approved.site), /biscoito-saquinho[\s\S]*imagem/);
+  const added = clone(real);
+  const novel = clone(quoteById('cupcakes-logo-chantilly-quatro'));
+  Object.assign(novel, { id: 'produto-novo-fixture', nome: 'Novo tipo da fixture', tipoProduto: 'tipo-novo', categoria: 'tipo-novo', statusCatalogo: 'pronto', familias: ['tipo-novo'] });
+  novel.variantes[0].referencia = 'Produto novo de teste em caixa';
+  const kit = { id: 'kit-fixture', nome: 'Kit da fixture', tipoProduto: 'kit', statusCatalogo: 'pronto', publicos: ['corporativo'], familias: ['kit'], detalhes: 'Composição de teste.', componentes: [{ produtoId: novel.id, varianteId: 'caixa', quantidade: 2, unidade: 'caixa' }], conservacao: { texto: 'Sob consulta.' }, validade: { texto: 'Sob consulta.' }, variantes: [{ id: 'kit', nome: 'Kit', referencia: 'Kit com preço próprio de teste', preco: 17, precoStatus: 'informado', unidade: 'kit' }] };
+  added.produtos.push(novel, kit);
+  const addedRegistry = lib.criarRegistro(added, site);
+  check(addedRegistry[0].itens.length === previews[0].itens.length + novel.variantes.length + kit.variantes.length, 'Novos produtos/tipos alteram contagem por dados');
+  check(addedRegistry.find(c => c.pagina.id === 'corporativo').produtos.some(p => p.id === kit.id) && addedRegistry.find(c => c.pagina.id === 'corporativo').produtos.some(p => p.id === novel.id), 'Corporativo inclui tipo novo e kit por público');
+  const addedHtml = executarGerador(added, site).get('natal/index.html');
+  check(addedHtml.includes('Kit com preço próprio de teste') && dataHtml(addedHtml).produtos.find(p => p.id === kit.id).variantes[0].preco === 17, 'Kit tem preço próprio, não soma dos componentes');
+  check(dataHtml(addedHtml).produtos.find(p => p.id === novel.id).variantes[0].cobertura.tipo === 'Chantilly', 'Regra própria é normalizada sem combinações inventadas');
+  check(addedHtml.includes('Consumo sugerido') && addedHtml.includes('Chantilly') && addedHtml.includes('3 dias; após o preparo'), 'Condição de cupcake legível no HTML, sem prazo inferido');
+  const openAdded = fixtureAprovada();
+  for (const p of [clone(novel), clone(kit)]) {
+    for (const v of p.variantes) { v.precoStatus = 'confirmado'; v.imagem = '/assets/images/brand/logo.jpeg'; v.alt = 'Imagem exclusiva da fixture de teste'; }
+    openAdded.catalogo.produtos.push(p);
+  }
+  aprovarFixture(openAdded.catalogo, openAdded.site);
+  const openAddedOutput = executarGerador(openAdded.catalogo, openAdded.site);
+  const openList = jsonLd(openAddedOutput.get('natal/index.html')).find(x => x['@type'] === 'CollectionPage').mainEntity;
+  check(openList.numberOfItems === contexts[0].itens.length + novel.variantes.length + kit.variantes.length, 'Publicação de novo tipo/kit sem código por produto');
+  check(openAddedOutput.get('llms.txt').includes('Kit com preço próprio de teste: R$ 17,00 por kit'), 'Resumo mantém preço próprio do kit');
+  check(active.get('llms.txt').includes('Taxa adicional de R$ 35,00'), 'Resumo público preserva taxa por arte');
+  const cycle = clone(added); cycle.produtos.at(-1).componentes[0].produtoId = kit.id; cycle.produtos.at(-1).componentes[0].varianteId = 'kit';
+  rejects(() => executarGerador(cycle, site), /componentes.*ciclo/);
+  const missing = clone(added); missing.produtos.at(-1).componentes[0].produtoId = 'inexistente';
+  rejects(() => executarGerador(missing, site), /componentes.*inexistente/);
+  const disabledOutput = executarGerador(real, site);
+  check(real.paginas.filter(p => !p.habilitada).every(p => !disabledOutput.has(`${p.rota.slice(1)}index.html`)), 'Rotas sem gate editorial permanecem ausentes');
+  const stopped = clone(approved.catalogo); stopped.produtos.find(p => p.id === 'globo-mini-biscoitos').statusCatalogo = 'pausado';
+  rejects(() => executarGerador(stopped, approved.site), /componente.*não está pronto/);
+  const duplicates = clone(real); duplicates.paginas[1].rota = duplicates.paginas[0].rota;
+  rejects(() => executarGerador(duplicates, site), /rota.*repetido/);
+  const badPath = clone(real); badPath.paginas[0].rota = '/natal/../escape/';
+  rejects(() => executarGerador(badPath, site), /rota/);
+  const missingId = clone(real); delete missingId.produtos[0].variantes[0].id;
+  rejects(() => executarGerador(missingId, site), /ID deve ser slug/);
+  check(lib.assinatura({ b: 2, a: 1 }) === lib.assinatura({ a: 1, b: 2 }), 'Assinatura independente da ordem de chaves');
+  check(!lib.dataValida('2026-02-30') && !lib.dataValida('2099-01-01'), 'Datas inválidas/futuras rejeitadas');
+  check(!lib.fotoLocal('/assets/images/../data/site.json') && !lib.fotoLocal('https://placehold.co/800'), 'Imagem pública exige caminho local seguro');
+  const robots = fs.readFileSync(path.join(ROOT, 'robots.txt'), 'utf8');
+  check(robots.includes('Disallow: /data/') && !robots.includes('Disallow: /natal'), 'Robôs podem ler noindex; dados internos bloqueados');
+  check(originalSource.equals(fs.readFileSync(path.join(ROOT, 'data/natal.json'))) && draftsSource.equals(fs.readFileSync(path.join(ROOT, 'data/natal-rascunhos.json'))), 'Fixtures não alteram dados reais');
+  console.log(`${checks} verificações SEO/GEO aprovadas: estados, revisão, imagens, catálogo aberto, kits, orçamentos, identidade e descoberta.`);
+}
+if (require.main === module) { try { testar(); } catch (error) { console.error(error); process.exitCode = 1; } }
+module.exports = { executarGerador, fixtureAprovada, aprovarFixture, jsonLd, dataHtml };

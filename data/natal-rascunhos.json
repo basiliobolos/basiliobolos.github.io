@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "ano": 2026,
+  "origem": "Orçamentos da Basilio Bolos de 12/11/2026, fornecidos pelo usuário em 14/11/2026.",
+  "integradoAoCatalogo": false,
+  "produtos": [
+    {
+      "id": "biscoitos-logo-mini-tubo-kraft",
+      "nome": "Biscoitos com logo | Mini tubo lata kraft",
+      "tipoProduto": "biscoitos",
+      "publicos": ["corporativo"],
+      "statusCatalogo": "rascunho",
+      "embalagem": {"nome": "Mini tubo lata kraft", "dimensoesInformadas": "7 x 6 cm", "rotuloPersonalizado": true},
+      "conteudoEmbalagem": {"quantidade": 4, "item": "biscoitos com logo"},
+      "opcoes": {"formatoBiscoitos": ["redondo", "quadrado"]},
+      "tamanhoBiscoitosInformado": "5 x 5 cm",
+      "decoracao": "logo",
+      "variantes": [{"id": "tubo", "referencia": "Biscoitos com logo no mini tubo lata kraft", "preco": 25, "precoStatus": "informado", "unidade": "tubo", "imagem": null}],
+      "validade": {"tipo": "validade", "dias": 10, "marcoInicial": null},
+      "conservacao": {"texto": "Manter em local fresco. Não refrigerar.", "refrigeracao": "nao-refrigerar"},
+      "pendencias": ["Foto real", "Revisão para publicação", "Técnica de aplicação do logo", "Condições de personalização e eventual taxa adicional", "Marco inicial da validade", "Quantidade mínima e prazo de encomenda"]
+    },
+    {
+      "id": "biscoitos-logo-caixa-quatro",
+      "nome": "Biscoitos com logo | Caixa",
+      "tipoProduto": "biscoitos",
+      "publicos": ["corporativo"],
+      "statusCatalogo": "rascunho",
+      "embalagem": {"opcoes": ["Caixa com visor transparente", "Caixa personalizada"]},
+      "conteudoEmbalagem": {"quantidade": 4, "item": "biscoitos com logo"},
+      "opcoes": {"formatoBiscoitos": ["redondo", "quadrado"]},
+      "tamanhoBiscoitosInformado": "5 x 5 cm",
+      "decoracao": "logo",
+      "variantes": [{"id": "caixa", "referencia": "Caixa com 4 biscoitos com logo", "preco": 25, "precoStatus": "informado", "unidade": "caixa", "imagem": null}],
+      "validade": {"tipo": "validade", "dias": 10, "marcoInicial": null},
+      "conservacao": {"texto": "Manter em local fresco. Não refrigerar.", "refrigeracao": "nao-refrigerar"},
+      "pendencias": ["Foto real", "Revisão para publicação", "Técnica de aplicação do logo", "Condições de personalização e eventual taxa adicional", "Marco inicial da validade", "Quantidade mínima e prazo de encomenda"]
+    },
+    {
+      "id": "cupcakes-logo-pasta-americana-quatro",
+      "nome": "Cupcakes com logo | Pasta americana",
+      "tipoProduto": "cupcakes",
+      "publicos": ["corporativo"],
+      "statusCatalogo": "rascunho",
+      "conteudoEmbalagem": {"quantidade": 4, "item": "cupcakes"},
+      "opcoes": {"massa": ["branca", "chocolate"], "recheio": ["Brigadeiro tradicional", "Brigadeiro de leite Ninho"]},
+      "cobertura": {"tipo": "Brigadeiro do mesmo sabor do recheio", "logo": "Em pasta americana", "segueRecheio": true},
+      "variantes": [{"id": "caixa", "referencia": "Caixa com 4 cupcakes com logo em pasta americana", "preco": 54, "precoStatus": "informado", "unidade": "caixa", "imagem": null}],
+      "validade": {"tipo": "consumo-sugerido", "dias": 2, "marcoInicial": "após o preparo"},
+      "conservacao": {"texto": "Manter em local fresco e seco, fora da geladeira.", "refrigeracao": "fora-da-geladeira"},
+      "pendencias": ["Foto real", "Revisão para publicação", "Condições de personalização e eventual taxa adicional", "Quantidade mínima e prazo de encomenda"]
+    }
+  ]
+}

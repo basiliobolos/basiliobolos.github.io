@@ -7,7 +7,7 @@
   const dialog = document.getElementById('product-dialog');
   const variant = document.getElementById('variant-select');
   const flavor = document.getElementById('flavor-select');
-  const money = value => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+  const money = value => value == null ? 'Sob consulta' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
   const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   let category = 'todos';
   let current;
@@ -18,8 +18,8 @@
     let count = 0;
     for (const card of cards) {
       const p = products.get(card.dataset.product);
-      const v = p.variantes[Number(card.dataset.variantIndex)];
-      const haystack = normalize([p.nome, p.detalhes, ...p.familias, v.nome, v.referencia, ...(p.sabores || []).flatMap(s => [s.nome, s.referencia])].join(' '));
+      const v = p.variantes.find(v => v.id === card.dataset.variantId);
+      const haystack = normalize([p.nome, p.detalhes, p.tipoProduto, ...p.publicos, ...p.familias, v.nome, v.referencia, ...Object.values(v.opcoes || {}).flat(), ...(p.sabores || []).flatMap(s => [s.nome, s.referencia])].join(' '));
       const words = haystack.split(/[^\p{L}\p{N}]+/u);
       const match = (category === 'todos' || p.familias.includes(category)) && terms.every(term => words.some(word => word === term || (term.length >= 3 && word.startsWith(term))));
       card.hidden = !match;
@@ -84,16 +84,32 @@
   document.querySelectorAll('img').forEach(imageFallback);
 
   function updateProduct() {
-    const option = current.variantes[Number(variant.value)];
-    const selectedFlavor = current.sabores?.find(s => s.nome === flavor.value);
+    const option = current.variantes.find(v => v.id === variant.value);
+    const selectedFlavor = current.sabores?.find(s => s.id === flavor.value);
     const reference = selectedFlavor ? selectedFlavor.referencia : option.referencia;
-    document.getElementById('dialog-price').textContent = `${money(option.preco)} · ${option.nome}`;
+    document.getElementById('dialog-price').textContent = `${option.precoStatus === 'sob-consulta' ? 'Sob consulta' : money(option.preco)} · ${option.unidade || option.nome}`;
     document.getElementById('dialog-title').textContent = reference;
     const order = document.getElementById('dialog-order');
-    order.href = data.pedidos[reference];
-    order.dataset.orderReference = reference;
-    order.setAttribute('aria-label', `Pedir ${reference} no WhatsApp`);
-    document.getElementById('dialog-disclaimer').textContent = current.taxaArte ? `+ ${money(current.taxaArte)} por arte, cortador e carimbo.` : '';
+    order.href = data.encerrada ? data.contatoGeral : data.pedidos[reference];
+    order.dataset.placement = 'modal';
+    order.textContent = data.encerrada ? 'Contato geral' : data.corporativo ? 'Pedir orçamento' : 'Pedir no WhatsApp';
+    if (data.encerrada) {
+      for (const key of ['orderReference', 'productId', 'variantId', 'flavorId']) delete order.dataset[key];
+    } else {
+      order.dataset.orderReference = reference;
+      order.dataset.productId = current.id;
+      order.dataset.variantId = option.id;
+      if (selectedFlavor) order.dataset.flavorId = selectedFlavor.id; else delete order.dataset.flavorId;
+    }
+    order.setAttribute('aria-label', data.encerrada ? 'Contato geral no WhatsApp' : `${data.corporativo ? 'Orçar' : 'Pedir'} ${reference} no WhatsApp`);
+    document.getElementById('dialog-disclaimer').textContent = current.taxaArte ? `+ ${money(current.taxaArte)} ${current.taxaArteDescricao || 'por arte'}.` : '';
+    document.getElementById('dialog-description').textContent = current.descricao || '';
+    const detailSource = cards.find(card => card.dataset.product === current.id && card.dataset.variantId === option.id)?.querySelector('.details-body');
+    const detailBody = document.getElementById('dialog-details-body');
+    const copy = detailSource?.cloneNode(true);
+    copy?.querySelector('.flavor-links')?.remove();
+    detailBody.replaceChildren(...(copy ? [...copy.childNodes] : []));
+    document.getElementById('dialog-details').hidden = !copy;
     const visual = selectedFlavor || option;
     const imageKey = JSON.stringify([current.id, variant.value, flavor.value]);
     document.querySelectorAll('.thumb-option').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choice === (selectedFlavor ? flavor.value : variant.value))));
@@ -101,23 +117,24 @@
     if (container.dataset.imageKey === imageKey) return;
     container.dataset.imageKey = imageKey;
     const image = document.createElement('img');
-    image.src = visual.imagem || `https://placehold.co/800/${visual.cor || current.cor}/25392e?text=${encodeURIComponent(visual.foto)}&font=roboto`;
-    image.alt = visual.imagem ? visual.foto : `Foto em breve: ${visual.foto}`;
-    image.width = 800; image.height = 800;
-    const frame = document.createElement('div'); frame.className = 'photo-frame'; frame.style.backgroundColor = `#${visual.cor || current.cor}`; frame.append(image);
+    image.src = visual.imagem || `https://placehold.co/800/${visual.cor || current.cor || 'eee7d9'}/25392e?text=${encodeURIComponent(visual.foto || reference)}&font=roboto`;
+    image.alt = visual.imagem ? visual.alt || visual.foto || reference : `Foto em breve: ${visual.foto || reference}`;
+    image.width = visual.largura || 800; image.height = visual.altura || 800;
+    const frame = document.createElement('div'); frame.className = 'photo-frame'; frame.style.backgroundColor = `#${visual.cor || current.cor || 'eee7d9'}`; frame.append(image);
     const label = document.createElement('span'); label.className = 'photo-label'; label.textContent = 'Foto em breve';
     if (!visual.imagem) frame.append(label);
     container.replaceChildren(frame);
     imageFallback(image);
   }
-  function openProduct(id, trigger, chosenIndex = 0) {
+  function openProduct(id, trigger, chosenId) {
     current = products.get(id);
     lastTrigger = trigger;
+    document.getElementById('dialog-details').open = false;
     document.getElementById('dialog-title').textContent = current.nome;
     document.getElementById('dialog-description').textContent = current.detalhes;
-    variant.replaceChildren(...current.variantes.map((v, index) => new Option(`${v.nome} · ${money(v.preco)}`, index)));
-    variant.value = String(chosenIndex);
-    flavor.replaceChildren(...(current.sabores || []).map(s => new Option(s.nome, s.nome)));
+    variant.replaceChildren(...current.variantes.map(v => new Option(`${v.nome} · ${money(v.preco)}`, v.id)));
+    variant.value = chosenId || current.variantes[0].id;
+    flavor.replaceChildren(...(current.sabores || []).map(s => new Option(s.nome, s.id)));
     document.getElementById('flavor-field').hidden = !current.sabores;
     const choices = current.sabores || current.variantes;
     const thumbnails = document.getElementById('dialog-variant-photos');
@@ -125,22 +142,22 @@
     thumbnails.hidden = choices.length < 2;
     choices.forEach((choice, index) => {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'thumb-option';
-      button.dataset.choice = current.sabores ? choice.nome : String(index);
+      button.dataset.choice = choice.id;
       button.setAttribute('aria-label', `Ver e escolher ${choice.nome}`);
       const image = document.createElement('img');
-      image.src = choice.imagem || `https://placehold.co/160/${choice.cor || current.cor}/25392e?text=${encodeURIComponent(choice.foto)}&font=roboto`;
+      image.src = choice.imagem || `https://placehold.co/160/${choice.cor || current.cor || 'eee7d9'}/25392e?text=${encodeURIComponent(choice.foto || choice.referencia || choice.nome)}&font=roboto`;
       image.alt = ''; image.width = 80; image.height = 80;
       const name = document.createElement('span'); name.textContent = choice.nome;
       button.append(image, name);
       button.addEventListener('click', () => {
-        if (current.sabores) flavor.value = choice.nome; else variant.value = String(index);
+        if (current.sabores) flavor.value = choice.id; else variant.value = choice.id;
         updateProduct();
       });
       thumbnails.append(button); imageFallback(image);
     });
     updateProduct(); dialog.showModal();
   }
-  document.querySelectorAll('[data-open-product]').forEach(button => button.addEventListener('click', () => openProduct(button.dataset.openProduct, button, Number(button.dataset.variantIndex || 0))));
+  document.querySelectorAll('[data-open-product]').forEach(button => button.addEventListener('click', () => openProduct(button.dataset.openProduct, button, button.dataset.variantId)));
   variant.addEventListener('change', updateProduct);
   flavor.addEventListener('change', updateProduct);
   document.querySelectorAll('[data-close-dialog]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
