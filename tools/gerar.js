@@ -1849,10 +1849,12 @@ ${linhas.join('\n')}
 }
 
 // ---------- Escrita dos arquivos ----------
+const paginasGeradas = [];
 function writeFile(relPath, content) {
   const full = path.join(DIST, relPath);
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, content, 'utf8');
+  if (relPath.endsWith('.html')) paginasGeradas.push('/' + relPath.replace(/index\.html$/, ''));
   console.log('✔', relPath);
 }
 
@@ -1873,4 +1875,4 @@ writeFile('llms.txt', renderLlms());
 writeFile('404.html', render404());
 writeFile('privacidade/index.html', renderPrivacy());
 
-console.log('\nSite gerado com sucesso! Páginas: /, ' + produtos.map((p) => '/' + p.url).join(', ') + ', /privacidade/, /404.html');
+console.log('\nSite gerado com sucesso! Páginas: ' + paginasGeradas.join(', '));
