@@ -390,3 +390,71 @@ conferir contagens derivadas, seleções corretas e exclusão de itens em rascun
 - Usar somente Um presente doce. no título da chamada de Natal.
 - Remover Prévia do rótulo da chamada e omitir a FAQ exclusiva de prévia em
   todas as páginas renderizadas, preservando os controles de publicação.
+
+### Imagens ilustrativas e galeria da prévia
+
+- Cada versão e recheio cadastrado recebe imagem ilustrativa local de 800 × 800.
+- Nomes estáveis: `assets/images/natal/{produtoId}-{versaoOuRecheioId}-01.webp`;
+  exemplos adicionais usam `-02.webp` e o array `galeria` da versão/recheio.
+- Quatro versões possuem foto extra; outras mantêm uma imagem por opção.
+- Miniaturas da galeria trocam apenas a foto, preservando versão, recheio e pedido.
+- Selecionar outra versão/recheio ou reabrir o modal retorna à primeira foto.
+- `imagemProvisoria:true` identifica cada arte gerada; o modal informa
+  Imagem ilustrativa. Não pode satisfazer a revisão de fotos para publicação.
+- O catálogo permanece em prévia noindex e com `publicado:false`.
+
+### Imagens do hero por página
+
+- As cinco rotas ativas têm pares de imagens próprios e coerentes com a seleção:
+  coleção variada, biscoitos/cartões, presentes corporativos, chocotones e kits.
+- `paginas[].hero` substitui os campos do hero comum, preservando o layout.
+- Imagens principais novas usam `assets/images/natal/hero-{paginaId}-01.webp`.
+  A foto menor é uma imagem existente da categoria, distinta entre as rotas.
+- Caminhos, textos alternativos e dimensões são editáveis pelo cadastro.
+- As artes provisórias têm rótulo visível e não contam como fotos aprovadas.
+- A revisão e o gate de publicação validam as imagens efetivamente renderizadas.
+
+### Caixas de cupcakes e tubolata corporativo
+
+- Oferecer caixas com 1, 2 e 4 cupcakes com chantilly e topo de papel.
+- Preservar a caixa de quatro por R$44 e seu ID; propor R$15 para uma
+  unidade e R$26 para duas, identificados como preços provisórios no cadastro.
+- Mostrar preço por cupcake calculado: R$15, R$13 e R$11, respectivamente.
+- Trocar versão atualiza foto, quantidade, referência, preço e WhatsApp.
+- Incluir o mini tubolata kraft existente na prévia, mantendo fonte única,
+  ID, conteúdo de quatro biscoitos e preço informado de R$25 por tubo.
+- Os biscoitos recebem logo da empresa ou de seus clientes em papel arroz
+  sobre glacê real. Arte do tubo: verde pinheiro, ramos creme e laço vinho.
+- Manter conservação e validade informadas, estado rascunho e publicação
+  bloqueada; não herdar taxa de carimbo nem inventar mínimo ou prazo.
+
+### Ordem e alinhamento dos cards de produto
+
+- Cards do catálogo seguem foto, título, valor e botão, nessa ordem.
+- Títulos usam fonte menor que a anterior e maior que a do valor.
+- Reservar sempre duas linhas, limitando a exibição a duas, tanto para
+  nomes curtos como longos. Manter o nome completo no HTML e no modal.
+- Preços e botões de uma mesma linha permanecem alinhados; valores por
+  cupcake e taxas ficam junto do valor. Notas de rascunho ficam em Detalhes.
+- Preservar a abertura do modal somente pela foto e as âncoras existentes.
+
+### Caneca de boneco de neve, versões do mini e exemplos corporativos
+
+- Todas as imagens de kits com caneca, incluindo heros e galeria, usam a
+  caneca de boneco de neve enviada: corpo branco, alça vermelha, nariz
+  de cenoura e cachecol branco e vermelho. Manter imagens ilustrativas.
+- Mini chocotone avulso e no kit oferecem só cobertura ou cobertura e
+  recheio. Cada versão tem preço próprio, sendo a recheada mais cara.
+- Brigadeiro, leite em pó e doce de leite continuam selecionáveis; cada
+  combinação explícita tem foto e referência próprias para o WhatsApp.
+- Exemplos corporativos mostram literalmente Sua logo aqui no carimbo,
+  no papel arroz, nos discos de papel dos cupcakes e na cinta do mini.
+- Oferecer mini chocotone corporativo com cinta personalizada, nas duas
+  versões, como rascunho selecionado explicitamente na prévia. Condições
+  da arte, mínimo e prazo permanecem sob consulta.
+- Os bites são apresentados como pedaços de panetone, inclusive no kit
+  com caneca, com textura de massa visível. Preços novos são provisórios.
+- Preservar IDs, âncoras, taxas existentes, noindex e publicado:false.
+
+- Galeria de um sabor pertence à combinação correspondente; leite em pó
+  e doce de leite não reutilizam foto adicional do kit de brigadeiro.

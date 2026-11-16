@@ -14,6 +14,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
+const natalCssVersion = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'css/natal.css'))).digest('hex').slice(0, 12);
 
 const PUBLIC_DIRECTORIES = ['css', 'js', 'assets'];
 const PUBLIC_FILES = [
@@ -773,10 +774,11 @@ function chamadaNatal() {
   const destaques = (info.destaques || []).map(ref => hub?.itensPrincipais.find(item => item.produto.id === ref.produtoId && item.variante.id === ref.varianteId)).filter(Boolean);
   const cards = destaques.map(({ produto: p, variante: v }) => {
     const url = `/natal/#${natalCatalogo.ancoraVersao(p, v)}`;
+    const mediaStyle = v.imagem ? ` style="--feature-image:url('${esc(v.imagem)}')"` : '';
     const media = v.imagem
-      ? `<img src="${esc(v.imagem)}" alt="${esc(v.alt || v.referencia)}" width="${Number(v.largura) || 800}" height="${Number(v.altura) || 800}" loading="lazy" decoding="async">`
+      ? `<span class="natal-feature-photo"><img src="${esc(v.imagem)}" alt="${esc(v.alt || v.referencia)}" width="${Number(v.largura) || 800}" height="${Number(v.altura) || 800}" loading="lazy" decoding="async"></span>`
       : `<span class="natal-feature-placeholder">${natalGiftIcon(40)}<span>Foto em breve</span></span>`;
-    return `<a class="natal-feature" href="${esc(url)}" data-feature-product="${esc(p.id)}" data-feature-variant="${esc(v.id)}"><div class="natal-feature-media">${media}</div><div class="natal-feature-copy"><h3>${esc(v.referencia)}</h3><span class="natal-feature-action">Ver presente <span aria-hidden="true">→</span></span></div></a>`;
+    return `<a class="natal-feature" href="${esc(url)}" data-feature-product="${esc(p.id)}" data-feature-variant="${esc(v.id)}"><div class="natal-feature-media"${mediaStyle}>${media}</div><div class="natal-feature-copy"><h3>${esc(v.referencia)}</h3><span class="natal-feature-action">Ver presente <span aria-hidden="true">→</span></span></div></a>`;
   }).join('');
   return `<section class="natal-callout" id="natal-em-destaque" data-natal-promotion data-natal-until="${esc(info.fimExclusivo)}" aria-labelledby="natal-callout-title">
     <div class="container"><div class="natal-callout-card">
@@ -1545,6 +1547,7 @@ ${relatedSection(data.slug, { tone: 'dark' })}`;
 // ---------- Sitemap e llms.txt ----------
 function renderNatal(ctx) {
   const page = ctx.pagina;
+  const hero = ctx.hero;
   const selected = ctx.produtos;
   const mainSelected = ctx.produtosPrincipais;
   const canonical = `${site.url}${page.rota}`;
@@ -1563,7 +1566,7 @@ function renderNatal(ctx) {
     return `<svg class="icon lucide lucide-${name}" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
   };
   const imageUrl = (label, color, size = '800') => `https://placehold.co/${size}/${color}/25392e?text=${encodeURIComponent(label)}&font=roboto`;
-  const photo = (label, color = 'eee7d9', eager = false, image = null, width = 800, height = 800) => `<div class="photo-frame" style="background-color:#${esc(color)}"><img src="${esc(image || imageUrl(label, color))}" alt="${esc(image ? label : `Foto em breve: ${label}`)}" width="${Number(width) || 800}" height="${Number(height) || 800}" loading="${eager ? 'eager' : 'lazy'}" decoding="async"${eager ? ' fetchpriority="high"' : ''}>${image ? '' : `<span class="photo-label">${icon('image')} Foto em breve</span>`}</div>`;
+  const photo = (label, color = 'eee7d9', eager = false, image = null, width = 800, height = 800, provisional = false) => `<div class="photo-frame" style="background-color:#${esc(color)}"><img src="${esc(image || imageUrl(label, color))}" alt="${esc(image ? label : `Foto em breve: ${label}`)}" width="${Number(width) || 800}" height="${Number(height) || 800}" loading="${eager ? 'eager' : 'lazy'}" decoding="async"${eager ? ' fetchpriority="high"' : ''}>${image && !provisional ? '' : `<span class="photo-label">${icon('image')} ${provisional ? 'Imagem ilustrativa' : 'Foto em breve'}</span>`}</div>`;
   const whatsapp = text => `https://wa.me/${site.whatsappNumero}?text=${encodeURIComponent(text)}`;
   const defaultWa = whatsapp(ctx.encerrada ? site.mensagemPadrao : corporate ? 'Olá! Quero um orçamento para minha empresa. Podemos combinar produto, quantidade desejada e data?' : 'Olá! Quero saber mais sobre a coleção de Natal da Basilio Bolos.');
   const pedidos = {};
@@ -1573,10 +1576,10 @@ function renderNatal(ctx) {
     if (!key || references.has(key)) throw new Error(`Nome de Natal inválido ou repetido: ${name}`);
     references.add(key);
   };
+  const flavorsFor = (p, v) => (p.sabores || []).filter(s => !s.varianteId || s.varianteId === v.id);
   for (const p of selected) {
-    if (p.sabores && p.variantes.length !== 1) throw new Error(`Defina referências por versão e recheio para ${p.id}`);
     for (const v of p.variantes) {
-      for (const flavor of [null, ...(p.sabores || [])]) {
+      for (const flavor of [null, ...flavorsFor(p, v)]) {
         const reference = flavor ? flavor.referencia : v.referencia;
         registerReference(reference);
         const message = corporate ? `Olá! Quero um orçamento para minha empresa:\n${reference}.\nPodemos combinar quantidade desejada, data e personalização?` : `Olá! Quero pedir para o Natal:\n${reference}.\nPodemos combinar a quantidade e a retirada?`;
@@ -1607,15 +1610,20 @@ function renderNatal(ctx) {
   };
   const product = p => p.variantes.map((v, index) => {
     const cardId = cardIdFor(p, index);
+    const count = v.conteudoEmbalagem?.quantidade;
+    const unitPrice = p.tipoProduto === 'cupcakes' && Number.isFinite(count) && count > 0 && Number.isFinite(v.preco) && v.precoStatus !== 'sob-consulta' ? `${money(v.preco / count)} por cupcake` : '';
     const media = `<div class="product-media">${photo(v.alt || v.foto || v.referencia, v.cor || p.cor, false, v.imagem, v.largura, v.altura)}<button class="product-open js-only" type="button" data-open-product="${p.id}" data-variant-id="${v.id}" aria-label="Ver fotos e detalhes de ${esc(v.referencia)}" aria-haspopup="dialog" aria-controls="product-dialog"></button></div>`;
     return `<article class="product-card" id="${cardId}" data-product="${p.id}" data-variant-id="${v.id}" data-families="${p.familias.join(' ')}">
-      ${index === 0 ? `<span class="catalog-anchor" id="${natalCatalogo.ancoraProduto(p)}"></span>` : ''}${(v.ancorasLegadas || []).map(a => `<span class="catalog-anchor" id="${esc(a)}"></span>`).join('')}<h4>${esc(v.referencia)}</h4>${media}
+      ${index === 0 ? `<span class="catalog-anchor" id="${natalCatalogo.ancoraProduto(p)}"></span>` : ''}${(v.ancorasLegadas || []).map(a => `<span class="catalog-anchor" id="${esc(a)}"></span>`).join('')}${media}
       <div class="product-content">
-      ${!ctx.publico && p.statusCatalogo === 'rascunho' ? '<p class="fee-note">Em preparação · dados em revisão.</p>' : ''}
+      <h4 class="product-title" title="${esc(v.referencia)}">${esc(v.referencia)}</h4>
+      <div class="product-pricing">
       <div class="product-price"><strong>${v.precoStatus === 'sob-consulta' || v.preco == null ? 'Sob consulta' : money(v.preco)}</strong><small>${esc(v.unidade || v.nome)}</small></div>
+      ${unitPrice ? `<p class="fee-note cupcake-unit-price">${unitPrice}</p>` : ''}
       ${p.taxaArte ? `<p class="fee-note">+ ${money(p.taxaArte)} ${esc(p.taxaArteDescricao || 'por arte')}.</p>` : ''}
+      </div>
       ${orderLink(p, v)}
-      <details class="product-details"><summary>Detalhes${p.sabores ? ' e recheios' : ''}</summary><div class="details-body"><p>${esc(p.detalhes || p.descricao || '')}</p>${conditions(p, v)}${p.sabores ? `<ul class="flavor-links">${p.sabores.map(flavor => `<li>${ctx.encerrada ? esc(flavor.nome) : orderLink(p, v, flavor, 'text-link')}</li>`).join('')}</ul>` : ''}</div></details>
+      <details class="product-details"><summary>Detalhes${p.sabores ? ' e sabores' : ''}</summary><div class="details-body">${!ctx.publico && p.statusCatalogo === 'rascunho' ? '<p class="fee-note">Em preparação · dados em revisão.</p>' : ''}<p>${esc(v.detalhes || p.detalhes || p.descricao || '')}</p>${conditions(p, v)}${p.sabores ? `<ul class="flavor-links">${flavorsFor(p, v).map(flavor => `<li>${ctx.encerrada ? esc(flavor.nome) : orderLink(p, v, flavor, 'text-link')}</li>`).join('')}</ul>` : ''}</div></details>
       </div></article>`;
   }).join('');
   const cardCount = ctx.itensPrincipais.length;
@@ -1661,13 +1669,13 @@ function renderNatal(ctx) {
     <link rel="icon" href="/favicon-v2.svg"><link rel="preconnect" href="https://placehold.co"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400,20,1;9..144,500,20,1&family=Nunito+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="/css/natal.css"><script src="/js/app.js" defer></script><script src="/js/natal.js" defer></script>
+    <link rel="stylesheet" href="/css/natal.css?v=${natalCssVersion}"><script src="/js/app.js" defer></script><script src="/js/natal.js" defer></script>
     ${jsonLd.map(value => `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`).join('')}
     <script id="natal-data" type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
     </head><body class="natal" data-catalog-page="${page.id}" data-campaign-year="${natal.ano}">
     <a href="#catalogo" class="skip-link">Pular para o catálogo</a>
     ${navbar('natal', { icon, nativeDropdown: true, message: ctx.encerrada ? site.mensagemPadrao : corporate ? 'Olá! Quero um orçamento para minha empresa.' : 'Olá! Quero fazer uma encomenda da coleção de Natal.', closed: ctx.encerrada })}
-    <main>${breadcrumb(crumbs.map((c, i) => i === crumbs.length - 1 ? { nome: c.nome } : c))}<section class="hero"><div class="n-wrap hero-grid"><div class="hero-copy"><p class="eyebrow">${icon('star')} ${esc(natal.hero.eyebrow)}</p><h1 class="hero-title">${esc(page.h1)}</h1><p class="hero-description">${esc(page.introducao)}</p>${ctx.encerrada ? `<p class="agenda-note" role="status">Agenda de Natal encerrada. ${esc(natal.agenda.mensagem)}</p>` : ''}<div class="hero-actions"><a class="n-button" href="#catalogo">Ver presentes ${icon('arrow')}</a></div><nav class="selection-links" aria-label="Coleções de Natal">${links.map(other => `<a class="text-link" href="${other.pagina.rota}">${esc(other.pagina.nome)}</a>`).join('')}</nav><p class="hero-note">${icon('pin')} ${esc(natal.hero.nota)}</p></div><div class="hero-art"><div class="hero-main">${photo(natal.hero.alt || natal.hero.foto, 'dee7da', true, natal.hero.imagem, natal.hero.largura, natal.hero.altura)}</div><div class="hero-small">${photo(natal.hero.altMenor || natal.hero.fotoMenor, 'eee7d9', false, natal.hero.imagemMenor)}</div><span class="hero-seal">${icon('star')} ${esc(natal.hero.selo)}</span></div></div></section>
+    <main>${breadcrumb(crumbs.map((c, i) => i === crumbs.length - 1 ? { nome: c.nome } : c))}<section class="hero"><div class="n-wrap hero-grid"><div class="hero-copy"><p class="eyebrow">${icon('star')} ${esc(hero.eyebrow)}</p><h1 class="hero-title">${esc(page.h1)}</h1><p class="hero-description">${esc(page.introducao)}</p>${ctx.encerrada ? `<p class="agenda-note" role="status">Agenda de Natal encerrada. ${esc(natal.agenda.mensagem)}</p>` : ''}<div class="hero-actions"><a class="n-button" href="#catalogo">Ver presentes ${icon('arrow')}</a></div><nav class="selection-links" aria-label="Coleções de Natal">${links.map(other => `<a class="text-link" href="${other.pagina.rota}">${esc(other.pagina.nome)}</a>`).join('')}</nav><p class="hero-note">${icon('pin')} ${esc(hero.nota)}</p></div><div class="hero-art"><div class="hero-main">${photo(hero.alt || hero.foto, 'dee7da', true, hero.imagem, hero.largura, hero.altura, hero.imagemProvisoria)}</div><div class="hero-small">${photo(hero.altMenor || hero.fotoMenor, 'eee7d9', false, hero.imagemMenor, hero.larguraMenor, hero.alturaMenor, hero.imagemMenorProvisoria)}</div><span class="hero-seal">${icon('star')} ${esc(hero.selo)}</span></div></div></section>
     <section class="catalog-section" id="catalogo" aria-labelledby="catalog-title"><div class="n-wrap"><div class="section-heading"><h2 id="catalog-title">${esc(natal.catalogo.titulo)}</h2></div>
     <div class="catalog-tools js-only"><nav class="category-nav" aria-label="Filtrar por tipo de produto"><button type="button" class="category-button" data-category="todos" aria-pressed="true">${icon('gift')} Ver tudo</button>${filterCategories.map(c => `<button type="button" class="category-button" data-category="${esc(c.id)}" aria-pressed="false">${icon(c.icone)} ${esc(c.nome)}</button>`).join('')}</nav><div class="filter-row"><div class="search-field"><label class="sr-only" for="product-search">Buscar por produto ou presente</label>${icon('search')}<input type="search" id="product-search" placeholder="O que você procura?" autocomplete="off"></div></div><p class="catalog-status" id="catalog-status" role="status" aria-live="polite">${cardCount} presentes para descobrir</p></div>
     <p class="no-js-note">Todos os produtos estão abaixo. Abra os detalhes para pedir pelo WhatsApp.</p>
@@ -1681,7 +1689,7 @@ function renderNatal(ctx) {
     ${footer({ pinIcon: icon('pin') })}
     ${waFloat(ctx.encerrada ? site.mensagemPadrao : corporate ? 'Olá! Quero um orçamento para minha empresa.' : 'Olá! Quero saber mais sobre os presentes de Natal.')}
     ${privacyBanner()}
-    <dialog class="product-dialog" id="product-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><p class="eyebrow">Detalhes do presente</p><button class="icon-button" type="button" data-close-dialog aria-label="Fechar detalhes">${icon('close')}</button></div><div class="dialog-grid"><div class="dialog-image" id="dialog-image"><div id="dialog-photo"></div><div id="dialog-variant-photos" class="variant-thumbnails" aria-label="Fotos das opções"></div></div><div id="product-options"><h2 id="dialog-title"></h2><p class="dialog-description" id="dialog-description"></p><div class="field-group"><label for="variant-select">Versão</label><select id="variant-select"></select></div><div class="field-group" id="flavor-field" hidden><label for="flavor-select">Recheio</label><select id="flavor-select"></select></div><p class="dialog-price" id="dialog-price" aria-live="polite"></p><p class="dialog-disclaimer" id="dialog-disclaimer"></p><details class="product-details" id="dialog-details"><summary>Detalhes</summary><div class="details-body" id="dialog-details-body"></div></details><a class="n-button" id="dialog-order" href="${defaultWa}" target="_blank" rel="noopener">${waIcon} ${ctx.encerrada ? 'Contato geral' : corporate ? 'Pedir orçamento' : 'Pedir no WhatsApp'}</a></div></div></dialog>
+    <dialog class="product-dialog" id="product-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><p class="eyebrow">Detalhes do presente</p><button class="icon-button" type="button" data-close-dialog aria-label="Fechar detalhes">${icon('close')}</button></div><div class="dialog-grid"><div class="dialog-image" id="dialog-image"><div id="dialog-photo"></div><div id="dialog-variant-photos" class="variant-thumbnails" aria-label="Fotos das opções"></div></div><div id="product-options"><h2 id="dialog-title"></h2><p class="dialog-description" id="dialog-description"></p><div class="field-group"><label for="variant-select">Versão</label><select id="variant-select"></select></div><div class="field-group" id="flavor-field" hidden><label for="flavor-select">Sabor</label><select id="flavor-select"></select></div><p class="dialog-price" id="dialog-price" aria-live="polite"></p><p class="dialog-disclaimer" id="dialog-disclaimer"></p><details class="product-details" id="dialog-details"><summary>Detalhes</summary><div class="details-body" id="dialog-details-body"></div></details><a class="n-button" id="dialog-order" href="${defaultWa}" target="_blank" rel="noopener">${waIcon} ${ctx.encerrada ? 'Contato geral' : corporate ? 'Pedir orçamento' : 'Pedir no WhatsApp'}</a></div></div></dialog>
     </body></html>`;
 }
 

@@ -45,6 +45,10 @@ async function pagina(browser, ctx, origin) {
   check(await page.locator('[data-related-product]').count() === ctx.itensRelacionados.length, 'Relacionados separados da contagem principal');
   check(await page.locator('h1').count() === 1 && await page.locator('h1').textContent() === ctx.pagina.h1, 'H1 único por intenção');
   check(await page.title() === ctx.pagina.seo.title, 'Título por intenção');
+  check(await page.locator('.hero-main img').getAttribute('src') === ctx.hero.imagem && await page.locator('.hero-small img').getAttribute('src') === ctx.hero.imagemMenor, 'Hero usa imagens próprias da rota');
+  check(await page.locator('.hero-main img').getAttribute('alt') === ctx.hero.alt && await page.locator('.hero-small img').getAttribute('alt') === ctx.hero.altMenor, 'Hero possui descrições específicas');
+  check(await page.locator('.hero-art img').evaluateAll(images => Promise.all(images.map(async image => { await image.decode(); return image.naturalWidth === 800 && image.naturalHeight === 800; })).then(values => values.every(Boolean))), 'As duas fotos do hero carregam em 800 × 800');
+  check(await page.locator('.hero-main img').getAttribute('fetchpriority') === 'high' && await page.locator('.hero-main img').getAttribute('loading') === 'eager', 'Foto principal do hero carrega com prioridade');
   check(await page.locator('.breadcrumb [aria-current="page"]').count() === 1, 'Trilha acessível');
   check(await page.locator('link[rel="canonical"]').getAttribute('href') === `${site.url}${ctx.pagina.rota}`, 'Canonical sem query');
   check(await page.locator('meta[name="robots"]').getAttribute('content') === 'noindex, nofollow', 'Prévia noindex');
@@ -56,6 +60,23 @@ async function pagina(browser, ctx, origin) {
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${ctx.pagina.id}: sem overflow ${width}`);
     check(await page.locator('.product-grid, .company-grid').evaluateAll(grids => grids.every(grid => getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length === (innerWidth >= 1024 ? 4 : 2))), `${ctx.pagina.id}: quatro colunas no desktop e duas no celular ${width}`);
     check(await page.locator('.product-card').evaluateAll(cards => cards.every(card => [...card.querySelectorAll('h4, .product-price, .fee-note, .product-order, .product-open, .product-details summary')].every(el => el.scrollWidth <= el.clientWidth + 1))), `${ctx.pagina.id}: preço/taxa/ação sem corte ${width}`);
+    check(await page.locator('.product-card').evaluateAll(cards => cards.every(card => {
+      const title = card.querySelector('.product-title'), price = card.querySelector('.product-price strong');
+      const ts = getComputedStyle(title), ps = getComputedStyle(price);
+      const photoBox = card.querySelector('.product-media').getBoundingClientRect(), titleBox = title.getBoundingClientRect();
+      const priceBox = price.getBoundingClientRect(), buttonBox = card.querySelector('.product-order').getBoundingClientRect();
+      return photoBox.bottom <= titleBox.top + 1 && titleBox.bottom <= priceBox.top + 1 && priceBox.bottom <= buttonBox.top + 1 && Math.abs(titleBox.height - 2 * parseFloat(ts.lineHeight)) <= 1 && parseFloat(ts.fontSize) > parseFloat(ps.fontSize);
+    })), `${ctx.pagina.id}: foto, título, valor e botão; duas linhas fixas e título maior que preço ${width}`);
+    check(await page.locator('.product-grid, .company-grid').evaluateAll(grids => grids.every(grid => {
+      const rows = new Map();
+      for (const card of grid.querySelectorAll('.product-card')) {
+        const row = Math.round(card.getBoundingClientRect().top);
+        const position = [card.querySelector('.product-price').getBoundingClientRect().top, card.querySelector('.product-order').getBoundingClientRect().top];
+        if (rows.has(row) && position.some((value, index) => Math.abs(value - rows.get(row)[index]) > 1)) return false;
+        rows.set(row, position);
+      }
+      return true;
+    })), `${ctx.pagina.id}: preços e botões alinhados em cada linha ${width}`);
     check(await page.locator('.related-card').evaluateAll(cards => cards.every(el => el.scrollWidth <= el.clientWidth + 1 && el.querySelector('h3').scrollWidth <= el.querySelector('h3').clientWidth + 1)), `${ctx.pagina.id}: recomendação sem corte ${width}`);
   }
   await page.setViewportSize({ width: 390, height: 844 });
@@ -80,7 +101,7 @@ async function pagina(browser, ctx, origin) {
       return ['left', 'top', 'right', 'bottom'].every(edge => Math.abs(hit[edge] - photo[edge]) <= 1);
     }), 'Área de clique coincide com a foto inteira');
     await card.locator('.product-open').click();
-    check(await page.locator('#variant-select').inputValue() === v.id && await page.locator('#dialog-order').getAttribute('data-order-reference') === (p.sabores?.[0]?.referencia || v.referencia), 'Modal abre versão correta');
+    check(await page.locator('#variant-select').inputValue() === v.id && await page.locator('#dialog-order').getAttribute('data-order-reference') === (p.sabores?.find(s => !s.varianteId || s.varianteId === v.id)?.referencia || v.referencia), 'Modal abre versão correta');
     check(await page.locator('#dialog-order').getAttribute('data-variant-id') === v.id, 'Contexto da versão no modal');
     await page.keyboard.press('Escape');
     check(await card.locator('.product-open').evaluate(el => el === document.activeElement), 'Foco do modal restaurado');
@@ -122,9 +143,9 @@ async function pagina(browser, ctx, origin) {
     check(await page.locator('[data-product]:visible').count() === 1 && await page.locator('[data-product="pao-mel-saquinho"][data-variant-id="grande"]').isVisible(), 'Busca sem acento por versão');
     await page.locator('#product-search').fill('');
     await page.locator('[data-open-product="chocotone-trufado"]').click();
-    const before = await page.locator('#dialog-photo img').getAttribute('src');
+    const before = await page.locator('#dialog-photo .photo-frame img').getAttribute('src');
     await page.locator('#flavor-select').selectOption('leite-em-po');
-    check(await page.locator('#dialog-photo img').getAttribute('src') !== before, 'Recheio muda foto');
+    check(await page.locator('#dialog-photo .photo-frame img').getAttribute('src') !== before, 'Recheio muda foto');
     check(new URL(await page.locator('#dialog-order').getAttribute('href')).searchParams.get('text').includes('Chocotone trufado · Leite em pó'), 'Recheio no pedido');
     await page.locator('.thumb-option[data-choice="doce-de-leite"]').click();
     check(await page.locator('#flavor-select').inputValue() === 'doce-de-leite', 'Miniatura muda recheio por ID');
@@ -133,6 +154,47 @@ async function pagina(browser, ctx, origin) {
     check(new Set(colors).size === 2 && colors.every((c, i) => c === colors[i % 2]), 'Duas cores alternadas');
     await page.locator('.hero-main img').dispatchEvent('error');
     check(await page.locator('.hero-main .photo-fallback').isVisible(), `Falha da foto mantém texto e espaço: ${await page.locator('.hero-main').innerHTML()}`);
+  }
+  for (const p of products.filter(p => p.variantes.length > 1 && p.sabores?.length)) {
+    const [plain, filled] = p.variantes;
+    await page.locator(`[data-product="${p.id}"][data-variant-id="${plain.id}"] .product-open`).click();
+    const firstFlavor = p.sabores.find(s => s.varianteId === plain.id && s.saborId === 'leite-em-po');
+    await page.locator('#flavor-select').selectOption(firstFlavor.id);
+    await page.locator('#variant-select').selectOption(filled.id);
+    const filledFlavor = p.sabores.find(s => s.varianteId === filled.id && s.saborId === 'leite-em-po');
+    check(await page.locator('#flavor-select').inputValue() === filledFlavor.id, 'Trocar para recheado preserva sabor');
+    check((await page.locator('#dialog-price').textContent()).includes(filled.preco.toFixed(2).replace('.', ',')), 'Recheado mostra preço maior da versão');
+    check(await page.locator('#dialog-photo .photo-frame img').getAttribute('src') === filledFlavor.imagem, 'Recheado mostra foto da combinação');
+    check(new URL(await page.locator('#dialog-order').getAttribute('href')).searchParams.get('text').includes(filledFlavor.referencia), 'WhatsApp leva versão recheada e sabor');
+    check(await page.locator('#flavor-select option').count() === 3 && await page.locator('#dialog-variant-photos .thumb-option').count() === 3, 'Seletores mostram só sabores da versão');
+    check(await page.locator('.gallery-option').count() === 0, 'Leite em pó não reutiliza galeria de brigadeiro');
+    await page.locator('#variant-select').selectOption(plain.id);
+    check(await page.locator('#flavor-select').inputValue() === firstFlavor.id && await page.locator('#dialog-photo .photo-frame img').getAttribute('src') === firstFlavor.imagem, 'Voltar para só cobertura preserva sabor e corrige foto');
+    check(new URL(await page.locator('#dialog-order').getAttribute('href')).searchParams.get('text').includes(firstFlavor.referencia), 'WhatsApp volta para versão sem recheio');
+    await page.keyboard.press('Escape');
+  }
+  const galleryItem = main.find(item => item.variante.galeria?.length);
+  if (galleryItem) {
+    const trigger = page.locator(`[data-product="${galleryItem.produto.id}"][data-variant-id="${galleryItem.variante.id}"] .product-open`);
+    await trigger.click();
+    const orderBefore = await page.locator('#dialog-order').getAttribute('href');
+    const variantBefore = await page.locator('#variant-select').inputValue();
+    const flavorBefore = await page.locator('#flavor-select').inputValue();
+    check(await page.locator('.gallery-option').count() === galleryItem.variante.galeria.length + 1, 'Galeria inclui capa e fotos adicionais');
+    await page.locator('.gallery-option').nth(1).click();
+    check(await page.locator('#dialog-photo .photo-frame img').getAttribute('src') === galleryItem.variante.galeria[0].imagem, 'Miniatura abre foto adicional local');
+    check(await page.locator('#dialog-photo .photo-frame img').evaluate(async image => { await image.decode(); return image.naturalWidth === 800 && image.naturalHeight === 800; }), 'Foto adicional carrega em 800 × 800');
+    check(await page.locator('.gallery-option').nth(1).getAttribute('aria-pressed') === 'true' && await page.locator('.gallery-status').textContent() === 'Foto 2 de 2', 'Galeria informa foto ativa');
+    check(await page.locator('#dialog-order').getAttribute('href') === orderBefore && await page.locator('#variant-select').inputValue() === variantBefore && await page.locator('#flavor-select').inputValue() === flavorBefore, 'Trocar foto preserva versão, recheio e pedido');
+    check(await page.locator('#dialog-photo .photo-label').textContent() === 'Imagem ilustrativa', 'Arte provisória identificada');
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      check(await page.locator('#product-dialog').evaluate(el => el.scrollWidth <= el.clientWidth + 1), `Galeria sem overflow ${width}`);
+    }
+    await page.keyboard.press('Escape'); await trigger.click();
+    check(await page.locator('.gallery-option').first().getAttribute('aria-pressed') === 'true', 'Reabrir retorna à primeira foto');
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 390, height: 844 });
   }
   if (ctx.pagina.id === 'biscoitos') check(await page.locator('[data-group-role="principal"] [data-product]').count() === ctx.grupos.filter(g => g.funcao === 'principal').flatMap(g => g.produtos).reduce((n, p) => n + p.variantes.length, 0), 'Principal separada de relacionados');
   if (['colecao', 'corporativo'].includes(ctx.pagina.id)) {
@@ -151,14 +213,33 @@ async function pagina(browser, ctx, origin) {
     await page.keyboard.press('Escape');
     check(text.includes('35,00') && text.includes('8,00'), 'Taxa separada do valor unitário');
     check(new URL(await card.locator('.product-order').getAttribute('href')).searchParams.get('text').includes('quantidade desejada, data'), 'Orçamento com quantidade e data');
-    const cupcake = page.locator('[data-product="cupcakes-logo-chantilly-quatro"]');
+    const cupcake = page.locator('[data-product="cupcakes-logo-chantilly-quatro"][data-variant-id="caixa"]');
     const content = await cupcake.innerText();
     await cupcake.locator('.product-open').click();
     await page.locator('#dialog-details summary').click();
     const details = await page.locator('#dialog-details-body').innerText();
     check(content.includes('44,00') && content.includes('caixa') && !content.includes('35,00'), 'Cupcake: R$44 por caixa, sem taxa herdada');
-    check(details.includes('quatro cupcakes') && details.includes('topo de papel') && details.includes('Manter na geladeira.') && details.includes('3 dias; após o preparo'), 'Cupcake mantém conteúdo, cobertura e conservação próprios');
+    check(details.includes('4 cupcakes') && details.includes('topo de papel') && details.includes('Manter na geladeira.') && details.includes('3 dias; após o preparo'), 'Cupcake mantém conteúdo, cobertura e conservação próprios');
     await page.keyboard.press('Escape');
+    await cupcake.locator('.product-open').click();
+    await page.locator('#dialog-details summary').click();
+    for (const [id, quantity, unitPrice] of [['caixa-1', 1, '15,00'], ['caixa-2', 2, '13,00'], ['caixa', 4, '11,00']]) {
+      await page.locator('#variant-select').selectOption(id);
+      const heading = await page.locator('#dialog-title').textContent();
+      const order = new URL(await page.locator('#dialog-order').getAttribute('href'));
+      check(heading.includes(`${quantity} cupcake`) && order.searchParams.get('text').includes(heading), 'Caixa selecionada acompanha título e pedido');
+      check((await page.locator('#dialog-price').innerText()).includes(`${unitPrice} por cupcake`), 'Modal mostra preço correto por cupcake');
+      check(await page.locator('#dialog-photo .photo-frame img').evaluate(async image => { await image.decode(); return image.naturalWidth === 800; }), 'Foto carrega para a quantidade selecionada');
+      check((await page.locator('#dialog-details-body').innerText()).includes(`Quantidade: ${quantity};`), 'Conteúdo do modal acompanha a caixa');
+    }
+    await page.keyboard.press('Escape');
+    const tube = page.locator('[data-product="biscoitos-logo-mini-tubo-kraft"]');
+    await tube.locator('.product-open').click(); await page.locator('#dialog-details summary').click();
+    const tubeDetails = await page.locator('#dialog-details-body').innerText();
+    check(tubeDetails.includes('papel arroz') && tubeDetails.includes('clientes') && tubeDetails.includes('Quantidade: 4;') && !tubeDetails.includes('35,00'), 'Tubolata mostra quatro biscoitos, logo em papel arroz e nenhuma taxa herdada');
+    check(await page.locator('#dialog-photo .photo-frame img').evaluate(async image => { await image.decode(); return image.naturalWidth === 800; }), 'Imagem do tubolata carrega');
+    await page.keyboard.press('Escape');
+
   }
   await page.evaluate(() => {
     window.qaEvents = []; window.gtag = (...args) => window.qaEvents.push(args);

@@ -92,7 +92,7 @@ function selecionar(grupo, produtos, publico) {
 // Seleção pública explícita: nunca transportar campos internos ao JSON do navegador.
 function produtoPublico(p) {
   const fields = ['id', 'nome', 'tipoProduto', 'publicos', 'categoria', 'familias', 'descricao', 'detalhes', 'cor', 'taxaArte', 'taxaArteDescricao', 'personalizacao', 'minimo', 'prazo', 'componentes', 'opcoes', 'cobertura', 'conteudoEmbalagem', 'embalagem', 'validade', 'conservacao', 'alergenicos', 'peso', 'dimensoes'];
-  const versionFields = ['id', 'nome', 'referencia', 'detalhes', 'preco', 'precoStatus', 'unidade', 'foto', 'alt', 'imagem', 'largura', 'altura', 'cor', 'ancorasLegadas', 'opcoes', 'cobertura', 'conteudoEmbalagem', 'embalagem', 'validade', 'conservacao', 'alergenicos', 'personalizacao', 'minimo', 'prazo'];
+  const versionFields = ['id', 'varianteId', 'saborId', 'nome', 'referencia', 'detalhes', 'preco', 'precoStatus', 'unidade', 'foto', 'alt', 'imagem', 'imagemProvisoria', 'galeria', 'largura', 'altura', 'cor', 'ancorasLegadas', 'opcoes', 'cobertura', 'conteudoEmbalagem', 'embalagem', 'validade', 'conservacao', 'alergenicos', 'personalizacao', 'minimo', 'prazo'];
   const pick = (obj, keys) => Object.fromEntries(keys.filter(k => obj[k] !== undefined).map(k => [k, obj[k]]));
   return { ...pick(p, fields), variantes: p.variantes.map(v => pick(v, versionFields)), ...(p.sabores ? { sabores: p.sabores.map(s => pick(s, versionFields)) } : {}) };
 }
@@ -100,6 +100,7 @@ function prontidao(ctx, catalogo, site, byId, options) {
   const errors = [];
   const page = ctx.pagina;
   const prefix = `pagina.${page.id}`;
+  const hero = ctx.hero;
   const now = options.now || new Date();
   const currentYear = Number(new Intl.DateTimeFormat('en', { timeZone: 'America/Sao_Paulo', year: 'numeric' }).format(now));
   if (catalogo.ano !== currentYear) errors.push(`${prefix}.ano: coleção deve ser do ano vigente`);
@@ -107,10 +108,12 @@ function prontidao(ctx, catalogo, site, byId, options) {
   if (!catalogo.agenda?.mensagem) errors.push(`${prefix}.agenda.mensagem: obrigatória`);
   if (catalogo.agenda?.encerramento && !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(catalogo.agenda.encerramento)) errors.push(`${prefix}.agenda.encerramento: ISO com fuso obrigatório`);
   for (const [key, image, alt] of [
-    ['hero.imagem', catalogo.hero.imagem, catalogo.hero.alt],
-    ['hero.imagemMenor', catalogo.hero.imagemMenor, catalogo.hero.altMenor],
+    ['hero.imagem', hero.imagem, hero.alt],
+    ['hero.imagemMenor', hero.imagemMenor, hero.altMenor],
     ['seo.imagemSocial', page.seo?.imagemSocial, page.seo?.imagemSocialAlt]
   ]) if (!fotoLocal(image, options) || !alt?.trim()) errors.push(`${prefix}.${key}: foto local real e alt obrigatório`);
+  if (hero.imagemProvisoria === true) errors.push(`${prefix}.hero.imagem: imagem ilustrativa não pode ser publicada`);
+  if (hero.imagemMenorProvisoria === true) errors.push(`${prefix}.hero.imagemMenor: imagem ilustrativa não pode ser publicada`);
   for (const key of ['h1', 'introducao', 'intencao']) if (!page[key]?.trim()) errors.push(`${prefix}.${key}: obrigatório`);
   for (const key of ['title', 'description']) if (!page.seo?.[key]?.trim()) errors.push(`${prefix}.seo.${key}: obrigatório`);
   if (!ctx.itens.length) errors.push(`${prefix}.grupos: seleção vazia`);
@@ -133,9 +136,14 @@ function prontidao(ctx, catalogo, site, byId, options) {
     for (const v of p.variantes) {
       if (!v.unidade || !['confirmado', 'sob-consulta'].includes(v.precoStatus) || (v.precoStatus === 'sob-consulta' ? v.preco != null : !Number.isFinite(v.preco) || v.preco <= 0)) errors.push(`${where}.variantes.${v.id}.preco: confirmar preço/unidade ou usar consulta sem valor`);
       if (!fotoLocal(v.imagem, options) || !(v.alt || v.foto)?.trim()) errors.push(`${where}.variantes.${v.id}.imagem: foto real e alt obrigatório`);
+      if (v.imagemProvisoria === true) errors.push(`${where}.variantes.${v.id}.imagem: imagem ilustrativa não pode ser publicada`);
+      for (const [i, photo] of (v.galeria || []).entries()) if (photo.imagemProvisoria === true || !fotoLocal(photo.imagem, options) || !photo.alt?.trim()) errors.push(`${where}.variantes.${v.id}.galeria.${i}: foto real e alt obrigatório`);
       if (p.tipoProduto === 'kit' && (!v.conservacao || !v.validade)) errors.push(`${where}.variantes.${v.id}: kit exige conservação e validade próprias ou consulta explícita`);
     }
-    for (const s of p.sabores || []) if (!fotoLocal(s.imagem, options) || !(s.alt || s.foto)?.trim()) errors.push(`${where}.sabores.${s.id}.imagem: foto real e alt obrigatório`);
+    for (const s of p.sabores || []) {
+      if (s.imagemProvisoria === true || !fotoLocal(s.imagem, options) || !(s.alt || s.foto)?.trim()) errors.push(`${where}.sabores.${s.id}.imagem: foto real e alt obrigatório`);
+      for (const [i, photo] of (s.galeria || []).entries()) if (photo.imagemProvisoria === true || !fotoLocal(photo.imagem, options) || !photo.alt?.trim()) errors.push(`${where}.sabores.${s.id}.galeria.${i}: foto real e alt obrigatório`);
+    }
     for (const c of p.componentes || []) if (byId.has(c.produtoId)) produto(byId.get(c.produtoId), where);
   }
   ctx.produtos.forEach(p => produto(p));
@@ -167,8 +175,13 @@ function criarRegistro(catalogo, site, options = {}) {
         references.add(ref);
       }
     }
-    // Sabores com várias embalagens precisam de referências explícitas por combinação.
-    if (p.sabores?.length && p.variantes.length !== 1) fail(`produto.${p.id}.sabores`, 'não gerar combinações sem referências comerciais próprias');
+    // Cada sabor de múltiplas versões declara sua combinação comercial explícita.
+    for (const s of p.sabores || []) {
+      if ((p.variantes.length > 1 && !s.varianteId) || (s.varianteId && !p.variantes.some(v => v.id === s.varianteId))) fail(`produto.${p.id}.sabores`, 'sabor exige varianteId existente para múltiplas versões');
+    }
+    if (p.sabores?.length) for (const v of p.variantes) {
+      if (!p.sabores.some(s => !s.varianteId || s.varianteId === v.id)) fail(`produto.${p.id}.sabores`, `versão ${v.id} sem sabores próprios`);
+    }
     for (const a of [ancoraProduto(p), ...p.variantes.flatMap(v => [ancoraVersao(p, v), ...(v.ancorasLegadas || [])])]) {
       id(a, `produto.${p.id}.ancora`);
       if (anchors.has(a)) fail(`produto.${p.id}.ancora`, `âncora repetida ${a}`);
@@ -214,8 +227,9 @@ function criarRegistro(catalogo, site, options = {}) {
     const comum = { catalogo: catalogo.catalogo, faqLocal: catalogo.seo?.faqLocal,
       categorias: (catalogo.categorias || []).filter(c => usedCategories.has(c.id)),
       ...(page.id === 'colecao' && selecionados.some(p => p.categoria === 'empresas') ? { empresas: catalogo.empresas } : {}) };
-    const ctx = { pagina: page, publico, encerrada: catalogo.agenda?.estado === 'encerrada', grupos, produtos: selecionados, produtosPrincipais, itens, itensPrincipais, itensRelacionados, faq, trail,
-      assinaturas: { negocio, pagina: assinatura({ ano: catalogo.ano, agenda: catalogo.agenda, hero: catalogo.hero, comum, pagina: page, faq, produtos: selecionados.map(p => dependencias(p, byId)) }, options),
+    const hero = { ...catalogo.hero, ...page.hero };
+    const ctx = { hero, pagina: page, publico, encerrada: catalogo.agenda?.estado === 'encerrada', grupos, produtos: selecionados, produtosPrincipais, itens, itensPrincipais, itensRelacionados, faq, trail,
+      assinaturas: { negocio, pagina: assinatura({ ano: catalogo.ano, agenda: catalogo.agenda, hero, comum, pagina: page, faq, produtos: selecionados.map(p => dependencias(p, byId)) }, options),
         produtos: Object.fromEntries(selecionados.map(p => [p.id, assinatura({ ano: catalogo.ano, produto: dependencias(p, byId) }, options)])) } };
     ctx.pendencias = prontidao(ctx, catalogo, site, byId, options);
     return ctx;

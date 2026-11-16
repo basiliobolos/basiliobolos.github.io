@@ -43,13 +43,14 @@ function fixtureAprovada(estado = 'aberta') {
   catalogo.ano = Number(new Intl.DateTimeFormat('en', { timeZone: 'America/Sao_Paulo', year: 'numeric' }).format(new Date()));
   catalogo.publicado = true;
   catalogo.agenda = { estado, mensagem: estado === 'encerrada' ? 'Pedidos desta coleção encerrados.' : 'Agenda aberta somente nesta fixture.' };
-  Object.assign(catalogo.hero, { imagem: image, imagemMenor: image, alt: 'Foto da fixture', altMenor: 'Foto menor da fixture' });
+  Object.assign(catalogo.hero, { imagem: image, imagemMenor: image, alt: 'Foto da fixture', altMenor: 'Foto menor da fixture', imagemProvisoria: false, imagemMenorProvisoria: false });
   for (const p of catalogo.produtos) {
-    for (const v of p.variantes) Object.assign(v, { precoStatus: 'confirmado', imagem: image });
-    for (const s of p.sabores || []) s.imagem = image;
+    for (const v of p.variantes) Object.assign(v, { precoStatus: 'confirmado', imagem: image, imagemProvisoria: false, galeria: [] });
+    for (const s of p.sabores || []) Object.assign(s, { imagem: image, imagemProvisoria: false, galeria: [] });
     for (const c of p.componentes || []) if (c.quantidade == null) c.quantidade = 1;
   }
   for (const p of catalogo.paginas.filter(p => p.habilitada)) {
+    Object.assign(p.hero ||= {}, { imagem: image, imagemMenor: image, alt: 'Hero da fixture', altMenor: 'Detalhe da fixture', imagemProvisoria: false, imagemMenorProvisoria: false });
     p.publicada = true;
     p.grupos = p.grupos.filter(g => !g.selecao.incluirRascunhos); // Fixture pública só seleciona itens prontos.
     p.seo.imagemSocial = image; p.seo.imagemSocialAlt = 'Imagem social da fixture';
@@ -68,9 +69,17 @@ function testar() {
   const previews = lib.criarRegistro(real, site);
   // Somente esta fixture histórica tem totais fixos; demais cenários derivam as seleções.
   const historicos = real.produtos.filter(p => p.variantes.some(v => v.ancorasLegadas?.length));
-  check(historicos.length === 19 && historicos.reduce((n, p) => n + p.variantes.length, 0) === 22, 'Migração histórica: 19 cadastros/22 cards preservados');
+  check(historicos.length === 19 && historicos.reduce((n, p) => n + p.variantes.filter(v => v.ancorasLegadas?.length).length, 0) === 22, 'Migração histórica: 19 cadastros/22 cards preservados');
   check(previews.find(c => c.pagina.id === 'biscoitos').grupos.find(g => g.funcao === 'principal').produtos.reduce((n, p) => n + p.variantes.length, 0) === 10, 'Fixture histórica: dez biscoitos principais');
   const previewOutput = executarGerador(real, site);
+  const enabledHeroes = previews.map(ctx => ctx.hero);
+  check(new Set(enabledHeroes.map(h => h.imagem)).size === previews.length && new Set(enabledHeroes.map(h => h.imagemMenor)).size === previews.length, 'Cada rota tem imagens principal e menor próprias');
+  for (const ctx of previews) {
+    const html = previewOutput.get(`${ctx.pagina.rota.slice(1)}index.html`);
+    check(html.includes(`src="${ctx.hero.imagem}"`) && html.includes(`src="${ctx.hero.imagemMenor}"`) && html.includes(ctx.hero.alt), `Hero específico renderizado em ${ctx.pagina.id}`);
+  }
+  const fallbackHero = clone(real); delete fallbackHero.paginas[1].hero;
+  check(lib.criarRegistro(fallbackHero, site)[1].hero.imagem === fallbackHero.hero.imagem, 'Página sem hero próprio herda o comum');
   check(!previewOutput.get('sitemap.xml').includes('/natal/') && !previewOutput.get('llms.txt').includes('/natal/'), 'Prévia fora de descoberta');
   check(!previewOutput.get('index.html').includes('href="/natal/"'), 'Home pública não divulga prévia');
   check(!previewOutput.get('404.html').includes('class="not-found-natal"'), '404 do build normal não divulga catálogo em prévia');
@@ -96,7 +105,7 @@ function testar() {
   ];
   for (const [id, price, unit, storage, days] of expectedQuotes) {
     const p = quoteById(id);
-    check(p && p.variantes[0].preco === price && p.variantes[0].unidade === unit, `${id}: preço por embalagem preservado`);
+    check(p && p.variantes.some(v => v.preco === price && v.unidade === unit && v.precoStatus === 'informado'), `${id}: preço por embalagem preservado`);
     check(p.conservacao.refrigeracao === storage && p.validade.dias === days && p.taxaArte === undefined, `${id}: condições próprias, sem taxa herdada`);
     const selected = previews.some(ctx => ctx.produtos.some(p => p.id === id));
     check(selected ? previewOutput.get('natal/corporativo/index.html').includes(id) : [...previewOutput.values()].every(html => !html.includes(id)), `${id}: somente seleção explícita mostra rascunho na prévia`);
@@ -111,7 +120,17 @@ function testar() {
   }
   check(quoteById('cupcakes-logo-pasta-americana-quatro').cobertura.segueRecheio && !quoteById('cupcakes-logo-chantilly-quatro').cobertura.segueRecheio, 'Cobertura de brigadeiro segue recheio somente na pasta americana');
   check(quoteById('cupcakes-logo-chantilly-quatro').cobertura.tipo === 'Chantilly' && quoteById('cupcakes-logo-chantilly-quatro').cobertura.logo.includes('papel'), 'Chantilly e topo de papel preservados');
-  check(quotes.produtos.slice(0, 2).every(p => p.tamanhoBiscoitosInformado === '5 x 5 cm'), 'Não inferir diâmetro dos biscoitos');
+  check(['biscoitos-logo-mini-tubo-kraft', 'biscoitos-logo-caixa-quatro'].map(quoteById).every(p => p.tamanhoBiscoitosInformado === '5 x 5 cm'), 'Não inferir diâmetro dos biscoitos');
+  const cupcake = quoteById('cupcakes-logo-chantilly-quatro');
+  check(JSON.stringify(cupcake.variantes.map(v => v.conteudoEmbalagem.quantidade)) === '[1,2,4]', 'Cupcakes têm caixas de 1, 2 e 4 sem herdar conteúdo incorreto');
+  check(JSON.stringify(cupcake.variantes.map(v => v.preco / v.conteudoEmbalagem.quantidade)) === '[15,13,11]', 'Preço por cupcake diminui nas caixas maiores');
+  check(cupcake.variantes.slice(0, 2).every(v => v.precoStatus === 'provisorio') && cupcake.variantes[2].precoStatus === 'informado' && cupcake.variantes[2].id === 'caixa', 'Novos preços provisórios preservam orçamento e ID da caixa com quatro');
+  const tube = quoteById('biscoitos-logo-mini-tubo-kraft');
+  check(real.produtos.filter(p => p.id === tube.id).length === 1 && !quotes.produtos.some(p => p.id === tube.id), 'Tubolata movido com fonte única');
+  check(tube.statusCatalogo === 'rascunho' && tube.personalizacao.tecnica.includes('papel arroz') && tube.personalizacao.condicoes.includes('clientes'), 'Tubolata aceita logo da empresa ou clientes em papel arroz, sem aprovação fictícia');
+  for (const id of ['colecao', 'corporativo']) check(previews.find(ctx => ctx.pagina.id === id).produtos.some(p => p.id === tube.id), 'Tubolata presente na coleção e no corporativo');
+  const corporatePreview = previewOutput.get('natal/corporativo/index.html');
+  check(['15,00 por cupcake', '13,00 por cupcake', '11,00 por cupcake'].every(text => corporatePreview.includes(text)), 'Cards exibem valor por cupcake calculado');
   const invalid = clone(real); invalid.publicado = true; invalid.paginas[0].publicada = true;
   invalid.paginas[0].grupos = invalid.paginas[0].grupos.filter(g => !g.selecao.incluirRascunhos);
   rejects(() => executarGerador(invalid, site), /Publicação de Natal rejeitada[\s\S]*hero.imagem/);
@@ -177,8 +196,14 @@ function testar() {
   rejects(() => executarGerador(badRevision, approved.site), /pagina.colecao.revisao/);
   const future = clone(approved.catalogo); future.paginas[0].revisao.revisadoEm = `${future.ano + 1}-01-01`;
   rejects(() => executarGerador(future, approved.site), /pagina.colecao.revisao/);
-  const noHero = clone(approved.catalogo); noHero.hero.imagem = null;
+  const noHero = clone(approved.catalogo); noHero.paginas[0].hero.imagem = null;
   rejects(() => executarGerador(noHero, approved.site), /hero.imagem/);
+  const provisionalHero = clone(approved.catalogo); provisionalHero.paginas[0].hero.imagemProvisoria = true;
+  rejects(() => executarGerador(provisionalHero, approved.site), /hero.imagem: imagem ilustrativa/);
+  const changedHero = clone(approved.catalogo); changedHero.paginas[1].hero.alt = 'Outro hero após revisão';
+  rejects(() => executarGerador(changedHero, approved.site), /pagina.biscoitos.revisao/);
+  const unusedHero = clone(approved.catalogo); unusedHero.hero.imagem = null;
+  check(executarGerador(unusedHero, approved.site).has('natal/index.html'), 'Hero próprio válido prevalece sobre o comum ausente');
   const closedFixture = fixtureAprovada('encerrada');
   const closed = executarGerador(closedFixture.catalogo, closedFixture.site);
   for (const ctx of lib.criarRegistro(closedFixture.catalogo, closedFixture.site)) {
@@ -205,7 +230,7 @@ function testar() {
   const reorderHtml = executarGerador(reordered, site).get('natal/index.html');
   for (const v of real.produtos[0].variantes) check(reorderHtml.includes(`id="${v.ancorasLegadas[0]}"`) && reorderHtml.includes(`id="${lib.ancoraVersao(real.produtos[0], v)}"`), 'Reordenar preserva âncoras antigas e novas');
   const partial = clone(approved.catalogo);
-  const draft = clone(quotes.produtos[2]); partial.produtos.push(draft);
+  const draft = clone(quoteById('cupcakes-logo-pasta-americana-quatro')); partial.produtos.push(draft);
   partial.categorias.push({ id: 'categoria-rascunho', nome: 'Categoria ainda fora da seleção', icone: 'gift' });
   const partialOutput = executarGerador(partial, approved.site);
   check(![...partialOutput.values()].some(v => v.includes(draft.id)), 'Rascunho não selecionado não bloqueia nem vaza em público');
@@ -214,8 +239,32 @@ function testar() {
   rejects(() => executarGerador(explicit, approved.site), /não está pronto/);
   const selectedBad = clone(approved.catalogo); selectedBad.produtos[0].variantes[0].imagem = null;
   rejects(() => executarGerador(selectedBad, approved.site), /biscoito-saquinho[\s\S]*imagem/);
+  const synthetic = clone(approved.catalogo); synthetic.produtos[0].variantes[0].imagemProvisoria = true;
+  rejects(() => executarGerador(synthetic, approved.site), /imagem ilustrativa não pode ser publicada/);
+  const badGallery = clone(approved.catalogo);
+  badGallery.produtos[0].variantes[0].galeria = [{ imagem: '/assets/images/ausente.webp', alt: 'Foto adicional' }];
+  rejects(() => executarGerador(badGallery, approved.site), /galeria.*foto real e alt obrigatório/);
+  const galleryPayload = { galeria: [{ imagem: '/assets/images/natal/exemplo-02.webp', alt: 'Outro ângulo' }] };
+  check(lib.assinatura(galleryPayload, { readFile: () => Buffer.from('foto A') }) !== lib.assinatura(galleryPayload, { readFile: () => Buffer.from('foto B') }), 'Trocar bytes da galeria invalida revisão');
+  const illustrated = dataHtml(previewOutput.get('natal/index.html')).produtos;
+  check(illustrated.every(p => [...p.variantes, ...(p.sabores || [])].every(v => v.imagemProvisoria === true && v.imagem.startsWith('/assets/images/natal/'))), 'Prévia transporta imagens locais e marcação ilustrativa');
+  for (const pid of ['mini-chocotone', 'caneca-mini-chocotone']) {
+    const p = illustrated.find(p => p.id === pid);
+    check(p.variantes.length === 2 && p.variantes[1].preco > p.variantes[0].preco, `${pid}: recheio tem preço próprio maior`);
+    for (const v of p.variantes) {
+      const flavors = p.sabores.filter(s => s.varianteId === v.id);
+      check(flavors.length === 3 && flavors.every(s => s.saborId && previewOutput.get('natal/index.html').includes(s.referencia)), `${pid}: três combinações explícitas por versão`);
+    }
+  }
+  const badFlavor = clone(real); badFlavor.produtos.find(p => p.id === 'mini-chocotone').sabores[0].varianteId = 'ausente';
+  rejects(() => lib.criarRegistro(badFlavor, site), /varianteId existente/);
+  const ambiguousFlavor = clone(real); delete ambiguousFlavor.produtos.find(p => p.id === 'mini-chocotone').sabores[0].varianteId;
+  rejects(() => lib.criarRegistro(ambiguousFlavor, site), /varianteId existente/);
+  const emptyFlavor = clone(real); const flavored = emptyFlavor.produtos.find(p => p.id === 'mini-chocotone'); flavored.sabores = flavored.sabores.filter(s => s.varianteId === 'individual');
+  rejects(() => lib.criarRegistro(emptyFlavor, site), /sem sabores próprios/);
   const added = clone(real);
   const novel = clone(quoteById('cupcakes-logo-chantilly-quatro'));
+  novel.variantes = [clone(novel.variantes.find(v => v.id === 'caixa'))];
   Object.assign(novel, { id: 'produto-novo-fixture', nome: 'Novo tipo da fixture', tipoProduto: 'tipo-novo', categoria: 'tipo-novo', statusCatalogo: 'pronto', familias: ['tipo-novo'] });
   novel.variantes[0].referencia = 'Produto novo de teste em caixa';
   const kit = { id: 'kit-fixture', nome: 'Kit da fixture', tipoProduto: 'kit', statusCatalogo: 'pronto', publicos: ['corporativo'], familias: ['kit'], detalhes: 'Composição de teste.', componentes: [{ produtoId: novel.id, varianteId: 'caixa', quantidade: 2, unidade: 'caixa' }], conservacao: { texto: 'Sob consulta.' }, validade: { texto: 'Sob consulta.' }, variantes: [{ id: 'kit', nome: 'Kit', referencia: 'Kit com preço próprio de teste', preco: 17, precoStatus: 'informado', unidade: 'kit' }] };
@@ -229,7 +278,7 @@ function testar() {
   check(addedHtml.includes('Consumo sugerido') && addedHtml.includes('Chantilly') && addedHtml.includes('3 dias; após o preparo'), 'Condição de cupcake legível no HTML, sem prazo inferido');
   const openAdded = fixtureAprovada();
   for (const p of [clone(novel), clone(kit)]) {
-    for (const v of p.variantes) { v.precoStatus = 'confirmado'; v.imagem = '/assets/images/brand/logo.jpeg'; v.alt = 'Imagem exclusiva da fixture de teste'; }
+    for (const v of p.variantes) { v.precoStatus = 'confirmado'; v.imagem = '/assets/images/brand/logo.jpeg'; v.alt = 'Imagem exclusiva da fixture de teste'; v.imagemProvisoria = false; v.galeria = []; }
     openAdded.catalogo.produtos.push(p);
   }
   aprovarFixture(openAdded.catalogo, openAdded.site);

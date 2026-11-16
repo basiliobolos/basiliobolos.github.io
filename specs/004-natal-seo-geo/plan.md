@@ -360,3 +360,55 @@ Remover o banner visual de prévia sem mudar publicado:false ou robôs.
 A navbar compartilhada calcula showNatal pelo mesmo registro em todas as
 páginas: registro habilitado no modo local e registro público no build normal.
 Retirar o override próprio da coleção; preservar submenu, destinos e cores.
+
+### Arquivos provisórios e galeria
+
+Manter WebP 800 × 800 em `assets/images/natal/`, com nomes pelos IDs canônicos.
+`imagem`, `alt`, dimensões e `imagemProvisoria` ficam em cada versão/recheio.
+`galeria` contém fotos adicionais com o mesmo contrato. A seleção pública
+transporta esses campos; a assinatura de revisão inclui caminho e bytes de
+cada foto. A prontidão rejeita qualquer imagem provisória ou foto adicional
+sem arquivo/alt. Substituir a arte pelo arquivo autorizado no mesmo caminho
+e remover o marcador apenas após revisão comercial; substituir bytes invalida
+a revisão anterior. `natal.js` reaproveita as miniaturas nativas e mantém a
+galeria independente da seleção que forma o pedido de WhatsApp.
+
+### Hero efetivo por rota
+
+Resolver o hero no registro com `{ ...catalogo.hero, ...page.hero }`. O mesmo
+objeto `ctx.hero` alimenta renderização, validação e assinatura da revisão.
+`imagemProvisoria` e `imagemMenorProvisoria` bloqueiam publicação de cada arte.
+O hero comum serve de fallback para novas páginas sem configuração própria.
+Usar cinco composições novas de 800 × 800 e cinco detalhes de produtos já
+existentes, evitando gerações desnecessárias. Preservar a prévia sazonal da
+home por `NATAL_PREVIEW=1`; não alterar o gate global de publicação.
+
+### Novas embalagens corporativas
+
+Reaproveitar variantes por ID, com quantidade e embalagem em cada versão.
+Manter o ID histórico da caixa com quatro e as fotos já aprovadas na prévia.
+Calcular o valor por cupcake nos cards e no modal a partir do preço e da
+quantidade da opção selecionada. Usar detalhes específicos da versão.
+Mover o tubolata de natal-rascunhos.json para natal.json mantendo rascunho;
+as seleções explícitas da coleção e corporativo o incluem somente na prévia.
+As outras duas entradas continuam separadas. Não mudar galerias ou heros.
+
+### Hierarquia dos cards
+
+Mover o h4 para o início de product-content, após product-media. Usar
+product-title com duas linhas fixas de 1.3em e clamp de duas linhas; o
+atributo title e o modal mantêm o nome completo. Agrupar preço, valor por
+cupcake e taxa em product-pricing, com flex:1 para alinhar os botões.
+Remover os antigos tamanhos de título/preço que contrariavam a hierarquia
+em telas menores. Manter relacionados compactos e destaques da home.
+
+### Revisão das imagens e versões do mini
+
+As versões com e sem recheio mantêm preço na variante. Sabores de produtos
+com mais de uma versão declaram varianteId e saborId, sem produto cartesiano
+implícito. O registro valida os vínculos; o gerador registra somente referências
+existentes por versão e o modal filtra fotos, sabores e pedidos pela seleção.
+Trocar a versão preserva o sabor quando disponível, atualizando preço e foto.
+O mini corporativo é cadastro separado por possuir cinta e condição próprias;
+permanece rascunho incluído por IDs na prévia. Imagens são geradas com ImageGen
+integrado, convertidas para WebP 800 × 800 e continuam sem aprovação de foto real.

@@ -73,9 +73,9 @@ com mensagem explícita. Não usar zero como substituto de desconhecido.
 
 `data/natal-rascunhos.json` mantém os orçamentos ainda não movidos, com IDs
 reservados, preço por embalagem, conteúdo, opções e conservação. O gerador
-não lê esse arquivo. Dos quatro orçamentos originais, o cupcake com chantilly
-e topo de papel está agora em natal.json, ainda rascunho, por solicitação
-expressa de inclusão na prévia corporativa. Nenhum orçamento foi publicado.
+não lê esse arquivo. Dos quatro orçamentos originais, o cupcake com chantilly/topo de papel e o
+mini tubo lata kraft estão agora em natal.json, ainda rascunhos, por
+solicitação expressa de inclusão na prévia corporativa. Nenhum orçamento foi publicado.
 Essa é a fonte canônica desses rascunhos, não uma cópia de produtos ativos.
 Ao promover um cadastro para natal.json, mover o registro mantendo seu ID;
 não deixar duas fontes ativas para o mesmo produto nem substituir produto
@@ -210,3 +210,32 @@ senão aponta para o card do hub. `@id` não muda por aparecer em outra coleçã
 Mapa de rota para `updatedAt` e `motivo`. Não guardar preços, políticas ou
 texto comercial nesse mapa. Sem data comprovada, omitir lastmod. Campos de
 revisão são privados ao build; somente fatos públicos necessários entram em dist.
+
+## Hero por página
+
+`paginas[].hero` pode substituir qualquer campo de `hero`, inclusive
+`imagem`, `imagemMenor`, `alt`, `altMenor`, dimensões e rótulos de apoio.
+Dimensões da foto menor usam `larguraMenor` e `alturaMenor`.
+Os marcadores `imagemProvisoria` e `imagemMenorProvisoria` identificam as artes
+geradas e devem ser removidos após substituir e revisar cada foto real.
+A assinatura da página usa os campos e bytes do hero efetivo da rota.
+
+## Caixas corporativas e tubolata
+
+O ID histórico `cupcakes-logo-chantilly-quatro` permanece estável. Suas versões
+são `caixa-1`, `caixa-2` e `caixa` (quatro unidades, ID original). Cada versão
+define `conteudoEmbalagem`, embalagem, referência, preço e foto próprios; não
+herda uma quantidade global de quatro. Preço por cupcake é calculado pelo
+valor da caixa dividido por seu conteúdo. R$15 e R$26 são propostas; R$44
+permanece informado. O tubolata mantém ID, R$25 por tubo e quatro biscoitos
+do orçamento, com aplicação em papel arroz confirmada pelo usuário.
+
+## Sabores por versão comercial
+
+Quando há múltiplas variantes, cada sabores[] declara varianteId existente,
+saborId estável e referencia completa exclusiva para aquela combinação.
+Toda variante deve ter suas próprias combinações; vínculos ausentes ou
+inexistentes falham na validação. Produto com uma só variante preserva
+o formato anterior sem varianteId. Preço pertence à variante, nunca ao sabor.
+O modal preserva saborId ao trocar versão, filtra as miniaturas e usa somente
+a referência explícita da combinação. varianteId e saborId são campos públicos.

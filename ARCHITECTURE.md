@@ -151,8 +151,8 @@ relacionados separados para busca/filtros/contagem, mas revisão e ItemList cobr
 todo o conteúdo visível. Relacionados são cards compactos ao final; apontam para
 uma filha em que o produto é principal ou para sua âncora no hub. O cupcake
 com chantilly/topo de papel foi movido para natal.json, ainda rascunho, incluído
-por seleção editorial explícita na prévia. Os outros três orçamentos continuam
-separados. `incluirRascunhos:true` não é aceito em publicação solicitada.
+por seleção editorial explícita na prévia. O mini tubo lata kraft também foi movido, ainda rascunho, para receber
+logos em papel arroz. Os outros dois orçamentos continuam separados. `incluirRascunhos:true` não é aceito em publicação solicitada.
 
 `natal.divulgacao` mantém conteúdo e fim da chamada sazonal da home/404, separados
 da agenda comercial. `divulgacaoAtiva` exige ativo, prazo válido e coleção pública
