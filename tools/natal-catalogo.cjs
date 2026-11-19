@@ -94,7 +94,12 @@ function produtoPublico(p) {
   const fields = ['id', 'nome', 'tipoProduto', 'publicos', 'categoria', 'familias', 'descricao', 'detalhes', 'cor', 'taxaArte', 'taxaArteDescricao', 'personalizacao', 'minimo', 'prazo', 'componentes', 'opcoes', 'cobertura', 'conteudoEmbalagem', 'embalagem', 'validade', 'conservacao', 'alergenicos', 'peso', 'dimensoes'];
   const versionFields = ['id', 'varianteId', 'saborId', 'nome', 'referencia', 'detalhes', 'preco', 'precoStatus', 'unidade', 'foto', 'alt', 'imagem', 'imagemProvisoria', 'galeria', 'largura', 'altura', 'cor', 'ancorasLegadas', 'opcoes', 'cobertura', 'conteudoEmbalagem', 'embalagem', 'validade', 'conservacao', 'alergenicos', 'personalizacao', 'minimo', 'prazo'];
   const pick = (obj, keys) => Object.fromEntries(keys.filter(k => obj[k] !== undefined).map(k => [k, obj[k]]));
-  return { ...pick(p, fields), variantes: p.variantes.map(v => pick(v, versionFields)), ...(p.sabores ? { sabores: p.sabores.map(s => pick(s, versionFields)) } : {}) };
+  return {
+    ...pick(p, fields),
+    ...(p.fotoGeral ? { fotoGeral: pick(p.fotoGeral, ['imagem', 'alt', 'largura', 'altura', 'imagemProvisoria']) } : {}),
+    variantes: p.variantes.map(v => pick(v, versionFields)),
+    ...(p.sabores ? { sabores: p.sabores.map(s => pick(s, versionFields)) } : {})
+  };
 }
 function prontidao(ctx, catalogo, site, byId, options) {
   const errors = [];
@@ -133,6 +138,9 @@ function prontidao(ctx, catalogo, site, byId, options) {
     if (p.statusCatalogo !== 'pronto') errors.push(`${where}.statusCatalogo: não está pronto`);
     conferirRevisao(p.revisao, assinatura({ ano: catalogo.ano, produto: dependencias(p, byId) }, options), catalogo.ano, where, errors, now);
     try { validarComponentes(p, byId, [], true); } catch (error) { errors.push(`${where}: ${error.message}`); }
+    if (p.fotoGeral && (p.fotoGeral.imagemProvisoria === true || !fotoLocal(p.fotoGeral.imagem, options) || !p.fotoGeral.alt?.trim())) {
+      errors.push(`${where}.fotoGeral: foto real e alt obrigatório`);
+    }
     for (const v of p.variantes) {
       if (!v.unidade || !['confirmado', 'sob-consulta'].includes(v.precoStatus) || (v.precoStatus === 'sob-consulta' ? v.preco != null : !Number.isFinite(v.preco) || v.preco <= 0)) errors.push(`${where}.variantes.${v.id}.preco: confirmar preço/unidade ou usar consulta sem valor`);
       if (!fotoLocal(v.imagem, options) || !(v.alt || v.foto)?.trim()) errors.push(`${where}.variantes.${v.id}.imagem: foto real e alt obrigatório`);

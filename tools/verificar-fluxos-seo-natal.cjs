@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const { chromium } = require('playwright');
-const { criarRegistro } = require('./natal-catalogo.cjs');
+const { ancoraVersao, criarRegistro } = require('./natal-catalogo.cjs');
 const { executarGerador, fixtureAprovada } = require('./verificar-seo-natal.cjs');
 const data = require('../data/natal.json');
 const site = require('../data/site.json');
@@ -32,9 +32,11 @@ async function servir(output) {
   return `http://127.0.0.1:${server.address().port}`;
 }
 async function pagina(browser, ctx, origin) {
-  const main = ctx.itensPrincipais;
   const products = ctx.produtosPrincipais;
+  const main = ctx.itensPrincipais.filter(({ produto, variante }) => variante === produto.variantes[0]);
+  const relatedCount = new Set(ctx.itensRelacionados.map(({ produto }) => produto.id)).size;
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const activePhoto = page.locator('#dialog-photo .photo-frame:not([aria-hidden]) img');
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   const url = `${origin}${ctx.pagina.rota}?utm_source=qa`;
@@ -42,7 +44,7 @@ async function pagina(browser, ctx, origin) {
   await page.waitForSelector('body.js-ready');
   await page.locator('[data-privacy-reject]').click();
   check(await page.locator('[data-product]').count() === main.length, 'Contagem só dos produtos principais');
-  check(await page.locator('[data-related-product]').count() === ctx.itensRelacionados.length, 'Relacionados separados da contagem principal');
+  check(await page.locator('[data-related-product]').count() === relatedCount, 'Relacionados separados da contagem principal');
   check(await page.locator('h1').count() === 1 && await page.locator('h1').textContent() === ctx.pagina.h1, 'H1 único por intenção');
   check(await page.title() === ctx.pagina.seo.title, 'Título por intenção');
   check(await page.locator('.hero-main img').getAttribute('src') === ctx.hero.imagem && await page.locator('.hero-small img').getAttribute('src') === ctx.hero.imagemMenor, 'Hero usa imagens próprias da rota');
@@ -67,6 +69,12 @@ async function pagina(browser, ctx, origin) {
       const priceBox = price.getBoundingClientRect(), buttonBox = card.querySelector('.product-order').getBoundingClientRect();
       return photoBox.bottom <= titleBox.top + 1 && titleBox.bottom <= priceBox.top + 1 && priceBox.bottom <= buttonBox.top + 1 && Math.abs(titleBox.height - 2 * parseFloat(ts.lineHeight)) <= 1 && parseFloat(ts.fontSize) > parseFloat(ps.fontSize);
     })), `${ctx.pagina.id}: foto, título, valor e botão; duas linhas fixas e título maior que preço ${width}`);
+    check(await page.locator('.product-card .product-price').evaluateAll(prices => prices.every(row => {
+      const value = row.querySelector('strong').getBoundingClientRect();
+      const prefix = row.querySelector('small');
+      return Math.abs(value.right - row.getBoundingClientRect().right) <= 1
+        && (prefix.hidden || prefix.getBoundingClientRect().right <= value.left);
+    })), `${ctx.pagina.id}: complemento à esquerda e valor à direita ${width}`);
     check(await page.locator('.product-grid, .company-grid').evaluateAll(grids => grids.every(grid => {
       const rows = new Map();
       for (const card of grid.querySelectorAll('.product-card')) {
@@ -89,11 +97,20 @@ async function pagina(browser, ctx, origin) {
   await page.keyboard.press('Escape');
   check(await page.locator('[data-menu-toggle]').getAttribute('aria-expanded') === 'false', 'Segundo Escape fecha menu');
   check(await page.locator('[data-menu-toggle]').evaluate(el => el === document.activeElement), 'Foco do menu restaurado');
+  await page.setViewportSize({ width: 320, height: 568 });
   for (const { produto: p, variante: v } of main) {
     const card = page.locator(`[data-product="${p.id}"][data-variant-id="${v.id}"]`);
-    check(await card.locator('h4').textContent() === v.referencia, `${v.referencia}: nome completo`);
+    check(await card.locator('h4').textContent() === p.nome, `${p.id}: nome completo`);
     const href = new URL(await card.locator('.product-order').getAttribute('href'));
-    check(href.origin === 'https://wa.me' && href.pathname === `/${site.whatsappNumero}` && href.searchParams.get('text').includes(v.referencia), 'Destino e referência WhatsApp');
+    const amounts = [...new Set(p.variantes.filter(option => option.precoStatus !== 'sob-consulta' && Number.isFinite(option.preco)).map(option => option.preco))];
+    const varies = amounts.length > 1;
+    const amount = varies || p.fotoGeral && amounts.length ? Math.min(...amounts) : v.preco;
+    const label = await card.locator('.product-price small').textContent();
+    check(label.includes('a partir de') === varies, `${p.id}: só usa a partir de se preços divergem`);
+    check(await card.locator('.product-price strong').textContent() === (amount == null ? 'Sob consulta' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(amount)), `${p.id}: valor correto na vitrine`);
+    const orderLabel = ctx.pagina.id === 'corporativo' ? 'Orçar' : 'Pedir';
+    check((await card.locator('.product-order').textContent()).trim() === orderLabel && await card.locator('.product-order .fa-whatsapp').count() === 1, 'Pedido curto com ícone no card');
+    check(href.origin === 'https://wa.me' && href.pathname === `/${site.whatsappNumero}` && href.searchParams.get('text').includes(varies || p.fotoGeral ? p.nome : v.referencia), 'Destino e referência WhatsApp');
     check(await card.locator('.product-order').getAttribute('target') === '_blank' && (await card.locator('.product-order').getAttribute('rel')).includes('noopener'), 'Contato em nova aba protegida');
     check(await card.locator('.product-media > .product-open[aria-haspopup="dialog"]').count() === 1 && await card.locator('.product-open').textContent() === '', 'Só a foto tem ação de abrir detalhes, sem texto extra');
     check(await card.locator('.product-open').evaluate(button => {
@@ -101,12 +118,38 @@ async function pagina(browser, ctx, origin) {
       return ['left', 'top', 'right', 'bottom'].every(edge => Math.abs(hit[edge] - photo[edge]) <= 1);
     }), 'Área de clique coincide com a foto inteira');
     await card.locator('.product-open').click();
-    check(await page.locator('#variant-select').inputValue() === v.id && await page.locator('#dialog-order').getAttribute('data-order-reference') === (p.sabores?.find(s => !s.varianteId || s.varianteId === v.id)?.referencia || v.referencia), 'Modal abre versão correta');
-    check(await page.locator('#dialog-order').getAttribute('data-variant-id') === v.id, 'Contexto da versão no modal');
+    const modalOrder = page.locator('#dialog-order');
+    check((await modalOrder.textContent()).trim() === (ctx.pagina.id === 'corporativo' ? 'Pedir orçamento' : 'Pedir pelo WhatsApp'), 'Ação completa nos detalhes');
+    check(await page.locator('#product-dialog').evaluate(dialog => {
+      const close = dialog.querySelector('[data-close-dialog]');
+      const button = close.getBoundingClientRect();
+      const bounds = dialog.getBoundingClientRect();
+      const style = getComputedStyle(close);
+      const luminance = rgb => rgb.match(/\d+/g).slice(0, 3).map(Number)
+        .map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+        .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+      const contrast = (luminance(style.color) + .05) / (luminance(style.backgroundColor) + .05);
+      return !dialog.textContent.includes('Detalhes do presente')
+        && dialog.scrollHeight <= dialog.clientHeight + 1
+        && Math.abs(button.right - bounds.right + 9) <= 1
+        && Math.abs(button.top - bounds.top - 9) <= 1
+        && contrast >= 4.5;
+    }), `${p.id}: modal 320 × 568 sem rolagem, com botão no canto`);
+    if (p.fotoGeral) {
+      check(await page.locator('#variant-select').inputValue() === '' && await modalOrder.getAttribute('aria-disabled') === 'true', 'A foto geral abre sem modelo escolhido');
+      check(await activePhoto.getAttribute('src') === p.fotoGeral.imagem && await modalOrder.getAttribute('href') === null, 'Foto geral sem pedido de versão');
+    } else {
+      check(await page.locator('#variant-select').inputValue() === v.id && await modalOrder.getAttribute('data-order-reference') === (p.sabores?.find(s => !s.varianteId || s.varianteId === v.id)?.referencia || v.referencia), 'Modal abre versão correta');
+      check(await modalOrder.getAttribute('data-variant-id') === v.id, 'Contexto da versão no modal');
+    }
     await page.keyboard.press('Escape');
     check(await card.locator('.product-open').evaluate(el => el === document.activeElement), 'Foco do modal restaurado');
-    for (const legacy of v.ancorasLegadas || []) check(await page.locator(`[id="${legacy}"]`).count() === 1, 'Âncora antiga preservada');
+    for (const option of p.variantes) {
+      const anchors = [ancoraVersao(p, option), ...(option.ancorasLegadas || [])];
+      for (const anchor of anchors) check(await card.evaluate((el, id) => el.contains(document.getElementById(id)), anchor), 'Âncora preservada no card do produto');
+    }
   }
+  await page.setViewportSize({ width: 390, height: 844 });
   check(await page.locator('.product-card .product-details:visible').count() === 0, 'Menu Detalhes não aparece fora da janela');
   check(await page.locator('.product-open').evaluateAll(buttons => buttons.every(button => getComputedStyle(button).cursor === 'pointer')), 'Cursor pointer nas fotos');
   const first = main[0];
@@ -135,20 +178,55 @@ async function pagina(browser, ctx, origin) {
   check(await page.locator('[data-product]:visible').count() === main.length, 'Limpar restaura seleção principal');
   for (const category of [...new Set(products.flatMap(p => p.familias))]) {
     await page.locator(`[data-category="${category}"]`).click();
-    check(await page.locator('[data-product]:visible').count() === products.filter(p => p.familias.includes(category)).reduce((n, p) => n + p.variantes.length, 0), 'Filtro deriva somente dos principais');
+    check(await page.locator('[data-product]:visible').count() === products.filter(p => p.familias.includes(category)).length, 'Filtro deriva somente dos principais');
   }
   await page.locator('[data-category="todos"]').click();
   if (ctx.pagina.id === 'colecao') {
-    await page.locator('#product-search').fill('pao mel grande');
-    check(await page.locator('[data-product]:visible').count() === 1 && await page.locator('[data-product="pao-mel-saquinho"][data-variant-id="grande"]').isVisible(), 'Busca sem acento por versão');
+    await page.locator('#product-search').fill('pao mel pequeno');
+    check(await page.locator('[data-product]:visible').count() === 1 && await page.locator('[data-product="pao-mel-saquinho"]').isVisible(), 'Busca sem acento por versão');
     await page.locator('#product-search').fill('');
+    const mugs = products.find(p => p.id === 'caneca-biscoitos');
+    const mugButton = page.locator('[data-open-product="caneca-biscoitos"]');
+    const variantSelect = page.locator('#variant-select');
+    const mugOrder = page.locator('#dialog-order');
+    const mugPhoto = activePhoto;
+    const photoViewport = page.locator('#dialog-photo');
+    const nextPhoto = page.locator('.gallery-next');
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await mugButton.click();
+      check(await variantSelect.locator('option:checked').textContent() === 'Selecione...', 'Foto geral tem opção neutra visível');
+      const photoBox = await photoViewport.boundingBox();
+      const nextBox = await nextPhoto.boundingBox();
+      const orderBox = await mugOrder.boundingBox();
+      const { x, y, width: buttonWidth, height: buttonHeight } = nextBox;
+      const clickNext = () => page.mouse.click(x + buttonWidth / 2, y + buttonHeight / 2);
+      for (const v of mugs.variantes) {
+        await clickNext();
+        check(await variantSelect.inputValue() === v.id && await mugPhoto.getAttribute('src') === v.imagem, 'Cada foto seleciona seu próprio modelo');
+        check(await mugOrder.getAttribute('data-variant-id') === v.id, 'Pedido segue o modelo escolhido');
+        check([photoBox, nextBox, orderBox].every(Boolean)
+          && JSON.stringify(await photoViewport.boundingBox()) === JSON.stringify(photoBox)
+          && JSON.stringify(await nextPhoto.boundingBox()) === JSON.stringify(nextBox)
+          && JSON.stringify(await mugOrder.boundingBox()) === JSON.stringify(orderBox), `Foto e botões mantêm posição a ${width}px`);
+      }
+      await clickNext();
+      check(await variantSelect.inputValue() === '' && await mugPhoto.getAttribute('src') === mugs.fotoGeral.imagem
+        && await mugOrder.getAttribute('href') === null, 'Voltar à foto geral limpa modelo e pedido');
+      await photoViewport.locator('.photo-frame:only-child').waitFor();
+      await variantSelect.selectOption(mugs.variantes[2].id);
+      check(await mugPhoto.getAttribute('src') === mugs.variantes[2].imagem, 'Seletor abre a foto do modelo');
+      await page.keyboard.press('Escape');
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('[data-open-product="chocotone-trufado"]').click();
     await page.locator('#flavor-select').selectOption('leite-em-po');
     const milkFlavor = products.find(p => p.id === 'chocotone-trufado').sabores.find(s => s.id === 'leite-em-po');
-    check(await page.locator('#dialog-photo .photo-frame img').getAttribute('src') === milkFlavor.imagem, 'Recheio usa a foto cadastrada, inclusive embalagem fechada compartilhada');
+    check(await activePhoto.getAttribute('src') === milkFlavor.imagem, 'Recheio usa a foto cadastrada, inclusive embalagem fechada compartilhada');
     check(new URL(await page.locator('#dialog-order').getAttribute('href')).searchParams.get('text').includes(milkFlavor.referencia), 'Recheio no pedido');
-    await page.locator('.thumb-option[data-choice="doce-de-leite"]').click();
-    check(await page.locator('#flavor-select').inputValue() === 'doce-de-leite', 'Miniatura muda recheio por ID');
+    await page.locator('#flavor-select').selectOption('doce-de-leite');
+    const dulce = products.find(p => p.id === 'chocotone-trufado').sabores.find(s => s.id === 'doce-de-leite');
+    check(await page.locator('#dialog-order').getAttribute('data-flavor-id') === dulce.id, 'Seletor muda recheio por ID');
     await page.keyboard.press('Escape');
     const colors = await page.locator('.catalog-group').evaluateAll(groups => groups.map(g => getComputedStyle(g).backgroundColor));
     check(new Set(colors).size === 2 && colors.every((c, i) => c === colors[i % 2]), 'Duas cores alternadas');
@@ -164,12 +242,11 @@ async function pagina(browser, ctx, origin) {
     const filledFlavor = p.sabores.find(s => s.varianteId === filled.id && s.saborId === 'leite-em-po');
     check(await page.locator('#flavor-select').inputValue() === filledFlavor.id, 'Trocar para recheado preserva sabor');
     check((await page.locator('#dialog-price').textContent()).includes(filled.preco.toFixed(2).replace('.', ',')), 'Recheado mostra preço maior da versão');
-    check(await page.locator('#dialog-photo .photo-frame img').getAttribute('src') === filledFlavor.imagem, 'Recheado mostra foto da combinação');
+    check(await activePhoto.getAttribute('src') === filledFlavor.imagem, 'Recheado mostra foto da combinação');
     check(new URL(await page.locator('#dialog-order').getAttribute('href')).searchParams.get('text').includes(filledFlavor.referencia), 'WhatsApp leva versão recheada e sabor');
-    check(await page.locator('#flavor-select option').count() === 3 && await page.locator('#dialog-variant-photos .thumb-option').count() === 3, 'Seletores mostram só sabores da versão');
-    check(await page.locator('.gallery-option').count() === 0, 'Leite em pó não reutiliza galeria de brigadeiro');
+    check(await page.locator('#flavor-select option').count() === 3, 'Seletores mostram só sabores da versão');
     await page.locator('#variant-select').selectOption(plain.id);
-    check(await page.locator('#flavor-select').inputValue() === firstFlavor.id && await page.locator('#dialog-photo .photo-frame img').getAttribute('src') === firstFlavor.imagem, 'Voltar para só cobertura preserva sabor e corrige foto');
+    check(await page.locator('#flavor-select').inputValue() === firstFlavor.id && await activePhoto.getAttribute('src') === firstFlavor.imagem, 'Voltar para só cobertura preserva sabor e corrige foto');
     check(new URL(await page.locator('#dialog-order').getAttribute('href')).searchParams.get('text').includes(firstFlavor.referencia), 'WhatsApp volta para versão sem recheio');
     await page.keyboard.press('Escape');
   }
@@ -180,39 +257,58 @@ async function pagina(browser, ctx, origin) {
       const fillings = (p.sabores || []).filter(s => !s.varianteId || s.varianteId === v.id);
       for (const visual of fillings.length ? fillings : [v]) {
         if (fillings.length) await page.locator('#flavor-select').selectOption(visual.id);
-        check(await page.locator('#dialog-photo .photo-frame img').getAttribute('src') === visual.imagem, `${p.id}/${v.id}: foto corresponde à caneca e ao recheio`);
-        check(await page.locator('#dialog-photo img').first().evaluate(async image => { await image.decode(); return image.naturalWidth === 800 && image.naturalHeight === 800; }), 'Foto da combinação carrega');
+        check(await activePhoto.getAttribute('src') === visual.imagem, `${p.id}/${v.id}: foto corresponde à caneca e ao recheio`);
+        check(await activePhoto.evaluate(async image => { await image.decode(); return image.naturalWidth === 800 && image.naturalHeight === 800; }), 'Foto da combinação carrega');
         const price = v.precoStatus === 'sob-consulta' || v.preco == null ? 'Sob consulta' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v.preco);
-        check((await page.locator('#dialog-price').textContent()).startsWith(price), `${p.id}/${v.id}: preço próprio do modelo`);
+        check(await page.locator('#dialog-price strong').textContent() === price, `${p.id}/${v.id}: preço próprio do modelo`);
         check(new URL(await page.locator('#dialog-order').getAttribute('href')).searchParams.get('text').includes(visual.referencia), 'WhatsApp mantém modelo e recheio da combinação');
       }
     }
     await page.keyboard.press('Escape');
   }
-  const galleryItem = main.find(item => item.variante.galeria?.length);
+  check(await page.locator('.thumb-option, .variant-thumbnails, #dialog-variant-photos').count() === 0, 'Sem miniaturas no catálogo');
+  check(!/imagem (meramente )?ilustrativa/i.test(await page.locator('main').innerText()), 'Sem legenda de imagem ilustrativa');
+  const galleryItem = main.find(({ produto, variante }) => !produto.sabores?.length && variante.galeria?.length);
   if (galleryItem) {
-    const trigger = page.locator(`[data-product="${galleryItem.produto.id}"][data-variant-id="${galleryItem.variante.id}"] .product-open`);
+    const { produto, variante } = galleryItem;
+    const trigger = page.locator(`[data-product="${produto.id}"] .product-open`);
     await trigger.click();
     const orderBefore = await page.locator('#dialog-order').getAttribute('href');
     const variantBefore = await page.locator('#variant-select').inputValue();
-    const flavorBefore = await page.locator('#flavor-select').inputValue();
-    check(await page.locator('.gallery-option').count() === galleryItem.variante.galeria.length + 1, 'Galeria inclui capa e fotos adicionais');
-    await page.locator('.gallery-option').nth(1).click();
-    check(await page.locator('#dialog-photo .photo-frame img').getAttribute('src') === galleryItem.variante.galeria[0].imagem, 'Miniatura abre foto adicional local');
-    check(await page.locator('#dialog-photo .photo-frame img').evaluate(async image => { await image.decode(); return image.naturalWidth === 800 && image.naturalHeight === 800; }), 'Foto adicional carrega em 800 × 800');
-    check(await page.locator('.gallery-option').nth(1).getAttribute('aria-pressed') === 'true' && await page.locator('.gallery-status').textContent() === `Foto 2 de ${galleryItem.variante.galeria.length + 1}`, 'Galeria informa foto ativa');
-    check(await page.locator('#dialog-order').getAttribute('href') === orderBefore && await page.locator('#variant-select').inputValue() === variantBefore && await page.locator('#flavor-select').inputValue() === flavorBefore, 'Trocar foto preserva versão, recheio e pedido');
-    check(await page.locator('#dialog-photo .photo-label').textContent() === 'Imagem ilustrativa', 'Arte provisória identificada');
+    const priceBefore = await page.locator('#dialog-price').textContent();
+    const dots = page.locator('#gallery-dots button');
+    const photo = activePhoto;
+    const length = await dots.count();
+    await dots.nth(1).click();
+    check(await photo.getAttribute('src') === variante.galeria[0].imagem, 'Ponto abre foto adicional local');
+    check(await photo.evaluate(async image => { await image.decode(); return image.naturalWidth === 800 && image.naturalHeight === 800; }), 'Foto adicional carrega em 800 × 800');
+    check(await dots.nth(1).getAttribute('aria-pressed') === 'true' && await page.locator('.gallery-status').textContent() === `Foto 2 de ${length}`, 'Galeria informa foto ativa');
+    check(await page.locator('#dialog-order').getAttribute('href') === orderBefore && await page.locator('#variant-select').inputValue() === variantBefore && await page.locator('#dialog-price').textContent() === priceBefore, 'Outra foto da mesma versão preserva preço e pedido');
+    check(await page.locator('#dialog-photo .photo-label').count() === 0, 'Sem rótulo de imagem ilustrativa no modal');
+    await page.keyboard.press('ArrowLeft');
+    check(await dots.first().getAttribute('aria-pressed') === 'true', 'Teclado volta à foto anterior');
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       check(await page.locator('#product-dialog').evaluate(el => el.scrollWidth <= el.clientWidth + 1), `Galeria sem overflow ${width}`);
     }
     await page.keyboard.press('Escape'); await trigger.click();
-    check(await page.locator('.gallery-option').first().getAttribute('aria-pressed') === 'true', 'Reabrir retorna à primeira foto');
+    check(await dots.first().getAttribute('aria-pressed') === 'true', 'Reabrir retorna à primeira foto');
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 390, height: 844 });
   }
-  if (ctx.pagina.id === 'biscoitos') check(await page.locator('[data-group-role="principal"] [data-product]').count() === ctx.grupos.filter(g => g.funcao === 'principal').flatMap(g => g.produtos).reduce((n, p) => n + p.variantes.length, 0), 'Principal separada de relacionados');
+  const pricedGallery = products.find(p => !p.fotoGeral && !p.sabores?.length && p.variantes.length > 1 && p.variantes[0].preco !== p.variantes[1].preco);
+  if (pricedGallery) {
+    const [first, second] = pricedGallery.variantes;
+    await page.locator(`[data-product="${pricedGallery.id}"] .product-open`).click();
+    for (let step = 0; step <= new Set((first.galeria || []).map(photo => photo.imagem).filter(imagem => imagem !== first.imagem)).size; step++) await page.locator('.gallery-next').click();
+    check(await page.locator('#variant-select').inputValue() === second.id, 'Avançar fotos seleciona a próxima versão');
+    check(await page.locator('#dialog-price strong').textContent() === new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(second.preco), 'Foto da versão mostra o preço próprio');
+    check(await page.locator('#dialog-order').getAttribute('data-order-reference') === second.referencia, 'Foto da versão também troca o pedido');
+    await page.locator('#variant-select').selectOption(first.id);
+    check(await activePhoto.getAttribute('src') === first.imagem, 'Select volta à foto da sua versão');
+    await page.keyboard.press('Escape');
+  }
+  if (ctx.pagina.id === 'biscoitos') check(await page.locator('[data-group-role="principal"] [data-product]').count() === products.length, 'Principal separada de relacionados');
   if (['colecao', 'corporativo'].includes(ctx.pagina.id)) {
     const business = page.locator('[data-group="empresas"] [data-product]');
     const ids = await business.evaluateAll(cards => cards.map(card => card.dataset.product));
@@ -229,23 +325,24 @@ async function pagina(browser, ctx, origin) {
     await page.keyboard.press('Escape');
     check(text.includes('35,00') && text.includes('8,00'), 'Taxa separada do valor unitário');
     check(new URL(await card.locator('.product-order').getAttribute('href')).searchParams.get('text').includes('quantidade desejada, data'), 'Orçamento com quantidade e data');
-    const cupcake = page.locator('[data-product="cupcakes-logo-chantilly-quatro"][data-variant-id="caixa"]');
+    const cupcake = page.locator('[data-product="cupcakes-logo-chantilly-quatro"]');
     const content = await cupcake.innerText();
     await cupcake.locator('.product-open').click();
+    await page.locator('#variant-select').selectOption('caixa');
     await page.locator('#dialog-details summary').click();
     const details = await page.locator('#dialog-details-body').innerText();
-    check(content.includes('44,00') && content.includes('caixa') && !content.includes('35,00'), 'Cupcake: R$44 por caixa, sem taxa herdada');
+    check(content.includes('15,00') && content.includes('Caixa a partir de') && !content.includes('35,00'), 'Cupcake: preço inicial por caixa, sem taxa herdada');
     check(details.includes('4 cupcakes') && details.includes('topo de papel') && details.includes('Manter na geladeira.') && details.includes('3 dias; após o preparo'), 'Cupcake mantém conteúdo, cobertura e conservação próprios');
     await page.keyboard.press('Escape');
     await cupcake.locator('.product-open').click();
     await page.locator('#dialog-details summary').click();
     for (const [id, quantity, unitPrice] of [['caixa-1', 1, '15,00'], ['caixa-2', 2, '13,00'], ['caixa', 4, '11,00']]) {
       await page.locator('#variant-select').selectOption(id);
-      const heading = await page.locator('#dialog-title').textContent();
+      const option = await page.locator('#variant-select option:checked').textContent();
       const order = new URL(await page.locator('#dialog-order').getAttribute('href'));
-      check(heading.includes(`${quantity} cupcake`) && order.searchParams.get('text').includes(heading), 'Caixa selecionada acompanha título e pedido');
+      check(option.includes(`${quantity} cupcake`) && order.searchParams.get('text').includes(`${quantity} cupcake`), 'Caixa selecionada acompanha seletor e pedido');
       check((await page.locator('#dialog-price').innerText()).includes(`${unitPrice} por cupcake`), 'Modal mostra preço correto por cupcake');
-      check(await page.locator('#dialog-photo .photo-frame img').evaluate(async image => { await image.decode(); return image.naturalWidth === 800; }), 'Foto carrega para a quantidade selecionada');
+      check(await activePhoto.evaluate(async image => { await image.decode(); return image.naturalWidth === 800; }), 'Foto carrega para a quantidade selecionada');
       check((await page.locator('#dialog-details-body').innerText()).includes(`Quantidade: ${quantity};`), 'Conteúdo do modal acompanha a caixa');
     }
     await page.keyboard.press('Escape');
@@ -253,7 +350,7 @@ async function pagina(browser, ctx, origin) {
     await tube.locator('.product-open').click(); await page.locator('#dialog-details summary').click();
     const tubeDetails = await page.locator('#dialog-details-body').innerText();
     check(tubeDetails.includes('papel arroz') && tubeDetails.includes('clientes') && tubeDetails.includes('Quantidade: 4;') && !tubeDetails.includes('35,00'), 'Tubolata mostra quatro biscoitos, logo em papel arroz e nenhuma taxa herdada');
-    check(await page.locator('#dialog-photo .photo-frame img').evaluate(async image => { await image.decode(); return image.naturalWidth === 800; }), 'Imagem do tubolata carrega');
+    check(await activePhoto.evaluate(async image => { await image.decode(); return image.naturalWidth === 800; }), 'Imagem do tubolata carrega');
     await page.keyboard.press('Escape');
 
   }
@@ -269,7 +366,8 @@ async function pagina(browser, ctx, origin) {
   let captured = await events();
   check(captured.length === 1, 'Aceite: um evento por clique');
   const payload = captured[0][2];
-  check(payload.page === ctx.pagina.rota && payload.catalog_page === ctx.pagina.id && payload.product_id === first.produto.id && payload.variant_id === first.variante.id, 'IDs públicos e pathname sem query');
+  const cardVariant = await card.locator('.product-order').getAttribute('data-order-reference') === first.variante.referencia ? first.variante.id : undefined;
+  check(payload.page === ctx.pagina.rota && payload.catalog_page === ctx.pagina.id && payload.product_id === first.produto.id && payload.variant_id === cardVariant, 'Evento do card usa IDs públicos e inclui versão apenas quando escolhida');
   check(Object.keys(payload).every(k => ['page', 'catalog_page', 'product_id', 'variant_id', 'flavor_id', 'placement', 'campaign_year'].includes(k)), 'Sem mensagem ou dados de cliente');
   await card.locator('.product-open').click(); await page.locator('#dialog-order').click();
   captured = await events();
@@ -295,7 +393,7 @@ async function pagina(browser, ctx, origin) {
     const relatedPhoto = await page.locator('.related-card img').first().boundingBox();
     check(relatedPhoto.width < mainPhoto.width && relatedPhoto.height < mainPhoto.height, 'Recomendação é menor que o card principal');
   }
-  console.log(`${ctx.pagina.rota}: DOMContentLoaded local ${await page.evaluate(() => Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd))} ms; ${main.length} cards principais + ${ctx.itensRelacionados.length} relacionados; fontes externas bloqueadas no QA.`);
+  console.log(`${ctx.pagina.rota}: DOMContentLoaded local ${await page.evaluate(() => Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd))} ms; ${main.length} cards principais + ${relatedCount} relacionados; fontes externas bloqueadas no QA.`);
   if (ctx.itensRelacionados.length) {
     const link = page.locator('.related-card').first();
     const expected = new URL(await link.getAttribute('href'), url);
@@ -303,13 +401,25 @@ async function pagina(browser, ctx, origin) {
     await page.waitForURL(expected.href);
     check(await page.locator(`[id="${expected.hash.slice(1)}"][data-product]`).count() === 1, 'Recomendação abre o card completo por teclado');
   }
+  if (ctx.pagina.id === 'colecao') {
+    const enlarged = products.find(p => p.id === 'pao-mel-saquinho-grande').variantes[0];
+    const anchored = page.locator('[data-product="pao-mel-saquinho-grande"]');
+    await page.goto(url + '#produto-pao-mel-saquinho-grande', { waitUntil: 'domcontentloaded' });
+    check(await anchored.locator('#produto-pao-mel-saquinho-grande').count() === 1, 'Âncora antiga aponta para o card grande');
+    check(await anchored.locator('.product-media img').getAttribute('src') === enlarged.imagem, 'Link direto mantém a foto da versão');
+    check((await anchored.locator('.product-price strong').textContent()).includes('15,00'), 'Link direto mantém o preço da versão');
+    check(new URL(await anchored.locator('.product-order').getAttribute('href')).searchParams.get('text').includes(enlarged.referencia), 'Link direto mantém o pedido da versão');
+    await anchored.locator('.product-open').click();
+    check(await page.locator('#variant-select').inputValue() === enlarged.id, 'O modal abre na versão do link direto');
+    await page.keyboard.press('Escape');
+  }
   await page.close();
   const noJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const fallback = await noJs.newPage(); await fallback.goto(url);
   check(await fallback.locator('[data-product]:visible').count() === main.length, 'Seleção principal completa sem scripts');
   check(await fallback.locator('.product-order:visible').count() === main.length, 'Pedidos nativos sem scripts');
   check(await fallback.locator('.product-media .photo-frame:visible').count() === main.length && await fallback.locator('.product-open:visible').count() === 0, 'Fotos visíveis sem controles inativos quando não há JavaScript');
-  check(await fallback.locator('[data-related-product]:visible').count() === ctx.itensRelacionados.length, 'Recomendações visíveis sem scripts');
+  check(await fallback.locator('[data-related-product]:visible').count() === relatedCount, 'Recomendações visíveis sem scripts');
   check(!await fallback.locator('.catalog-tools').isVisible() && await fallback.locator('#product-links a').first().isVisible(), 'Navegação sem scripts, controles locais ocultos');
   for (const link of await fallback.locator('.selection-links a').all()) check((await fallback.request.get(new URL(await link.getAttribute('href'), url).href)).status() === 200, 'Links HTML resolvem');
   await fallback.locator('.product-details summary').first().click();

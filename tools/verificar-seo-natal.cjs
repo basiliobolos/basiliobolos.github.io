@@ -45,6 +45,7 @@ function fixtureAprovada(estado = 'aberta') {
   catalogo.agenda = { estado, mensagem: estado === 'encerrada' ? 'Pedidos desta coleção encerrados.' : 'Agenda aberta somente nesta fixture.' };
   Object.assign(catalogo.hero, { imagem: image, imagemMenor: image, alt: 'Foto da fixture', altMenor: 'Foto menor da fixture', imagemProvisoria: false, imagemMenorProvisoria: false });
   for (const p of catalogo.produtos) {
+    if (p.fotoGeral) Object.assign(p.fotoGeral, { imagem: image, alt: 'Foto dos modelos da fixture', imagemProvisoria: false });
     for (const v of p.variantes) Object.assign(v, { preco: v.preco ?? 1, precoStatus: 'confirmado', imagem: image, imagemProvisoria: false, galeria: [] });
     for (const s of p.sabores || []) Object.assign(s, { imagem: image, imagemProvisoria: false, galeria: [] });
     for (const c of p.componentes || []) if (c.quantidade == null) c.quantidade = 1;
@@ -163,7 +164,7 @@ function testar() {
   for (const ctx of previews) {
     const html = previewOutput.get(`${ctx.pagina.rota.slice(1)}index.html`);
     const cards = [...html.matchAll(/data-related-product="([^"]+)" data-related-variant="([^"]+)" href="([^"]+)"/g)];
-    check(cards.length === ctx.itensRelacionados.length, `${ctx.pagina.id}: recomendações selecionadas`);
+    check(cards.length === new Set(ctx.itensRelacionados.map(({ produto }) => produto.id)).size, `${ctx.pagina.id}: recomendações selecionadas`);
     if (cards.length) check(html.indexOf('class="related-section"') > html.indexOf('id="retirada"'), 'Ver também ao final');
     for (const [, id, variant, href] of cards) {
       const url = new URL(href, site.url);
@@ -242,13 +243,16 @@ function testar() {
   const badGallery = clone(approved.catalogo);
   badGallery.produtos[0].variantes[0].galeria = [{ imagem: '/assets/images/ausente.webp', alt: 'Foto adicional' }];
   rejects(() => executarGerador(badGallery, approved.site), /galeria.*foto real e alt obrigatório/);
+  const provisionalOverview = clone(approved.catalogo);
+  provisionalOverview.produtos.find(p => p.fotoGeral).fotoGeral.imagemProvisoria = true;
+  rejects(() => executarGerador(provisionalOverview, approved.site), /fotoGeral.*foto real e alt obrigatório/);
   const galleryPayload = { galeria: [{ imagem: '/assets/images/natal/exemplo-02.webp', alt: 'Outro ângulo' }] };
   check(lib.assinatura(galleryPayload, { readFile: () => Buffer.from('foto A') }) !== lib.assinatura(galleryPayload, { readFile: () => Buffer.from('foto B') }), 'Trocar bytes da galeria invalida revisão');
   const illustrated = dataHtml(previewOutput.get('natal/index.html')).produtos;
   check(illustrated.every(p => [...p.variantes, ...(p.sabores || [])].every(v => v.imagemProvisoria === true && v.imagem.startsWith('/assets/images/natal/'))), 'Prévia transporta imagens locais e marcação ilustrativa');
-  for (const pid of ['mini-chocotone', 'caneca-mini-chocotone']) {
+  for (const pid of ['mini-chocotone', 'mini-chocotone-neve', 'caneca-mini-chocotone']) {
     const p = illustrated.find(p => p.id === pid);
-    check(p.variantes.length === (pid === 'caneca-mini-chocotone' ? 3 : 2) && p.variantes.every(v => v.referencia.includes("com cobertura e recheio")), `${pid}: cobertura e recheio, com modelos e apresentações cadastrados`);
+    check(p.variantes.length === (pid === 'caneca-mini-chocotone' ? 3 : 1) && p.variantes.every(v => v.referencia.includes("com cobertura e recheio")), `${pid}: cobertura e recheio, com modelos e apresentações cadastrados`);
     for (const v of p.variantes) {
       const flavors = p.sabores.filter(s => s.varianteId === v.id);
       check(flavors.length === 3 && flavors.every(s => s.saborId && previewOutput.get('natal/index.html').includes(s.referencia)), `${pid}: três combinações explícitas por versão`);
@@ -258,8 +262,14 @@ function testar() {
   for (const p of real.produtos.filter(p => p.id.startsWith('caneca-'))) {
     check(p.variantes.length === 3 && new Set(p.variantes.map(v => v.imagem)).size === 3, `${p.id}: três modelos com fotos próprias`);
   }
+  const mugKits = real.produtos.filter(p => p.tipoProduto === 'kit' && p.id.startsWith('caneca-'));
+  const mugOverview = illustrated.find(p => p.id === 'caneca-biscoitos').fotoGeral;
+  check(mugOverview.imagemProvisoria && mugOverview.largura === 800 && mugOverview.altura === 800 && mugOverview.alt, 'Foto geral quadrada está disponível na prévia');
+  check(mugKits.every(p => [...p.variantes, ...(p.sabores || [])].every(v => !v.galeria?.length)), 'Kits com sacola não trazem fotos sem os itens embalados');
+  const mugKitPrices = mugKits.flatMap(p => p.variantes.map(v => v.preco));
+  check(mugKits.length === 3 && mugKitPrices.length === 9 && mugKitPrices.every(Number.isFinite) && new Set(mugKitPrices).size === 9, 'Os três kits com caneca têm nove preços próprios');
   const pricedModels = clone(real);
-  const pricedKit = pricedModels.produtos.find(p => p.id === 'caneca-biscoitos');
+  const pricedKit = pricedModels.produtos.find(p => p.id === 'caneca-globo-biscoitos');
   pricedKit.variantes.forEach((v, i) => Object.assign(v, { preco: [79, 59, 49][i], precoStatus: 'confirmado' }));
   const pricedOutput = executarGerador(pricedModels, site);
   check(dataHtml(pricedOutput.get('natal/kits/index.html')).produtos.find(p => p.id === pricedKit.id).variantes.map(v => v.preco).join(',') === '79,59,49', 'Preços distintos por caneca chegam à página sem somar componentes');

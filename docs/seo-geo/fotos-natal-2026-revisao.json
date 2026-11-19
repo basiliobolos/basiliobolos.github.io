@@ -13,16 +13,6 @@
   },
   "imagens": [
     {
-      "id": "biscoito-polaroid",
-      "path": "/home/allef/.codex/generated_images/01a1f409-3223-7641-b05b-e0f86d4084f3/exec-a7ff957a-7ef9-4cbe-a024-2db68747db1c.png",
-      "prompt": "Use case: precise-object-edit / compositing. ONE SQUARE photorealistic website catalog product photo. Use the supplied REAL product reference accurately, preserving the actual handmade appearance, size relations, materials and decorations. The LAST input is STYLE ONLY: the approved tree-cookie studio photo. Match its warm seamless IVORY backdrop and matte ivory tabletop, soft diffuse daylight upper left, gentle contact shadow, no green color cast. Entire product centered, 70-75% of frame with comfortable safe margins, no cropping, natural appetizing handmade texture, restrained composition. A tiny blurred pine sprig and muted red ornament far behind near right edge are optional, clearly secondary. No hands, room clutter, watermarks, extra food or new branding. Preserve printed product designs where requested. SUBJECT: EDIT TARGET input1 actual rectangular photo cookie shaped like a Polaroid: white icing frame with wider blank lower margin, actual edible printed portrait of two adults wearing red festive pajamas by a Christmas tree. Keep the people in the edible picture recognizably as supplied, same photo, same rectangular biscuit shape and proportions. Entire actual cookie resting on ivory surface at gentle angle, remove green satin only. Do not add writing below the photo, do not replace picture with generic art. Golden baked cookie edge stays visible.",
-      "refs": [
-        "/home/allef/Downloads/bb-natal-2026-fotos-preliminares/biscoito-polaroid.jpeg",
-        "/home/allef/.codex/generated_images/01a1f409-3223-7641-b05b-e0f86d4084f3/exec-79c356b5-b7e4-4a71-b42e-22fd8ec8341e.png"
-      ],
-      "arquivo": "/assets/images/natal/revisao-fotos-reais/biscoito-polaroid-v1.webp"
-    },
-    {
       "id": "caixa-biscoitos-4",
       "path": "/home/allef/.codex/generated_images/01a1f409-3223-7641-b05b-e0f86d4084f3/exec-fe62071c-4e5b-4acf-9eec-64aeb0f4b2ad.png",
       "prompt": "Use case: precise-object-edit / compositing. ONE SQUARE photorealistic website catalog product photo. Use the supplied REAL product reference accurately, preserving the actual handmade appearance, size relations, materials and decorations. The LAST input is STYLE ONLY: the approved tree-cookie studio photo. Match its warm seamless IVORY backdrop and matte ivory tabletop, soft diffuse daylight upper left, gentle contact shadow, no green color cast. Entire product centered, 70-75% of frame with comfortable safe margins, no cropping, natural appetizing handmade texture, restrained composition. A tiny blurred pine sprig and muted red ornament far behind near right edge are optional, clearly secondary. No hands, room clutter, watermarks, extra food or new branding. Preserve printed product designs where requested. SUBJECT: COMPOSITING actual gift box. Input1 actual WHITE square cardboard tray with FOUR 2x2 compartments and cross-shaped white low dividers, subtle clear acetate outer edge. Preserve this actual box shape, white color, no green box or imaginary upright lid. Fill FOUR compartments: (1) actual pale golden BARE STAMPED GINGERBREAD-MAN cookies from input2, exact smiling relief face and buttons, no icing; (2) actual pale golden TREE-SHAPED cookies with embedded candied fruit pieces from input3, no icing; (3) the brown cocoa/chocolate crinkle cookies from input4 only for the third flavor; (4) ONE small clear glass jar of caramel dulce de leche with gold metal lid as in input4. Keep three separate cookie flavors plus jar, no mixing or overfilling compartments. Full actual white four-compartment gift tray, slight overhead angle, complete safe margins on approved ivory scene input5, no hands, original background, added wording or extra jars. Do not show extra cookies outside box.",
@@ -483,6 +473,125 @@
         "/home/allef/.codex/generated_images/01a1f409-3223-7641-b05b-e0f86d4084f3/exec-79c356b5-b7e4-4a71-b42e-22fd8ec8341e.png"
       ],
       "arquivo": "/assets/images/natal/revisao-fotos-reais/tubolata-globo-v1.webp"
+    },
+    {
+      "id": "cartao-carimbado-v2",
+      "path": "/home/allef/.codex/generated_images/01a1f4ba-9ec7-7df1-b78a-45ac416215c1/exec-c9083d39-d882-432e-9224-fd671dd0d7e2.png",
+      "prompt": "Precise-object-edit catalog photograph. Image 1 is the edit target and locked composition. Image 2 is the real stamped gingerbread cookie for visual accuracy. Change only the embossed face of the single cookie in image 1. Orient the head and facial stamp upright and centered on cookie's body, matching the simple stamp in reference 2: two similar round eye impressions precisely aligned on the same horizontal line, a small shallow centered naturally symmetric curved smile, and no added icing or color. Preserve outline, bowtie/buttons, existing transparent wrap, red bow, card edges and original printed text/art and beautiful warm ivory photo exactly. Full square 1:1.",
+      "refs": [
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/cartao-carimbado-v1.webp",
+        "/home/allef/Downloads/bb-natal-2026-fotos-preliminares/biscoito-carimbado-gingerbread.jpeg"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/cartao-carimbado-v2.webp"
+    },
+    {
+      "id": "caneca-biscoitos-neve-v3",
+      "path": "/home/allef/.codex/generated_images/01a1f4ba-9ec7-7df1-b78a-45ac416215c1/exec-173054fb-7181-4130-b86e-d82f5fee4ca4.png",
+      "prompt": "Precise edit of warm square catalog photo 1. Photo 2 is the real mug reference. Keep original ceramic mug design, dimensions, all decoration, handle and background almost exactly; give comfortable margins at the bow and base. Only revise the cookie-filled individual clear cellophane sachet sitting in the mug: show approximately three large golden handmade Christmas butter cookies (tree, star, another Christmas shape) whose true diameter is roughly 65-80% of the mug opening, stacked vertically or diagonally, with the top half of the biscuits standing above the rim, obviously visible through the transparent cellophane. Larger cookies, substantially fewer, and protrude much higher than existing. Reds stay natural. Clear sachet extends above tall cookies and is tied with one red fabric bow, no stray cookies and no other items. Focus on exact mug reference, premium realistic photography, square aspect.",
+      "refs": [
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/caneca-biscoitos-neve-v2.webp",
+        "/home/allef/Downloads/bb-natal-2026-fotos-preliminares/caneca-1.jpeg"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/caneca-biscoitos-neve-v3.webp"
+    },
+    {
+      "id": "caneca-biscoitos-noel-v3",
+      "path": "/home/allef/.codex/generated_images/01a1f4ba-9ec7-7df1-b78a-45ac416215c1/exec-6872164b-4f9f-4276-8a52-2038207db92a.png",
+      "prompt": "Precise edit of warm square catalog photo 1. Photo 2 is the real mug reference. Keep original ceramic mug design, dimensions, all decoration, handle and background almost exactly; give comfortable margins at the bow and base. Only revise the cookie-filled individual clear cellophane sachet sitting in the mug: show approximately three large golden handmade Christmas butter cookies (tree, star, another Christmas shape) whose true diameter is roughly 65-80% of the mug opening, stacked vertically or diagonally, with the top half of the biscuits standing above the rim, obviously visible through the transparent cellophane. Larger cookies, substantially fewer, and protrude much higher than existing. Reds stay natural. Clear sachet extends above tall cookies and is tied with one red fabric bow, no stray cookies and no other items. Focus on exact mug reference, premium realistic photography, square aspect.",
+      "refs": [
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/caneca-biscoitos-noel-v2.webp",
+        "/home/allef/Downloads/bb-natal-2026-fotos-preliminares/caneca-2.jpeg"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/caneca-biscoitos-noel-v3.webp"
+    },
+    {
+      "id": "caneca-biscoitos-casaco-v3",
+      "path": "/home/allef/.codex/generated_images/01a1f4ba-9ec7-7df1-b78a-45ac416215c1/exec-15ec9e7d-3cd6-4cb2-be83-6c483ee7ecf8.png",
+      "prompt": "Precise edit of warm square catalog photo 1. Photo 2 is the real mug reference. Keep original ceramic mug design, dimensions, all decoration, handle and background almost exactly; give comfortable margins at the bow and base. Only revise the cookie-filled individual clear cellophane sachet sitting in the mug: show approximately three large golden handmade Christmas butter cookies (tree, star, another Christmas shape) whose true diameter is roughly 65-80% of the mug opening, stacked vertically or diagonally, with the top half of the biscuits standing above the rim, obviously visible through the transparent cellophane. Larger cookies, substantially fewer, and protrude much higher than existing. Reds stay natural. Clear sachet extends above tall cookies and is tied with one red fabric bow, no stray cookies and no other items. Focus on exact mug reference, premium realistic photography, square aspect.",
+      "refs": [
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/caneca-biscoitos-casaco-v2.webp",
+        "/home/allef/Downloads/bb-natal-2026-fotos-preliminares/caneca-3.jpeg"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/caneca-biscoitos-casaco-v3.webp"
+    },
+    {
+      "id": "mini-chocotone-chocolate-fatia-v3",
+      "path": "/home/allef/.codex/generated_images/01a1f4ba-9ec7-7df1-b78a-45ac416215c1/exec-a90d903b-60e2-49e4-baf6-8d7383fa8c01.png",
+      "prompt": "Square 1:1 premium realistic catalog photograph. Input 1 is the exact approved product, packaging, colors and studio style. Keep its warm ivory seamless background and soft lighting, clear rigid square box with white base and burgundy ribbon, and exact cream illustrated BASILIO BOLOS FELIZ NATAL sleeve around whole mini chocotone. Preserve exactly the piped milk chocolate topping, chocolate sprinkles and a single unwrapped hazelnut bonbon inside the unopened box. Recompose as a comfortably framed full shot with the boxed whole mini a bit to the left. Only add one small realistic thin triangular wedge of the same mini chocotone lying naturally on a small ivory saucer on the tabletop at lower right, distinctly outside the packaging, subdued and visually secondary. The slice shows naturally aerated yellow bread, a few chocolate chips and a modest streak of chocolate brigadeiro filling. Slice is much smaller than the boxed mini, with believable proportions and texture, no plastic globe on slice. Input 2 shows old photo, use ONLY for idea of showing a filling cross-section. Do not inherit packaging, styling, lighting, relative sizing, or background from input 2. Avoid crowded or artificial props. Retain 8% comfortable margins all sides.",
+      "refs": [
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/mini-chocolate-caixa-v1.webp",
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/mini-chocotone-chocolate-fatia-v2.webp"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/mini-chocotone-chocolate-fatia-v3.webp"
+    },
+    {
+      "id": "mini-chocotone-neve-fatia-v3",
+      "path": "/home/allef/.codex/generated_images/01a1f4ba-9ec7-7df1-b78a-45ac416215c1/exec-1d19984b-048f-43e2-9c2c-bfac5ee0290b.png",
+      "prompt": "Square 1:1 premium realistic catalog photograph. Input 1 is the exact approved product, packaging, colors and studio style. Keep its warm ivory seamless background and soft lighting, clear rigid square box with white base and burgundy ribbon, and exact cream illustrated BASILIO BOLOS FELIZ NATAL sleeve around whole mini chocotone. Preserve exactly the clear globe with tiny gingerbread centerpiece and trees, piped white topping and decorative sugar pearls inside the unopened box. Recompose as a comfortably framed full shot with the boxed whole mini a bit to the left. Only add one small realistic thin triangular wedge of the same mini chocotone lying naturally on a small ivory saucer on the tabletop at lower right, distinctly outside the packaging, subdued and visually secondary. The slice shows naturally aerated yellow bread, a few chocolate chips and a modest streak of white brigadeiro filling. Slice is much smaller than the boxed mini, with believable proportions and texture, no plastic globe on slice. Input 2 shows old photo, use ONLY for idea of showing a filling cross-section. Do not inherit packaging, styling, lighting, relative sizing, or background from input 2. Avoid crowded or artificial props. Retain 8% comfortable margins all sides.",
+      "refs": [
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/mini-neve-globo-v1.webp",
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/mini-chocotone-neve-fatia-v2.webp"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/mini-chocotone-neve-fatia-v3.webp"
+    },
+    {
+      "id": "kit-mini-ferrero-caneca-1-v3",
+      "path": "/home/allef/.codex/generated_images/01a1f4ba-9ec7-7df1-b78a-45ac416215c1/exec-3db79433-cf04-4326-93f4-9775cae831f8.png",
+      "prompt": "Precise-object-edit of the exact square catalog photo. Move the small demonstration slice and its little plate completely OUTSIDE the transparent gift bag, to the RIGHT of the bag on the ivory tabletop, with a visibly unbroken gap between saucer and the entire bag perimeter. Scale plate slightly smaller and widen framing to fit. Only the original mug and whole mini chocotone tied in its clear sachet should sit inside the bag on white base. No saucer or slice on bag base, behind the transparent front, touching bag or blocking its front. Preserve mug's exact shape and design; preserve the whole mini, printed sleeve, frosting with bonbon, bow, clear bag with white base and gold handles, studio light and soft ivory setting. Keep red ribbon and logo natural, show entire bag and handles and plate with margins, no new objects, one square image.",
+      "refs": [
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/kit-mini-ferrero-caneca-1-v2.webp"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/kit-mini-ferrero-caneca-1-v3.webp"
+    },
+    {
+      "id": "kit-mini-ferrero-caneca-2-v3",
+      "path": "/home/allef/.codex/generated_images/01a1f4ba-9ec7-7df1-b78a-45ac416215c1/exec-61176cba-30d1-4209-b473-2e8f696c063a.png",
+      "prompt": "Precise-object-edit of the exact square catalog photo. Move the small demonstration slice and its little plate completely OUTSIDE the transparent gift bag, to the RIGHT of the bag on the ivory tabletop, with a visibly unbroken gap between saucer and the entire bag perimeter. Scale plate slightly smaller and widen framing to fit. Only the original mug and whole mini chocotone tied in its clear sachet should sit inside the bag on white base. No saucer or slice on bag base, behind the transparent front, touching bag or blocking its front. Preserve mug's exact shape and design; preserve the whole mini, printed sleeve, frosting with bonbon, bow, clear bag with white base and gold handles, studio light and soft ivory setting. Keep red ribbon and logo natural, show entire bag and handles and plate with margins, no new objects, one square image.",
+      "refs": [
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/kit-mini-ferrero-caneca-2-v2.webp"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/kit-mini-ferrero-caneca-2-v3.webp"
+    },
+    {
+      "id": "kit-mini-ferrero-caneca-3-v3",
+      "path": "/home/allef/.codex/generated_images/01a1f4ba-9ec7-7df1-b78a-45ac416215c1/exec-519d2550-8e33-487b-a282-700dada5d8d4.png",
+      "prompt": "Precise-object-edit of the exact square catalog photo. Move the small demonstration slice and its little plate completely OUTSIDE the transparent gift bag, to the RIGHT of the bag on the ivory tabletop, with a visibly unbroken gap between saucer and the entire bag perimeter. Scale plate slightly smaller and widen framing to fit. Only the original mug and whole mini chocotone tied in its clear sachet should sit inside the bag on white base. No saucer or slice on bag base, behind the transparent front, touching bag or blocking its front. Preserve mug's exact shape and design; preserve the whole mini, printed sleeve, frosting with bonbon, bow, clear bag with white base and gold handles, studio light and soft ivory setting. Keep red ribbon and logo natural, show entire bag and handles and plate with margins, no new objects, one square image.",
+      "refs": [
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/kit-mini-ferrero-caneca-3-v2.webp"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/kit-mini-ferrero-caneca-3-v3.webp"
+    },
+    {
+      "id": "hero-kits-real-v2",
+      "path": "/home/allef/.codex/generated_images/01a1f4ba-9ec7-7df1-b78a-45ac416215c1/exec-e003f849-4478-4363-8422-f5ca0fe2279f.png",
+      "prompt": "Realistic square hero image for premium Christmas gift kits. Show exactly three COMPLETE gift sets together at a gentle angle, first two rear, one at front, all three bags clearly visible with white bases and gold handles attached, accurate to references: snowman mug plus round clear globe of decorated cookies, snowman mug plus clear globe of chocolate panettone bites, Santa face mug plus whole Ferrero mini chocotone wrapped in cellophane. Each pair visibly sits INSIDE its own transparent gold-handled gift bag. No bag empty. No loose mugs or food. No separate slice anywhere. All in one warm ivory studio photo, spacious, balanced, believable distinct bag contours, muted far background Christmas hint only, no elaborate staging or text outside original packaging. Entire set fits frame. Square 1:1.",
+      "refs": [
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/kit-globo-biscoitos-caneca-1-v2.webp",
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/kit-globo-bites-caneca-1-v2.webp",
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/kit-mini-ferrero-caneca-2-v2.webp"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/hero-kits-real-v2.webp"
+    },
+    {
+      "id": "caneca-biscoitos-modelos-v1",
+      "path": "/home/allef/.codex/generated_images/01a1f4ba-9ec7-7df1-b78a-45ac416215c1/exec-d111de9a-2061-4308-9c25-0d74b606b518.png",
+      "prompt": "Compositing. One square 1:1 Christmas product catalog photograph of exactly these three ceramic mugs together on the same warm ivory tabletop, in a gently staggered line with every design fully visible and no overlap of their faces. Left the white snowman with orange nose and right red handle from image 1, middle the Santa face white beard and left red handle from image 2, right the red coat with black buttons and white right handle from image 3. Match imagery and ceramic detail precisely, soft natural lighting, mild warm festive studio backdrop with tiny distant blurred branches if needed, no text, no frames or split panels. Each mug holds exactly one clear cellophane sachet where about three LARGE golden Christmas butter cookies are stacked upright with top halves extending well ABOVE the mug rim, each cookie around 65–80% of the mouth diameter. Cookie bag visibly sits inside each mug and is tied with a small red ribbon above the cookies. Fully show ceramics, rims, handles, tied sachets with ample margins vertically and horizontally. The foreground can use a gentle arc to fit all three without changing the actual sizes or designs.",
+      "refs": [
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/caneca-biscoitos-neve-v2.webp",
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/caneca-biscoitos-noel-v2.webp",
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/caneca-biscoitos-casaco-v2.webp"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/caneca-biscoitos-modelos-v1.webp"
+    },
+    {
+      "id": "hero-colecao-real-v2",
+      "path": "/home/allef/.codex/generated_images/01a1f4ba-9ec7-7df1-b78a-45ac416215c1/exec-287aadfd-aa14-4bd4-8f78-903f57b9167f.png",
+      "prompt": "Precise photo edit for Christmas catalog collection hero, fully square. First image is edit target. Keep its left side exactly in spirit: boxed large whole chocotone with authentic cream label, transparent case, burgundy bow behind, one sage-green decorated Christmas tree cookie in its red-bow sachet in left foreground. The only change is on the right: replace the loose empty Santa cup and loose globe of cookies with ONE COMPLETE gift kit matching second reference, with its snowman mug and filled clear cookie globe both inside the clear gift bag, resting on the white base. Gold handles fully visible, no cropped products, the three product groups balanced and separately readable. Retain restrained warm ivory studio, soft shadows, no additional text or props. True handmade food detail.",
+      "refs": [
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/hero-colecao-real-v1.webp",
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/kit-globo-biscoitos-caneca-1-v2.webp"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/hero-colecao-real-v2.webp"
     }
   ],
   "recursosLocais": {
