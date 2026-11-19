@@ -1,5 +1,77 @@
 # Imagens provisórias de Natal
 
+## Revisão com fotos próprias — 19/11/2026
+
+42 imagens novas em `assets/images/natal/revisao-fotos-reais/`, WebP 800 × 800.
+Fontes, prompts completos e saídas do ImageGen integrado estão em
+`fotos-natal-2026-revisao.json`. As fotos anteriores foram preservadas.
+
+### Originais locais e manutenção
+
+As 27 fotos originais e a cinta em PDF foram copiadas, sem alteração, para
+`recursos/natal-2026/fotos-preliminares/` na raiz do projeto. A origem foi
+preservada em `/home/allef/Downloads/bb-natal-2026-fotos-preliminares/`.
+O diretório `recursos/` está ignorado pelo Git e não é copiado para `dist/`.
+Esses arquivos precisam de backup próprio: um clone do repositório não os inclui.
+O manifesto desta revisão registra nomes, tamanhos e SHA-256 das cópias.
+
+Para recuperar uma referência do manifesto que aponta para Downloads, procure
+o mesmo nome em `recursos/natal-2026/fotos-preliminares/`. Os caminhos de
+`generated_images` e do render do PDF registram a origem da geração; não são
+dependências do build nem um arquivo permanente de trabalho. Os WebPs finais
+estão versionados em `assets/images/natal/revisao-fotos-reais/`.
+O PNG `globo-biscoitos-v1.png` preserva a edição aprovada antes da conversão;
+o catálogo usa sua versão WebP.
+
+Para alterar uma foto ou preço, edite a variante ou o recheio correspondente em
+`data/natal.json`. Preserve seus IDs e o vínculo `varianteId`. Revise também
+`galeria`, textos alternativos e as referências dos kits. Preços sem informação
+continuam com `preco:null` e `precoStatus:"sob-consulta"`; não remova os estados
+provisórios nem altere a aprovação de publicação apenas por trocar a imagem.
+
+Para uma nova edição, use o original local e o prompt do manifesto. Mantenha
+o produto inteiro, fundo marfim e complementos discretos. Exporte em WebP
+800 × 800, qualidade 90, e registre uma nova versão sem sobrescrever a fonte.
+
+### Verificação da entrega
+
+A revisão passou em 246 verificações de catálogo/SEO e 1.342 verificações
+DOM/fluxos, incluindo seleção de caneca, recheio, galeria, preço e WhatsApp,
+nas cinco páginas de Natal. As imagens foram verificadas em 800 × 800 e
+conferidas com as cópias geradas em `dist/`. A prévia mantém `noindex`.
+
+Comandos para conferir o catálogo e regenerar a prévia:
+
+```bash
+node --check tools/gerar.js
+node --check tools/verificar-fluxos-seo-natal.cjs
+NATAL_PREVIEW=1 node tools/gerar.js
+node tools/verificar-seo-natal.cjs
+node tools/verificar-natal.cjs
+git diff --check
+```
+
+O último teste de fluxos exige Playwright e Chromium no ambiente de QA,
+sem acrescentar dependências ao site. Use `NODE_PATH` para a instalação de QA
+e `CHROMIUM_PATH` para o executável quando não forem encontrados. O teste
+inicia e encerra seus próprios servidores locais. Não versione `dist/`.
+
+As composições usam biscoitos, três canecas, caixas brancas com duas/quatro
+divisórias, sacola transparente com alças douradas e a arte da cinta em PDF
+fornecidos pelo usuário. Os exemplos personalizados mostram “sua logo”.
+
+Os kits têm variantes por caneca, com preço próprio e três recheios vinculados
+por modelo. O mini do kit usa saquinho; individuais pequenos/grandes usam
+caixa. Chocolate leva um Ferrero Rocher sem embalagem; o mini com globo leva
+brigadeiro branco e confeitos como neve. A foto da apresentação fechada pode
+ser compartilhada por recheios cuja diferença está apenas no interior.
+
+Novos valores sem informação ficam sob consulta. A caneca 1 tem valor maior,
+conforme informado; nenhuma diferença numérica foi inventada. As imagens
+continuam ilustrativas, editadas por IA, sem conceder aprovação de publicação.
+
+## Histórico da primeira geração
+
 39 imagens de produtos WebP de 800 × 800 para 21 produtos: 26 versões,
 nove recheios e quatro exemplos adicionais. Mais cinco imagens de hero,
 totalizando 44 imagens. Geradas com ImageGen integrado; agentes de

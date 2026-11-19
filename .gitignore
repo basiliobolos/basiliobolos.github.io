@@ -52,6 +52,9 @@ temp/
 # PDFs de referência (cardápios usados como fonte de dados)
 *.pdf
 
+# Fotos originais e materiais locais de trabalho (não publicar)
+/recursos/
+
 # Documentação interna
 *.internal.*
 .env.local

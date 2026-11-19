@@ -45,7 +45,7 @@ function fixtureAprovada(estado = 'aberta') {
   catalogo.agenda = { estado, mensagem: estado === 'encerrada' ? 'Pedidos desta coleção encerrados.' : 'Agenda aberta somente nesta fixture.' };
   Object.assign(catalogo.hero, { imagem: image, imagemMenor: image, alt: 'Foto da fixture', altMenor: 'Foto menor da fixture', imagemProvisoria: false, imagemMenorProvisoria: false });
   for (const p of catalogo.produtos) {
-    for (const v of p.variantes) Object.assign(v, { precoStatus: 'confirmado', imagem: image, imagemProvisoria: false, galeria: [] });
+    for (const v of p.variantes) Object.assign(v, { preco: v.preco ?? 1, precoStatus: 'confirmado', imagem: image, imagemProvisoria: false, galeria: [] });
     for (const s of p.sabores || []) Object.assign(s, { imagem: image, imagemProvisoria: false, galeria: [] });
     for (const c of p.componentes || []) if (c.quantidade == null) c.quantidade = 1;
   }
@@ -67,10 +67,8 @@ function testar() {
   const originalSource = fs.readFileSync(path.join(ROOT, 'data/natal.json'));
   const draftsSource = fs.readFileSync(path.join(ROOT, 'data/natal-rascunhos.json'));
   const previews = lib.criarRegistro(real, site);
-  // Somente esta fixture histórica tem totais fixos; demais cenários derivam as seleções.
-  const historicos = real.produtos.filter(p => p.variantes.some(v => v.ancorasLegadas?.length));
-  check(historicos.length === 19 && historicos.reduce((n, p) => n + p.variantes.filter(v => v.ancorasLegadas?.length).length, 0) === 22, 'Migração histórica: 19 cadastros/22 cards preservados');
-  check(previews.find(c => c.pagina.id === 'biscoitos').grupos.find(g => g.funcao === 'principal').produtos.reduce((n, p) => n + p.variantes.length, 0) === 10, 'Fixture histórica: dez biscoitos principais');
+  check(!real.produtos.some(p => p.id === 'globo-biscoito') && ['mini-chocotone', 'caneca-mini-chocotone'].every(id => real.produtos.find(p => p.id === id).variantes.every(v => v.nome !== 'Só cobertura')), 'Itens retirados não permanecem no catálogo');
+  check(real.produtos.find(p => p.id === 'mini-chocotone-corporativo').variantes.some(v => v.nome === 'Só cobertura'), 'Mini corporativo mantém só cobertura');
   const previewOutput = executarGerador(real, site);
   const enabledHeroes = previews.map(ctx => ctx.hero);
   check(new Set(enabledHeroes.map(h => h.imagem)).size === previews.length && new Set(enabledHeroes.map(h => h.imagemMenor)).size === previews.length, 'Cada rota tem imagens principal e menor próprias');
@@ -250,17 +248,28 @@ function testar() {
   check(illustrated.every(p => [...p.variantes, ...(p.sabores || [])].every(v => v.imagemProvisoria === true && v.imagem.startsWith('/assets/images/natal/'))), 'Prévia transporta imagens locais e marcação ilustrativa');
   for (const pid of ['mini-chocotone', 'caneca-mini-chocotone']) {
     const p = illustrated.find(p => p.id === pid);
-    check(p.variantes.length === 2 && p.variantes[1].preco > p.variantes[0].preco, `${pid}: recheio tem preço próprio maior`);
+    check(p.variantes.length === (pid === 'caneca-mini-chocotone' ? 3 : 2) && p.variantes.every(v => v.referencia.includes("com cobertura e recheio")), `${pid}: cobertura e recheio, com modelos e apresentações cadastrados`);
     for (const v of p.variantes) {
       const flavors = p.sabores.filter(s => s.varianteId === v.id);
       check(flavors.length === 3 && flavors.every(s => s.saborId && previewOutput.get('natal/index.html').includes(s.referencia)), `${pid}: três combinações explícitas por versão`);
     }
   }
   const badFlavor = clone(real); badFlavor.produtos.find(p => p.id === 'mini-chocotone').sabores[0].varianteId = 'ausente';
+  for (const p of real.produtos.filter(p => p.id.startsWith('caneca-'))) {
+    check(p.variantes.length === 3 && new Set(p.variantes.map(v => v.imagem)).size === 3, `${p.id}: três modelos com fotos próprias`);
+  }
+  const pricedModels = clone(real);
+  const pricedKit = pricedModels.produtos.find(p => p.id === 'caneca-biscoitos');
+  pricedKit.variantes.forEach((v, i) => Object.assign(v, { preco: [79, 59, 49][i], precoStatus: 'confirmado' }));
+  const pricedOutput = executarGerador(pricedModels, site);
+  check(dataHtml(pricedOutput.get('natal/kits/index.html')).produtos.find(p => p.id === pricedKit.id).variantes.map(v => v.preco).join(',') === '79,59,49', 'Preços distintos por caneca chegam à página sem somar componentes');
   rejects(() => lib.criarRegistro(badFlavor, site), /varianteId existente/);
-  const ambiguousFlavor = clone(real); delete ambiguousFlavor.produtos.find(p => p.id === 'mini-chocotone').sabores[0].varianteId;
+  const ambiguousFlavor = clone(real); const ambiguous = ambiguousFlavor.produtos.find(p => p.id === 'mini-chocotone');
+  ambiguous.variantes.push({ ...ambiguous.variantes[0], id: 'outra-versao', referencia: 'Outra versão de teste' });
+  delete ambiguous.sabores[0].varianteId;
   rejects(() => lib.criarRegistro(ambiguousFlavor, site), /varianteId existente/);
-  const emptyFlavor = clone(real); const flavored = emptyFlavor.produtos.find(p => p.id === 'mini-chocotone'); flavored.sabores = flavored.sabores.filter(s => s.varianteId === 'individual');
+  const emptyFlavor = clone(real); const flavored = emptyFlavor.produtos.find(p => p.id === 'mini-chocotone');
+  flavored.variantes.push({ ...flavored.variantes[0], id: 'sem-sabores', referencia: 'Versão de teste sem sabores' });
   rejects(() => lib.criarRegistro(emptyFlavor, site), /sem sabores próprios/);
   const added = clone(real);
   const novel = clone(quoteById('cupcakes-logo-chantilly-quatro'));
