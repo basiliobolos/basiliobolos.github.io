@@ -387,7 +387,7 @@ conferir contagens derivadas, seleções corretas e exclusão de itens em rascun
 
 ### Textos de divulgação sem rótulo de prévia
 
-- Usar somente Um presente doce. no título da chamada de Natal.
+- Usar Um doce presente no título da chamada de Natal.
 - Remover Prévia do rótulo da chamada e omitir a FAQ exclusiva de prévia em
   todas as páginas renderizadas, preservando os controles de publicação.
 

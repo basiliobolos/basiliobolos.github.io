@@ -771,14 +771,15 @@ function chamadaNatal() {
   if (!divulgarNatal) return '';
   const info = natal.divulgacao;
   const hub = natalRegistro.find(ctx => ctx.pagina.id === 'colecao');
-  const destaques = (info.destaques || []).map(ref => hub?.itensPrincipais.find(item => item.produto.id === ref.produtoId && item.variante.id === ref.varianteId)).filter(Boolean);
-  const cards = destaques.map(({ produto: p, variante: v }) => {
+  const cards = (info.destaques || []).map(ref => {
+    const item = hub?.itensPrincipais.find(({ produto, variante }) => produto.id === ref.produtoId && variante.id === ref.varianteId);
+    if (!item) return '';
+    const { produto: p, variante: v } = item;
     const url = `/natal/#${natalCatalogo.ancoraVersao(p, v)}`;
-    const mediaStyle = v.imagem ? ` style="--feature-image:url('${esc(v.imagem)}')"` : '';
     const media = v.imagem
-      ? `<span class="natal-feature-photo"><img src="${esc(v.imagem)}" alt="${esc(v.alt || v.referencia)}" width="${Number(v.largura) || 800}" height="${Number(v.altura) || 800}" loading="lazy" decoding="async"></span>`
+      ? `<img src="${esc(v.imagem)}" alt="${esc(v.alt || v.referencia)}" width="${Number(v.largura) || 800}" height="${Number(v.altura) || 800}" loading="lazy" decoding="async">`
       : `<span class="natal-feature-placeholder">${natalGiftIcon(40)}<span>Foto em breve</span></span>`;
-    return `<a class="natal-feature" href="${esc(url)}" data-feature-product="${esc(p.id)}" data-feature-variant="${esc(v.id)}"><div class="natal-feature-media"${mediaStyle}>${media}</div><div class="natal-feature-copy"><h3>${esc(v.referencia)}</h3><span class="natal-feature-action">Ver presente <span aria-hidden="true">→</span></span></div></a>`;
+    return `<a class="natal-feature" href="${esc(url)}" data-feature-product="${esc(p.id)}" data-feature-variant="${esc(v.id)}"><div class="natal-feature-media">${media}</div><div class="natal-feature-copy"><h3>${esc(ref.titulo || v.referencia)}</h3><span class="natal-feature-action" aria-hidden="true">→</span></div></a>`;
   }).join('');
   return `<section class="natal-callout" id="natal-em-destaque" data-natal-promotion data-natal-until="${esc(info.fimExclusivo)}" aria-labelledby="natal-callout-title">
     <div class="container"><div class="natal-callout-card">

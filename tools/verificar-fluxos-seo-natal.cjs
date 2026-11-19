@@ -498,12 +498,14 @@ async function chamadas(browser) {
       const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
       check(contrast(colors.light, colors.text) >= 4.5 && contrast(colors.red, colors.buttonText) >= 4.5, 'Texto e ação preservam contraste legível');
       const highlights = page.locator('[data-feature-product]');
+      check(await page.locator('#natal-callout-title').textContent() === 'Um doce presente', 'Título da coleção na home');
       check(await highlights.count() === data.divulgacao.destaques.length, 'Destaques usam a curadoria de dados');
       for (const ref of data.divulgacao.destaques) {
         const feature = page.locator(`[data-feature-product="${ref.produtoId}"][data-feature-variant="${ref.varianteId}"]`);
         const product = registro.find(ctx => ctx.pagina.id === 'colecao').produtosPrincipais.find(p => p.id === ref.produtoId);
         const variant = product.variantes.find(v => v.id === ref.varianteId);
-        check(await feature.locator('h3').textContent() === variant.referencia, 'Destaque mantém nome completo');
+        check(await feature.locator('h3').textContent() === ref.titulo, 'Destaque usa título curto');
+        check(await feature.locator('img').getAttribute('src') === variant.imagem, 'Destaque usa a foto da versão');
         const target = await feature.getAttribute('href');
         await page.goto(`${origin}${target}`);
         check(await page.locator(`[id="${target.split('#')[1]}"]`).count() === 1, 'Destaque chega ao produto exato');
@@ -516,6 +518,12 @@ async function chamadas(browser) {
       for (const width of [320, 390, 768, 991, 992, 1024, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Home com destaques sem overflow a ${width}`);
+        check(await highlights.locator('img').evaluateAll(images => images.every(image => {
+          const frame = image.parentElement.getBoundingClientRect();
+          const box = image.getBoundingClientRect();
+          return getComputedStyle(image).objectFit === 'contain'
+            && ['left', 'right', 'top', 'bottom'].every(edge => Math.abs(frame[edge] - box[edge]) <= 1);
+        })), `Fotos dos destaques usam toda a área sem corte a ${width}`);
         const visual = await logo.evaluate(el => {
           const image = getComputedStyle(el), wrapper = getComputedStyle(el.closest('.hero-visual-wrapper'));
           const hero = el.closest('#hero').getBoundingClientRect(), bounds = el.getBoundingClientRect();
