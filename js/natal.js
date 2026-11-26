@@ -118,8 +118,6 @@
       imageFallback(image);
     }
     setPrice(card.querySelector('.product-price'), option ? variantPrice(option) : product.cardPrice);
-    const unitPrice = card.querySelector('.cupcake-unit-price');
-    if (unitPrice) setOptionalText(unitPrice, option ? cupcakePrice(product, option) : '');
     if (data.encerrada) return;
     const reference = option?.referencia || product.nome;
     const order = card.querySelector('.product-order');
@@ -162,12 +160,13 @@
     return selectedFlavor;
   }
 
-  const priceLabel = option => option.precoStatus === 'sob-consulta' ? 'Sob consulta' : money(option.preco);
+  const priceLabel = option => option.precoStatus === 'sob-consulta' || !Number.isFinite(option.preco) ? 'Sob consulta' : money(option.preco);
   const variantPrice = option => {
-    const unit = option.unidade || option.nome;
-    const prefix = option.precoStatus !== 'sob-consulta' && Number.isFinite(option.preco)
-      ? `${unit[0].toUpperCase()}${unit.slice(1)} por` : '';
-    return { prefix, value: priceLabel(option) };
+    const value = priceLabel(option);
+    if (value === 'Sob consulta') return { prefix: '', value };
+    const unit = option.unidade;
+    const prefix = unit && unit !== 'unidade' ? `${unit[0].toUpperCase()}${unit.slice(1)} a partir de` : 'A partir de';
+    return { prefix, value };
   };
   function setOptionalText(element, text) {
     element.textContent = text;
@@ -177,16 +176,13 @@
     setOptionalText(element.querySelector('small'), prefix);
     element.querySelector('strong').textContent = value;
   }
-  function cupcakePrice(product, option) {
-    const count = option.conteudoEmbalagem?.quantidade;
-    return product.tipoProduto === 'cupcakes' && Number.isFinite(count) && count > 0 && Number.isFinite(option.preco) && option.precoStatus !== 'sob-consulta' ? `${money(option.preco / count)} por cupcake` : '';
-  }
 
   function updateDetails(option, selectedFlavor) {
     const reference = selectedFlavor?.referencia || option?.referencia;
     const price = document.getElementById('dialog-price');
     setPrice(price.querySelector('.product-price'), option ? variantPrice(option) : current.cardPrice);
-    setOptionalText(price.querySelector('.dialog-unit-price'), option ? cupcakePrice(current, option) : '');
+    const minimum = option ? option.minimo : current.minimo;
+    setOptionalText(document.getElementById('dialog-minimum'), minimum?.estado === 'confirmado' ? minimum.mensagem : '');
 
     const order = document.getElementById('dialog-order');
     const disabled = !data.encerrada && !option;

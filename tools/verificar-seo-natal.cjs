@@ -97,15 +97,16 @@ function testar() {
   const quotes = load('natal-rascunhos.json');
   const quoteById = id => quotes.produtos.find(p => p.id === id) || real.produtos.find(p => p.id === id);
   const expectedQuotes = [
-    ['biscoitos-logo-mini-tubo-kraft', 25, 'tubo', 'nao-refrigerar', 10],
+    ['biscoitos-logo-mini-tubo-kraft', 27, 'tubo', 'nao-refrigerar', 10, 'confirmado', 'tubo'],
     ['biscoitos-logo-caixa-quatro', 25, 'caixa', 'nao-refrigerar', 10],
     ['cupcakes-logo-pasta-americana-quatro', 54, 'caixa', 'fora-da-geladeira', 2],
-    ['cupcakes-logo-chantilly-quatro', 44, 'caixa', 'refrigerado', 3]
+    ['cupcakes-logo-chantilly-quatro', 12, 'caixa', 'refrigerado', 3, 'confirmado']
   ];
-  for (const [id, price, unit, storage, days] of expectedQuotes) {
+  for (const [id, price, unit, storage, days, status = 'informado', variantId] of expectedQuotes) {
     const p = quoteById(id);
-    check(p && p.variantes.some(v => v.preco === price && v.unidade === unit && v.precoStatus === 'informado'), `${id}: preço por embalagem preservado`);
-    check(p.conservacao.refrigeracao === storage && p.validade.dias === days && p.taxaArte === undefined, `${id}: condições próprias, sem taxa herdada`);
+    const option = p?.variantes.find(v => (!variantId || v.id === variantId) && v.preco === price && v.unidade === unit && v.precoStatus === status);
+    check(option, `${id}: preço por embalagem preservado`);
+    check((option.conservacao || p.conservacao).refrigeracao === storage && (option.validade || p.validade).dias === days && p.taxaArte === undefined, `${id}: condições próprias, sem taxa herdada`);
     const selected = previews.some(ctx => ctx.produtos.some(p => p.id === id));
     check(selected ? previewOutput.get('natal/corporativo/index.html').includes(id) : [...previewOutput.values()].every(html => !html.includes(id)), `${id}: somente seleção explícita mostra rascunho na prévia`);
     const source = clone(real); source.produtos = source.produtos.filter(p => p.id !== id);
@@ -119,17 +120,23 @@ function testar() {
   }
   check(quoteById('cupcakes-logo-pasta-americana-quatro').cobertura.segueRecheio && !quoteById('cupcakes-logo-chantilly-quatro').cobertura.segueRecheio, 'Cobertura de brigadeiro segue recheio somente na pasta americana');
   check(quoteById('cupcakes-logo-chantilly-quatro').cobertura.tipo === 'Chantilly' && quoteById('cupcakes-logo-chantilly-quatro').cobertura.logo.includes('papel'), 'Chantilly e topo de papel preservados');
-  check(['biscoitos-logo-mini-tubo-kraft', 'biscoitos-logo-caixa-quatro'].map(quoteById).every(p => p.tamanhoBiscoitosInformado === '5 x 5 cm'), 'Não inferir diâmetro dos biscoitos');
   const cupcake = quoteById('cupcakes-logo-chantilly-quatro');
-  check(JSON.stringify(cupcake.variantes.map(v => v.conteudoEmbalagem.quantidade)) === '[1,2,4]', 'Cupcakes têm caixas de 1, 2 e 4 sem herdar conteúdo incorreto');
-  check(JSON.stringify(cupcake.variantes.map(v => v.preco / v.conteudoEmbalagem.quantidade)) === '[15,13,11]', 'Preço por cupcake diminui nas caixas maiores');
-  check(cupcake.variantes.slice(0, 2).every(v => v.precoStatus === 'provisorio') && cupcake.variantes[2].precoStatus === 'informado' && cupcake.variantes[2].id === 'caixa', 'Novos preços provisórios preservam orçamento e ID da caixa com quatro');
+  const [avulso] = cupcake.variantes;
+  check(cupcake.variantes.length === 1 && avulso.id === 'caixa-1' && avulso.conteudoEmbalagem.quantidade === 1, 'Cupcake em caixa individual');
   const tube = quoteById('biscoitos-logo-mini-tubo-kraft');
   check(real.produtos.filter(p => p.id === tube.id).length === 1 && !quotes.produtos.some(p => p.id === tube.id), 'Tubolata movido com fonte única');
-  check(tube.statusCatalogo === 'rascunho' && tube.personalizacao.tecnica.includes('papel arroz') && tube.personalizacao.condicoes.includes('clientes'), 'Tubolata aceita logo da empresa ou clientes em papel arroz, sem aprovação fictícia');
+  const [decoratedTube, paperRice] = tube.variantes;
+  check(tube.statusCatalogo === 'rascunho' && decoratedTube.preco === 27 && decoratedTube.precoStatus === 'confirmado' && decoratedTube.personalizacao.tecnica.includes('rótulo'), 'Tubolata natalina em primeiro lugar, com personalização do rótulo e preço confirmado');
+  check(paperRice.tamanhoBiscoitosInformado === '5 x 5 cm' && quoteById('biscoitos-logo-caixa-quatro').tamanhoBiscoitosInformado === '5 x 5 cm', 'Medidas informadas nas opções com biscoitos em papel de arroz');
+  check(paperRice.conteudoEmbalagem.quantidade === 4 && paperRice.personalizacao.tecnica.includes('papel arroz') && paperRice.personalizacao.condicoes.includes('clientes'), 'Versão de quatro biscoitos aceita logo da empresa ou clientes em papel de arroz');
   for (const id of ['colecao', 'corporativo']) check(previews.find(ctx => ctx.pagina.id === id).produtos.some(p => p.id === tube.id), 'Tubolata presente na coleção e no corporativo');
   const corporatePreview = previewOutput.get('natal/corporativo/index.html');
-  check(['15,00 por cupcake', '13,00 por cupcake', '11,00 por cupcake'].every(text => corporatePreview.includes(text)), 'Cards exibem valor por cupcake calculado');
+  check(/Caixa a partir de<\/small> <strong>R\$\s12,00/.test(corporatePreview) && !corporatePreview.includes('por cupcake'), 'Prévia exibe o preço da caixa individual sem repetir o valor por cupcake');
+  const business = dataHtml(corporatePreview).produtos;
+  const logos = ['logo-carimbada', 'logo-decorada', 'logo-impressa'].map(id => business.find(p => p.id === id));
+  check(logos.every(p => p.minimo.estado === 'confirmado' && p.minimo.quantidade === 10), 'Pedido mínimo de 10 unidades para os biscoitos com logo');
+  check(logos.map(p => p.variantes.length).join(',') === '2,1,3', 'Carimbado, gorro pintado e logo impressa em três cards');
+  check(logos.slice(0, 2).every(p => p.variantes[0].alt.includes('Basilio Bolos')), 'Exemplos da Basilio Bolos abrem os cards carimbado e decorado');
   const invalid = clone(real); invalid.publicado = true; invalid.paginas[0].publicada = true;
   invalid.paginas[0].grupos = invalid.paginas[0].grupos.filter(g => !g.selecao.incluirRascunhos);
   rejects(() => executarGerador(invalid, site), /Publicação de Natal rejeitada[\s\S]*hero.imagem/);
@@ -250,12 +257,16 @@ function testar() {
   check(lib.assinatura(galleryPayload, { readFile: () => Buffer.from('foto A') }) !== lib.assinatura(galleryPayload, { readFile: () => Buffer.from('foto B') }), 'Trocar bytes da galeria invalida revisão');
   const illustrated = dataHtml(previewOutput.get('natal/index.html')).produtos;
   check(illustrated.every(p => [...p.variantes, ...(p.sabores || [])].every(v => v.imagemProvisoria === true && v.imagem.startsWith('/assets/images/natal/'))), 'Prévia transporta imagens locais e marcação ilustrativa');
+  const basicFillings = ['Brigadeiro', 'Leite Ninho', 'Prestígio', 'Mousse de maracujá', 'Mousse de limão'];
+  const allFillings = [...basicFillings, 'Leite Ninho com Nutella', 'Trufado', 'Paçoca', 'Kinder Bueno', 'Ferrero Rocher', 'Maracujá trufado'];
+  assert.deepEqual(illustrated.find(p => p.id === 'chocotone-trufado').sabores.map(s => s.nome), allFillings);
   for (const pid of ['mini-chocotone', 'mini-chocotone-neve', 'caneca-mini-chocotone']) {
     const p = illustrated.find(p => p.id === pid);
     check(p.variantes.length === (pid === 'caneca-mini-chocotone' ? 3 : 1) && p.variantes.every(v => v.referencia.includes("com cobertura e recheio")), `${pid}: cobertura e recheio, com modelos e apresentações cadastrados`);
     for (const v of p.variantes) {
       const flavors = p.sabores.filter(s => s.varianteId === v.id);
-      check(flavors.length === 3 && flavors.every(s => s.saborId && previewOutput.get('natal/index.html').includes(s.referencia)), `${pid}: três combinações explícitas por versão`);
+      assert.deepEqual(flavors.map(s => s.nome), pid === 'mini-chocotone-neve' ? basicFillings : allFillings);
+      check(flavors.every(s => s.saborId && previewOutput.get('natal/index.html').includes(s.referencia)), `${pid}: combinações explícitas por versão`);
     }
   }
   const badFlavor = clone(real); badFlavor.produtos.find(p => p.id === 'mini-chocotone').sabores[0].varianteId = 'ausente';
@@ -267,7 +278,7 @@ function testar() {
   check(mugOverview.imagemProvisoria && mugOverview.largura === 800 && mugOverview.altura === 800 && mugOverview.alt, 'Foto geral quadrada está disponível na prévia');
   check(mugKits.every(p => [...p.variantes, ...(p.sabores || [])].every(v => !v.galeria?.length)), 'Kits com sacola não trazem fotos sem os itens embalados');
   const mugKitPrices = mugKits.flatMap(p => p.variantes.map(v => v.preco));
-  check(mugKits.length === 3 && mugKitPrices.length === 9 && mugKitPrices.every(Number.isFinite) && new Set(mugKitPrices).size === 9, 'Os três kits com caneca têm nove preços próprios');
+  check(mugKits.length === 3 && mugKitPrices.length === 9 && mugKitPrices.every(price => Number.isFinite(price) && price > 0), 'As nove versões dos três kits com caneca têm preço');
   const pricedModels = clone(real);
   const pricedKit = pricedModels.produtos.find(p => p.id === 'caneca-globo-biscoitos');
   pricedKit.variantes.forEach((v, i) => Object.assign(v, { preco: [79, 59, 49][i], precoStatus: 'confirmado' }));
@@ -283,10 +294,10 @@ function testar() {
   rejects(() => lib.criarRegistro(emptyFlavor, site), /sem sabores próprios/);
   const added = clone(real);
   const novel = clone(quoteById('cupcakes-logo-chantilly-quatro'));
-  novel.variantes = [clone(novel.variantes.find(v => v.id === 'caixa'))];
+  novel.variantes = [novel.variantes[0]];
   Object.assign(novel, { id: 'produto-novo-fixture', nome: 'Novo tipo da fixture', tipoProduto: 'tipo-novo', categoria: 'tipo-novo', statusCatalogo: 'pronto', familias: ['tipo-novo'] });
   novel.variantes[0].referencia = 'Produto novo de teste em caixa';
-  const kit = { id: 'kit-fixture', nome: 'Kit da fixture', tipoProduto: 'kit', statusCatalogo: 'pronto', publicos: ['corporativo'], familias: ['kit'], detalhes: 'Composição de teste.', componentes: [{ produtoId: novel.id, varianteId: 'caixa', quantidade: 2, unidade: 'caixa' }], conservacao: { texto: 'Sob consulta.' }, validade: { texto: 'Sob consulta.' }, variantes: [{ id: 'kit', nome: 'Kit', referencia: 'Kit com preço próprio de teste', preco: 17, precoStatus: 'informado', unidade: 'kit' }] };
+  const kit = { id: 'kit-fixture', nome: 'Kit da fixture', tipoProduto: 'kit', statusCatalogo: 'pronto', publicos: ['corporativo'], familias: ['kit'], detalhes: 'Composição de teste.', componentes: [{ produtoId: novel.id, varianteId: novel.variantes[0].id, quantidade: 2, unidade: 'caixa' }], conservacao: { texto: 'Sob consulta.' }, validade: { texto: 'Sob consulta.' }, variantes: [{ id: 'kit', nome: 'Kit', referencia: 'Kit com preço próprio de teste', preco: 17, precoStatus: 'informado', unidade: 'kit' }] };
   added.produtos.push(novel, kit);
   const addedRegistry = lib.criarRegistro(added, site);
   check(addedRegistry[0].itens.length === previews[0].itens.length + novel.variantes.length + kit.variantes.length, 'Novos produtos/tipos alteram contagem por dados');

@@ -416,15 +416,14 @@ conferir contagens derivadas, seleções corretas e exclusão de itens em rascun
 
 ### Caixas de cupcakes e tubolata corporativo
 
-- Oferecer caixas com 1, 2 e 4 cupcakes com chantilly e topo de papel.
-- Preservar a caixa de quatro por R$44 e seu ID; propor R$15 para uma
-  unidade e R$26 para duas, identificados como preços provisórios no cadastro.
-- Mostrar preço por cupcake calculado: R$15, R$13 e R$11, respectivamente.
-- Trocar versão atualiza foto, quantidade, referência, preço e WhatsApp.
-- Incluir o mini tubolata kraft existente na prévia, mantendo fonte única,
-  ID, conteúdo de quatro biscoitos e preço informado de R$25 por tubo.
-- Os biscoitos recebem logo da empresa ou de seus clientes em papel arroz
-  sobre glacê real. Arte do tubo: verde pinheiro, ramos creme e laço vinho.
+- Oferecer o cupcake com chantilly e topo de papel em caixa individual.
+- Usar R$ 12 por caixa individual e manter o ID da opção avulsa.
+- Foto, quantidade, preço e pedido pelo WhatsApp correspondem à caixa individual.
+- Incluir duas versões da tubolata na prévia, ambas a R$ 27. Manter
+  o ID da versão com quatro biscoitos e um único cadastro para a tubolata.
+- Oferecer biscoitos redondos decorados com logo no rótulo ou quatro biscoitos
+  com logo da empresa ou de seus clientes em papel de arroz sobre glacê real.
+  A arte da versão com quatro biscoitos usa verde pinheiro, ramos creme e laço vinho.
 - Manter conservação e validade informadas, estado rascunho e publicação
   bloqueada; não herdar taxa de carimbo nem inventar mínimo ou prazo.
 
@@ -434,8 +433,12 @@ conferir contagens derivadas, seleções corretas e exclusão de itens em rascun
 - Títulos usam fonte menor que a anterior e maior que a do valor.
 - Reservar sempre duas linhas, limitando a exibição a duas, tanto para
   nomes curtos como longos. Manter o nome completo no HTML e no modal.
-- Preços e botões de uma mesma linha permanecem alinhados; valores por
-  cupcake e taxas ficam junto do valor. Notas de rascunho ficam em Detalhes.
+- Preços e botões de uma mesma linha permanecem alinhados. Valores exibem
+  “A partir de” na primeira linha e o preço na segunda. Kits, caixas e tubos
+  identificam a embalagem junto ao rótulo. Preço indefinido aparece como “Sob consulta”.
+- Pedido mínimo confirmado e taxa de arte ficam junto ao preço na vitrine e
+  no modal. O cupcake mostra o valor da caixa individual. Notas de rascunho
+  ficam em Detalhes.
 - Preservar a abertura do modal somente pela foto e as âncoras existentes.
 
 ### Caneca de boneco de neve, versões do mini e exemplos corporativos

@@ -72,9 +72,10 @@ async function pagina(browser, ctx, origin) {
     check(await page.locator('.product-card .product-price').evaluateAll(prices => prices.every(row => {
       const value = row.querySelector('strong').getBoundingClientRect();
       const prefix = row.querySelector('small');
+      const label = prefix.getBoundingClientRect();
       return Math.abs(value.right - row.getBoundingClientRect().right) <= 1
-        && (prefix.hidden || prefix.getBoundingClientRect().right <= value.left);
-    })), `${ctx.pagina.id}: complemento à esquerda e valor à direita ${width}`);
+        && (prefix.hidden || (label.bottom <= value.top && Math.abs(label.right - value.right) <= 1));
+    })), `${ctx.pagina.id}: rótulo e preço em linhas distintas, alinhados à direita ${width}`);
     check(await page.locator('.product-grid, .company-grid').evaluateAll(grids => grids.every(grid => {
       const rows = new Map();
       for (const card of grid.querySelectorAll('.product-card')) {
@@ -106,7 +107,7 @@ async function pagina(browser, ctx, origin) {
     const varies = amounts.length > 1;
     const amount = varies || p.fotoGeral && amounts.length ? Math.min(...amounts) : v.preco;
     const label = await card.locator('.product-price small').textContent();
-    check(label.includes('a partir de') === varies, `${p.id}: só usa a partir de se preços divergem`);
+    check(amount == null ? !label : /a partir de$/i.test(label), `${p.id}: preço com a partir de; consulta sem rótulo`);
     check(await card.locator('.product-price strong').textContent() === (amount == null ? 'Sob consulta' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(amount)), `${p.id}: valor correto na vitrine`);
     const orderLabel = ctx.pagina.id === 'corporativo' ? 'Orçar' : 'Pedir';
     check((await card.locator('.product-order').textContent()).trim() === orderLabel && await card.locator('.product-order .fa-whatsapp').count() === 1, 'Pedido curto com ícone no card');
@@ -119,6 +120,16 @@ async function pagina(browser, ctx, origin) {
     }), 'Área de clique coincide com a foto inteira');
     await card.locator('.product-open').click();
     const modalOrder = page.locator('#dialog-order');
+    const modalPricePrefix = page.locator('#dialog-price .product-price small');
+    const modalHasPrice = p.fotoGeral ? amount != null : v.precoStatus !== 'sob-consulta' && Number.isFinite(v.preco);
+    check(modalHasPrice ? /a partir de$/i.test(await modalPricePrefix.textContent()) : await modalPricePrefix.isHidden(), 'Detalhes usam a partir de quando há preço');
+    const minimum = p.minimo?.estado === 'confirmado' ? p.minimo.mensagem : '';
+    const minimumNote = page.locator('#dialog-minimum');
+    check(await minimumNote.textContent() === minimum && await minimumNote.isVisible() === Boolean(minimum), `${p.id}: mínimo confirmado em destaque no modal`);
+    if (minimum) {
+      const cardNote = card.locator('.product-pricing .fee-note').filter({ hasText: minimum });
+      check(await cardNote.isVisible() && await cardNote.textContent() === minimum, 'Mínimo junto ao preço no card');
+    }
     check((await modalOrder.textContent()).trim() === (ctx.pagina.id === 'corporativo' ? 'Pedir orçamento' : 'Pedir pelo WhatsApp'), 'Ação completa nos detalhes');
     check(await page.locator('#product-dialog').evaluate(dialog => {
       const close = dialog.querySelector('[data-close-dialog]');
@@ -224,9 +235,8 @@ async function pagina(browser, ctx, origin) {
     const milkFlavor = products.find(p => p.id === 'chocotone-trufado').sabores.find(s => s.id === 'leite-em-po');
     check(await activePhoto.getAttribute('src') === milkFlavor.imagem, 'Recheio usa a foto cadastrada, inclusive embalagem fechada compartilhada');
     check(new URL(await page.locator('#dialog-order').getAttribute('href')).searchParams.get('text').includes(milkFlavor.referencia), 'Recheio no pedido');
-    await page.locator('#flavor-select').selectOption('doce-de-leite');
-    const dulce = products.find(p => p.id === 'chocotone-trufado').sabores.find(s => s.id === 'doce-de-leite');
-    check(await page.locator('#dialog-order').getAttribute('data-flavor-id') === dulce.id, 'Seletor muda recheio por ID');
+    await page.locator('#flavor-select').selectOption('mousse-limao');
+    check(await page.locator('#dialog-order').getAttribute('data-flavor-id') === 'mousse-limao', 'Seletor muda recheio por ID');
     await page.keyboard.press('Escape');
     const colors = await page.locator('.catalog-group').evaluateAll(groups => groups.map(g => getComputedStyle(g).backgroundColor));
     check(new Set(colors).size === 2 && colors.every((c, i) => c === colors[i % 2]), 'Duas cores alternadas');
@@ -312,7 +322,7 @@ async function pagina(browser, ctx, origin) {
   if (['colecao', 'corporativo'].includes(ctx.pagina.id)) {
     const business = page.locator('[data-group="empresas"] [data-product]');
     const ids = await business.evaluateAll(cards => cards.map(card => card.dataset.product));
-    check(['logo-carimbada', 'logo-impressa', 'cupcakes-logo-chantilly-quatro'].every(id => ids.includes(id)), 'Cupcake e biscoitos com logo ficam juntos');
+    check(['logo-carimbada', 'logo-decorada', 'logo-impressa', 'cupcakes-logo-chantilly-quatro'].every(id => ids.includes(id)), 'Cupcake e três cards de biscoito com logo ficam juntos');
     check(await page.locator('#grupo-cupcakes').count() === 1, 'Âncora anterior do grupo de cupcakes preservada');
   }
   if (ctx.pagina.id === 'corporativo') {
@@ -321,36 +331,35 @@ async function pagina(browser, ctx, origin) {
     await card.locator('.product-open').click();
     await page.locator('#dialog-details summary').click();
     const businessDetails = await page.locator('#dialog-details-body').innerText();
-    check(businessDetails.includes('Quantidade mínima sob consulta.') && businessDetails.includes('Prazo de produção sob consulta.') && businessDetails.includes('Logo carimbada em relevo') && businessDetails.includes('cortador e carimbo'), 'Técnica, mínimo, prazo e composição da taxa preservados nos detalhes');
+    check(businessDetails.includes('Pedido mínimo de 10 unidades.') && businessDetails.includes('Prazo de produção sob consulta.') && businessDetails.includes('Logo carimbada em relevo') && businessDetails.includes('cortador e carimbo'), 'Detalhes informam técnica, mínimo de 10, prazo e composição da taxa');
     await page.keyboard.press('Escape');
-    check(text.includes('35,00') && text.includes('8,00'), 'Taxa separada do valor unitário');
+    const artFee = card.locator('.product-pricing .fee-note').filter({ hasText: '35,00' });
+    const unitPrice = await card.locator('.product-price strong').textContent();
+    check(await artFee.isVisible() && unitPrice === 'R$\u00a02,90', 'Taxa separada do valor unitário de R$ 2,90');
     check(new URL(await card.locator('.product-order').getAttribute('href')).searchParams.get('text').includes('quantidade desejada, data'), 'Orçamento com quantidade e data');
     const cupcake = page.locator('[data-product="cupcakes-logo-chantilly-quatro"]');
     const content = await cupcake.innerText();
     await cupcake.locator('.product-open').click();
-    await page.locator('#variant-select').selectOption('caixa');
+    const cupcakeOption = page.locator('#variant-select option');
+    check(await cupcakeOption.count() === 1 && await cupcakeOption.getAttribute('value') === 'caixa-1' && !await page.locator('#variant-field').isVisible(), 'Cupcake avulso tem uma única opção');
     await page.locator('#dialog-details summary').click();
     const details = await page.locator('#dialog-details-body').innerText();
-    check(content.includes('15,00') && content.includes('Caixa a partir de') && !content.includes('35,00'), 'Cupcake: preço inicial por caixa, sem taxa herdada');
-    check(details.includes('4 cupcakes') && details.includes('topo de papel') && details.includes('Manter na geladeira.') && details.includes('3 dias; após o preparo'), 'Cupcake mantém conteúdo, cobertura e conservação próprios');
-    await page.keyboard.press('Escape');
-    await cupcake.locator('.product-open').click();
-    await page.locator('#dialog-details summary').click();
-    for (const [id, quantity, unitPrice] of [['caixa-1', 1, '15,00'], ['caixa-2', 2, '13,00'], ['caixa', 4, '11,00']]) {
-      await page.locator('#variant-select').selectOption(id);
-      const option = await page.locator('#variant-select option:checked').textContent();
-      const order = new URL(await page.locator('#dialog-order').getAttribute('href'));
-      check(option.includes(`${quantity} cupcake`) && order.searchParams.get('text').includes(`${quantity} cupcake`), 'Caixa selecionada acompanha seletor e pedido');
-      check((await page.locator('#dialog-price').innerText()).includes(`${unitPrice} por cupcake`), 'Modal mostra preço correto por cupcake');
-      check(await activePhoto.evaluate(async image => { await image.decode(); return image.naturalWidth === 800; }), 'Foto carrega para a quantidade selecionada');
-      check((await page.locator('#dialog-details-body').innerText()).includes(`Quantidade: ${quantity};`), 'Conteúdo do modal acompanha a caixa');
-    }
+    const order = new URL(await page.locator('#dialog-order').getAttribute('href'));
+    check(content.includes('12,00') && content.includes('Caixa a partir de') && !content.includes('por cupcake') && !content.includes('35,00'), 'Cupcake: preço da caixa individual em duas linhas');
+    check(details.includes('Quantidade: 1;') && details.includes('topo de papel') && details.includes('Manter na geladeira.') && details.includes('3 dias; após o preparo'), 'Cupcake mantém conteúdo, cobertura e conservação');
+    check(order.searchParams.get('text').includes('Caixa com 1 cupcake'), 'Pedido corresponde ao cupcake avulso');
+    check(await activePhoto.evaluate(async image => { await image.decode(); return image.naturalWidth === 800; }), 'Foto do cupcake avulso carrega');
     await page.keyboard.press('Escape');
     const tube = page.locator('[data-product="biscoitos-logo-mini-tubo-kraft"]');
-    await tube.locator('.product-open').click(); await page.locator('#dialog-details summary').click();
+    await tube.locator('.product-open').click();
+    const tubePrice = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(27);
+    check(await page.locator('#variant-select').inputValue() === 'biscoitos-natalinos' && await page.locator('#dialog-price strong').textContent() === tubePrice, 'Tubolata abre com os biscoitos redondos e o preço de R$ 27');
+    check(await activePhoto.evaluate(async image => { await image.decode(); return image.naturalWidth === 800; }), 'Imagem da tubolata carrega');
+    await page.locator('#variant-select').selectOption('tubo');
+    await page.locator('#dialog-details summary').click();
     const tubeDetails = await page.locator('#dialog-details-body').innerText();
-    check(tubeDetails.includes('papel arroz') && tubeDetails.includes('clientes') && tubeDetails.includes('Quantidade: 4;') && !tubeDetails.includes('35,00'), 'Tubolata mostra quatro biscoitos, logo em papel arroz e nenhuma taxa herdada');
-    check(await activePhoto.evaluate(async image => { await image.decode(); return image.naturalWidth === 800; }), 'Imagem do tubolata carrega');
+    check(tubeDetails.includes('papel arroz') && tubeDetails.includes('clientes') && tubeDetails.includes('Quantidade: 4;') && !tubeDetails.includes('35,00'), 'A outra versão mostra quatro biscoitos com logo em papel de arroz');
+    check(await page.locator('#dialog-price strong').textContent() === tubePrice, 'Versão de quatro biscoitos também custa R$ 27');
     await page.keyboard.press('Escape');
 
   }
@@ -407,7 +416,8 @@ async function pagina(browser, ctx, origin) {
     await page.goto(url + '#produto-pao-mel-saquinho-grande', { waitUntil: 'domcontentloaded' });
     check(await anchored.locator('#produto-pao-mel-saquinho-grande').count() === 1, 'Âncora antiga aponta para o card grande');
     check(await anchored.locator('.product-media img').getAttribute('src') === enlarged.imagem, 'Link direto mantém a foto da versão');
-    check((await anchored.locator('.product-price strong').textContent()).includes('15,00'), 'Link direto mantém o preço da versão');
+    const expectedPrice = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(enlarged.preco);
+    check(await anchored.locator('.product-price strong').textContent() === expectedPrice, 'Link direto mantém o preço da versão');
     check(new URL(await anchored.locator('.product-order').getAttribute('href')).searchParams.get('text').includes(enlarged.referencia), 'Link direto mantém o pedido da versão');
     await anchored.locator('.product-open').click();
     check(await page.locator('#variant-select').inputValue() === enlarged.id, 'O modal abre na versão do link direto');

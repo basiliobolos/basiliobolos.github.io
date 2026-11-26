@@ -1578,17 +1578,18 @@ function renderNatal(ctx) {
     references.add(key);
   };
   const flavorsFor = (p, v) => (p.sabores || []).filter(s => !s.varianteId || s.varianteId === v.id);
-  const priceFor = (option, varies = false) => {
+  const priceFor = option => {
     if (option.precoStatus === 'sob-consulta' || !Number.isFinite(option.preco)) return { prefix: '', value: 'Sob consulta' };
-    const unit = option.unidade || option.nome;
-    return { prefix: `${unit[0].toUpperCase()}${unit.slice(1)} ${varies ? 'a partir de' : 'por'}`, value: money(option.preco) };
+    const unit = option.unidade;
+    const prefix = unit && unit !== 'unidade' ? `${unit[0].toUpperCase()}${unit.slice(1)} a partir de` : 'A partir de';
+    return { prefix, value: money(option.preco) };
   };
   const prices = new Map(selected.map(p => {
     const options = p.variantes.filter(v => v.precoStatus !== 'sob-consulta' && Number.isFinite(v.preco));
     const varies = new Set(options.map(v => v.preco)).size > 1;
     const lowest = options.reduce((min, v) => !min || v.preco < min.preco ? v : min, null);
     const option = varies || p.fotoGeral ? lowest || p.variantes[0] : p.variantes[0];
-    return [p.id, { ...priceFor(option, varies), productOrder: varies || Boolean(p.fotoGeral) }];
+    return [p.id, { ...priceFor(option), productOrder: varies || Boolean(p.fotoGeral) }];
   }));
   const priceMarkup = ({ prefix, value }) => `<small${prefix ? '' : ' hidden'}>${esc(prefix)}</small> <strong>${esc(value)}</strong>`;
   const registerOrder = reference => {
@@ -1626,29 +1627,27 @@ function renderNatal(ctx) {
     const composition = (p.componentes || []).map(c => `${c.quantidade == null ? 'Quantidade sob consulta' : c.quantidade} ${c.unidade}: ${c.nome || natal.produtos.find(other => other.id === c.produtoId)?.nome || c.produtoId}`);
     return (composition.length ? `<p><strong>Composição:</strong> ${composition.map(esc).join('; ')}.</p>` : '') + fields.filter(([, value]) => value).map(([label, value]) => `<p><strong>${label}:</strong> ${esc(valueText(value))}</p>`).join('');
   };
-  const perCupcake = (p, v) => {
-    const count = v.conteudoEmbalagem?.quantidade;
-    return p.tipoProduto === 'cupcakes' && Number.isFinite(count) && count > 0 && Number.isFinite(v.preco) && v.precoStatus !== 'sob-consulta' ? `${money(v.preco / count)} por cupcake` : '';
-  };
+  const priceNotes = p => [
+    p.taxaArte ? '+ ' + money(p.taxaArte) + ' ' + (p.taxaArteDescricao || 'por arte') + '.' : '',
+    p.minimo?.estado === 'confirmado' ? p.minimo.mensagem : ''
+  ].filter(Boolean).map(note => '<p class="fee-note">' + esc(note) + '</p>').join('');
   const product = p => {
     const v = p.variantes[0];
     const cardId = cardIdFor(p, 0);
     const cover = p.fotoGeral || v;
     const price = prices.get(p.id);
-    const unitPrice = price.productOrder ? '' : perCupcake(p, v);
     const media = `<div class="product-media">${photo(cover.alt || v.foto || v.referencia, cover.cor || p.cor, false, cover.imagem, cover.largura, cover.altura)}<button class="product-open js-only" type="button" data-open-product="${p.id}" data-variant-id="${v.id}" aria-label="Ver fotos e detalhes de ${esc(p.nome)}" aria-haspopup="dialog" aria-controls="product-dialog"></button></div>`;
     const anchors = p.variantes.flatMap((option, index) => [
       ...(index === 0 ? [] : [cardIdFor(p, index)]), ...(option.ancorasLegadas || [])
     ].map(anchor => `<span class="catalog-anchor" id="${esc(anchor)}" data-anchor-variant="${esc(option.id)}"></span>`)).join('');
-    const details = p.variantes.map((option, index) => `<details class="product-details" data-details-variant="${esc(option.id)}"><summary>${p.variantes.length > 1 ? esc(option.nome) : 'Detalhes'}</summary><div class="details-body">${!ctx.publico && p.statusCatalogo === 'rascunho' ? '<p class="fee-note">Em preparação · dados em revisão.</p>' : ''}<p>${esc(option.detalhes || p.detalhes || p.descricao || '')}</p>${conditions(p, option)}${index || price.productOrder ? `<p class="fallback-order">${option.precoStatus === 'sob-consulta' || option.preco == null ? 'Sob consulta' : money(option.preco)} · ${esc(option.unidade || option.nome)}${perCupcake(p, option) ? ` · ${perCupcake(p, option)}` : ''} · ${orderLink(p, option, null, 'text-link')}</p>` : ''}${p.sabores ? `<ul class="flavor-links">${flavorsFor(p, option).map(flavor => `<li>${ctx.encerrada ? esc(flavor.nome) : orderLink(p, option, flavor, 'text-link')}</li>`).join('')}</ul>` : ''}</div></details>`).join('');
+    const details = p.variantes.map((option, index) => `<details class="product-details" data-details-variant="${esc(option.id)}"><summary>${p.variantes.length > 1 ? esc(option.nome) : 'Detalhes'}</summary><div class="details-body">${!ctx.publico && p.statusCatalogo === 'rascunho' ? '<p class="fee-note">Em preparação · dados em revisão.</p>' : ''}<p>${esc(option.detalhes || p.detalhes || p.descricao || '')}</p>${conditions(p, option)}${index || price.productOrder ? `<p class="fallback-order">${priceMarkup(priceFor(option))} ${orderLink(p, option, null, 'text-link')}</p>` : ''}${p.sabores ? `<ul class="flavor-links">${flavorsFor(p, option).map(flavor => `<li>${ctx.encerrada ? esc(flavor.nome) : orderLink(p, option, flavor, 'text-link')}</li>`).join('')}</ul>` : ''}</div></details>`).join('');
     return `<article class="product-card" id="${cardId}" data-product="${p.id}" data-variant-id="${v.id}" data-families="${p.familias.join(' ')}">
       <span class="catalog-anchor" id="${natalCatalogo.ancoraProduto(p)}"></span>${anchors}${media}
       <div class="product-content">
       <h4 class="product-title" title="${esc(p.nome)}">${esc(p.nome)}</h4>
       <div class="product-pricing">
       <div class="product-price">${priceMarkup(price)}</div>
-      ${p.tipoProduto === 'cupcakes' ? `<p class="fee-note cupcake-unit-price"${unitPrice ? '' : ' hidden'}>${unitPrice}</p>` : ''}
-      ${p.taxaArte ? `<p class="fee-note">+ ${money(p.taxaArte)} ${esc(p.taxaArteDescricao || 'por arte')}.</p>` : ''}
+      ${priceNotes(p)}
       </div>
       ${orderLink(p, price.productOrder ? null : v)}
       ${details}
@@ -1687,7 +1686,7 @@ function renderNatal(ctx) {
   const groupAliases = group => page.id === 'colecao' || corporate ? [...new Set(group.produtos.map(p => p.categoria))].filter(id => id && id !== group.id && !visualGroups.some(g => g.id === id)).map(id => `<span class="catalog-anchor" id="grupo-${esc(id)}"></span>`).join('') : '';
   const renderGroup = group => `<section class="${group.id === 'empresas' ? 'company-section' : 'catalog-group'}" id="${group.id === 'empresas' ? 'empresas' : `grupo-${esc(group.id)}`}" data-group="${esc(group.id)}" data-group-role="${group.funcao}" aria-labelledby="heading-${esc(group.id)}">${groupAliases(group)}<div class="n-wrap"><div class="group-heading"><span class="group-symbol">${icon(group.icone || 'gift')}</span><h3 id="heading-${esc(group.id)}">${esc(group.titulo)}</h3></div><div class="${group.id === 'empresas' ? 'company-grid' : 'product-grid'}">${group.produtos.map(product).join('')}</div></div></section>`;
   const filterCategories = [...new Set(mainSelected.flatMap(p => p.familias))].map(id => natal.categorias.find(c => c.id === id) || { id, nome: id, icone: 'gift' });
-  const renderRelated = () => ctx.itensRelacionados.length ? `<section class="related-section" aria-labelledby="related-title"><div class="n-wrap"><h2 id="related-title">Ver também</h2><div class="related-grid">${ctx.itensRelacionados.filter(({ produto, variante }) => variante === produto.variantes[0]).map(({ produto: p, variante: v }) => `<a class="related-card" id="${natalCatalogo.ancoraVersao(p, v)}" data-related-product="${esc(p.id)}" data-related-variant="${esc(v.id)}" href="${esc(itemUrl(p, v))}">${p.variantes.slice(1).map(option => `<span class="catalog-anchor" id="${natalCatalogo.ancoraVersao(p, option)}"></span>`).join('')}${photo(v.alt || v.foto || v.referencia, v.cor || p.cor, false, v.imagem, v.largura, v.altura)}<div class="related-copy"><h3>${esc(v.referencia)}</h3><p class="product-price">${priceMarkup(priceFor(v))}</p>${p.taxaArte ? `<small>+ ${money(p.taxaArte)} ${esc(p.taxaArteDescricao || 'por arte')}</small>` : ''}<span class="related-action">Ver produto ${icon('arrow')}</span></div></a>`).join('')}</div></div></section>` : '';
+  const renderRelated = () => ctx.itensRelacionados.length ? `<section class="related-section" aria-labelledby="related-title"><div class="n-wrap"><h2 id="related-title">Ver também</h2><div class="related-grid">${ctx.itensRelacionados.filter(({ produto, variante }) => variante === produto.variantes[0]).map(({ produto: p, variante: v }) => `<a class="related-card" id="${natalCatalogo.ancoraVersao(p, v)}" data-related-product="${esc(p.id)}" data-related-variant="${esc(v.id)}" href="${esc(itemUrl(p, v))}">${p.variantes.slice(1).map(option => `<span class="catalog-anchor" id="${natalCatalogo.ancoraVersao(p, option)}"></span>`).join('')}${photo(v.alt || v.foto || v.referencia, v.cor || p.cor, false, v.imagem, v.largura, v.altura)}<div class="related-copy"><h3>${esc(v.referencia)}</h3><p class="product-price">${priceMarkup(priceFor(v))}</p>${priceNotes(p)}<span class="related-action">Ver produto ${icon('arrow')}</span></div></a>`).join('')}</div></div></section>` : '';
   return `<!doctype html><html lang="pt-BR"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>${esc(page.seo.title)}</title><meta name="description" content="${esc(page.seo.description)}">
@@ -1719,7 +1718,7 @@ function renderNatal(ctx) {
     ${privacyBanner()}
     <dialog class="product-dialog" id="product-dialog" aria-labelledby="dialog-title">
       <button class="icon-button dialog-close" type="button" data-close-dialog aria-label="Fechar detalhes" autofocus>${icon('close')}</button>
-      <div class="dialog-grid"><div class="dialog-image" id="dialog-image" role="group" aria-label="Fotos deste produto"><div class="gallery-frame"><div id="dialog-photo"></div><div class="gallery-arrows" id="gallery-arrows" hidden><button class="icon-button gallery-prev" type="button" aria-label="Foto anterior">${icon('chevron')}</button><button class="icon-button gallery-next" type="button" aria-label="Próxima foto">${icon('chevron')}</button></div></div><div class="gallery-dots" id="gallery-dots" hidden></div><p class="gallery-status" id="gallery-status" aria-live="polite" hidden></p></div><div id="product-options"><h2 id="dialog-title"></h2><p class="dialog-description" id="dialog-description"></p><div class="field-group" id="variant-field"><label for="variant-select">Versão</label><select id="variant-select"></select></div><div class="field-group" id="flavor-field" hidden><label for="flavor-select">Sabor</label><select id="flavor-select"></select></div><div class="dialog-price" id="dialog-price" aria-live="polite"><p class="product-price"><small></small> <strong></strong></p><p class="dialog-unit-price" hidden></p></div><p class="dialog-disclaimer" id="dialog-disclaimer"></p><a class="n-button" id="dialog-order" href="${defaultWa}" target="_blank" rel="noopener">${waIcon}<span>${fullOrderLabel}</span></a><details class="product-details" id="dialog-details"><summary>Detalhes</summary><div class="details-body" id="dialog-details-body"></div></details></div></div></dialog>
+      <div class="dialog-grid"><div class="dialog-image" id="dialog-image" role="group" aria-label="Fotos deste produto"><div class="gallery-frame"><div id="dialog-photo"></div><div class="gallery-arrows" id="gallery-arrows" hidden><button class="icon-button gallery-prev" type="button" aria-label="Foto anterior">${icon('chevron')}</button><button class="icon-button gallery-next" type="button" aria-label="Próxima foto">${icon('chevron')}</button></div></div><div class="gallery-dots" id="gallery-dots" hidden></div><p class="gallery-status" id="gallery-status" aria-live="polite" hidden></p></div><div id="product-options"><h2 id="dialog-title"></h2><p class="dialog-description" id="dialog-description"></p><div class="field-group" id="variant-field"><label for="variant-select">Versão</label><select id="variant-select"></select></div><div class="field-group" id="flavor-field" hidden><label for="flavor-select">Sabor</label><select id="flavor-select"></select></div><div class="dialog-price" id="dialog-price" aria-live="polite"><p class="product-price"><small></small> <strong></strong></p><p class="dialog-disclaimer" id="dialog-disclaimer"></p><p class="dialog-disclaimer" id="dialog-minimum" hidden></p></div><a class="n-button" id="dialog-order" href="${defaultWa}" target="_blank" rel="noopener">${waIcon}<span>${fullOrderLabel}</span></a><details class="product-details" id="dialog-details"><summary>Detalhes</summary><div class="details-body" id="dialog-details-body"></div></details></div></div></dialog>
     </body></html>`;
 }
 

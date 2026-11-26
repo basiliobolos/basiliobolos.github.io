@@ -13,6 +13,42 @@
   },
   "imagens": [
     {
+      "id": "cupcake-corporativo",
+      "data": "2026-11-20",
+      "path": "/home/allef/.codex/generated_images/01a1f933-cf2f-71e0-b687-355dcbff67df/exec-56f2b172-5ec4-4399-8455-6fd64d496ed8.png",
+      "prompt": "Use case: precise-object-edit. Produce ONE square, photorealistic Christmas website catalog photo. Image 1 is the only edit target: same single cupcake in a dark forest-green fluted liner and white chantilly, inside its clear square individual acetate box with a white base and deep green/red ribbon, same matte warm tabletop and out-of-focus holiday accents. Image 2 is a technique reference only for a wafer laid flat on frosting. In image 1 replace only the little upright chef-hat logo disc. Make one substantially larger, perfectly round, thin cream-white PAPER disc, about 65–70% of the diameter of the cupcake, placed horizontally face-up, lying naturally on top of the chantilly swirl with its underside in direct broad contact with the cream. There is no skewer, pick, dowel, stick, pole, or upright badge. The disc follows the soft slope of the top icing; the viewer sees it from enough above (gently elevate camera angle as needed) that the top face and writing are easy to read. On the disc, print exactly “Sua Logo” (capital S and L, space), in clear understated dark pine-green type and no other graphics. Retain the same one cupcake, box construction, festive colors, believable scale, warm soft window light and full box visible with safe margins. Maintain a realistic translucent box and crisp legible text. No added decorations or text, no hands, no watermark.",
+      "refs": [
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/caixa-cupcakes-1-v2.webp",
+        "/home/allef/Downloads/bb-natal-2026-fotos-preliminares/exemplo-cupcake-corporativo-melhorarcoresedecoracaopoisesoumexemplo2.jpg"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/caixa-cupcakes-1-v3.webp"
+    },
+    {
+      "id": "decorado-corporativo",
+      "data": "2026-11-20",
+      "path": "/home/allef/.codex/generated_images/01a1f933-cf2f-71e0-b687-355dcbff67df/exec-2aa3bac7-b1cb-4752-8e4d-5abaafc0eef8.png",
+      "prompt": "Use case: compositing and catalog product photo edit. ONE SQUARE 1:1 catalog photo. Image 1 is the actual product: foreground artisan butter cookie stamped with the Basilio Bolos brand, with a Santa hat painted in red and off-white royal icing. Image 2 is the framing, warm ivory tabletop, shallow depth of field and seamless soft warm background style reference ONLY. Image 3 is the close-up reference for the exact stamped Basilio Bolos wordmark. Show ONE entire cookie in the center, slightly angled upright as in image 2 with enough space all around. Preserve the cookie silhouette, texture, actual saturated red iced hat with off-white rim and pompom, and the true Basilio Bolos incised logo on the unpainted golden disk. The brand stamp reads exactly “BASILIO” then “BOLOS”, with the genuine cake icon above and heart below as in images 1 and 3. Render all logo elements as impressions on the biscuit, not ink, icing or graphic overlay. Remove the hand, glove, plastic, and background cookies. Match image 2's natural soft studio light, contact shadow, muted ivory tones, subtle out-of-focus pine sprig if any. Maintain artisanal detail. No extra text, products, watermark, pack or prop in foreground.",
+      "refs": [
+        "/home/allef/Downloads/bb-natal-2026-fotos-preliminares/biscoito-logo-decorado.jpeg",
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/logo-carimbada-gorro-decorado-v1.webp",
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/logo-carimbada-basilio-v2.webp"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/logo-decorada-basilio-v1.webp"
+    },
+    {
+      "id": "tubolata-corporativo",
+      "data": "2026-11-20",
+      "path": "/home/allef/.codex/generated_images/01a1f933-cf2f-71e0-b687-355dcbff67df/exec-4f00587f-b3c6-4874-8ec8-519906f9c01a.png",
+      "prompt": "Use case: product-mockup and reference compositing. ONE square Christmas bakery catalog photo. Image 1 is the PACKAGING SHAPE reference: make one compact squat cylindrical tubolata about as high as it is wide, white rolled rim and base and a flat removable lid with satin gift ribbon. Use Christmas colors only (deep pine green with small cream holly sprigs and burgundy-red ribbon), never baby graphics nor pink/blue, and keep the simple package shape. The matching loose lid with its attached burgundy satin bow leans off to the side so that the OPEN container mouth and its contents are clearly visible. Angle camera about 35–40 degrees above the table so you can see inside the tube and also read the FRONT label. Center clear cream lettering on the FRONT cylinder and print only the exact text “sua logo”, all lowercase. Image 2 and 3 are FOOD references: show a few of the same SMALL FLAT ROUND handmade butter cookies with Christmas royal icing (red Santa suit, cream snowman, green Christmas motif, or little reindeer) clearly visible INSIDE the tube and a few of the same size scattered casually beside it in the foreground. Each cookie is much smaller than the tube opening; no square biscuits, no printed branding on food, no transparent globe in this photo. Image 4 is the lighting and photo style reference only: warm ivory tabletop and background, soft daylight, natural color and shadows, restrained out-of-focus festive accents. Match the other bakery catalog images. One tube and its actual lid, complete product in frame with comfortable margins. No watermark, no bakery brand or other text, no hands.",
+      "refs": [
+        "/home/allef/Downloads/bb-natal-2026-fotos-preliminares/tubolata-exemplo.webp",
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/globo-biscoitos-v1.webp",
+        "/home/allef/Downloads/bb-natal-2026-fotos-preliminares/biscoito-bolinha-2.jpeg",
+        "/home/allef/Dev/basilio-bolos-website/assets/images/natal/revisao-fotos-reais/tubolata-corporativo-v2.webp"
+      ],
+      "arquivo": "/assets/images/natal/revisao-fotos-reais/tubolata-corporativo-v3.webp"
+    },
+    {
       "id": "caixa-biscoitos-4",
       "path": "/home/allef/.codex/generated_images/01a1f409-3223-7641-b05b-e0f86d4084f3/exec-fe62071c-4e5b-4acf-9eec-64aeb0f4b2ad.png",
       "prompt": "Use case: precise-object-edit / compositing. ONE SQUARE photorealistic website catalog product photo. Use the supplied REAL product reference accurately, preserving the actual handmade appearance, size relations, materials and decorations. The LAST input is STYLE ONLY: the approved tree-cookie studio photo. Match its warm seamless IVORY backdrop and matte ivory tabletop, soft diffuse daylight upper left, gentle contact shadow, no green color cast. Entire product centered, 70-75% of frame with comfortable safe margins, no cropping, natural appetizing handmade texture, restrained composition. A tiny blurred pine sprig and muted red ornament far behind near right edge are optional, clearly secondary. No hands, room clutter, watermarks, extra food or new branding. Preserve printed product designs where requested. SUBJECT: COMPOSITING actual gift box. Input1 actual WHITE square cardboard tray with FOUR 2x2 compartments and cross-shaped white low dividers, subtle clear acetate outer edge. Preserve this actual box shape, white color, no green box or imaginary upright lid. Fill FOUR compartments: (1) actual pale golden BARE STAMPED GINGERBREAD-MAN cookies from input2, exact smiling relief face and buttons, no icing; (2) actual pale golden TREE-SHAPED cookies with embedded candied fruit pieces from input3, no icing; (3) the brown cocoa/chocolate crinkle cookies from input4 only for the third flavor; (4) ONE small clear glass jar of caramel dulce de leche with gold metal lid as in input4. Keep three separate cookie flavors plus jar, no mixing or overfilling compartments. Full actual white four-compartment gift tray, slight overhead angle, complete safe margins on approved ivory scene input5, no hands, original background, added wording or extra jars. Do not show extra cookies outside box.",
