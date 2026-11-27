@@ -776,8 +776,9 @@ function chamadaNatal() {
     if (!item) return '';
     const { produto: p, variante: v } = item;
     const url = `/natal/#${natalCatalogo.ancoraVersao(p, v)}`;
-    const media = v.imagem
-      ? `<img src="${esc(v.imagem)}" alt="${esc(v.alt || v.referencia)}" width="${Number(v.largura) || 800}" height="${Number(v.altura) || 800}" loading="lazy" decoding="async">`
+    const foto = v.galeria?.find(extra => extra.imagem && extra.imagem === ref.imagem) || v;
+    const media = foto.imagem
+      ? `<img src="${esc(foto.imagem)}" alt="${esc(foto.alt || v.referencia)}" width="${Number(foto.largura) || 800}" height="${Number(foto.altura) || 800}" loading="lazy" decoding="async">`
       : `<span class="natal-feature-placeholder">${natalGiftIcon(40)}<span>Foto em breve</span></span>`;
     return `<a class="natal-feature" href="${esc(url)}" data-feature-product="${esc(p.id)}" data-feature-variant="${esc(v.id)}"><div class="natal-feature-media">${media}</div><div class="natal-feature-copy"><h3>${esc(ref.titulo || v.referencia)}</h3><span class="natal-feature-action" aria-hidden="true">→</span></div></a>`;
   }).join('');
@@ -1568,6 +1569,12 @@ function renderNatal(ctx) {
   };
   const imageUrl = (label, color, size = '800') => `https://placehold.co/${size}/${color}/25392e?text=${encodeURIComponent(label)}&font=roboto`;
   const photo = (label, color = 'eee7d9', eager = false, image = null, width = 800, height = 800) => `<div class="photo-frame" style="background-color:#${esc(color)}"><img src="${esc(image || imageUrl(label, color))}" alt="${esc(image ? label : `Foto em breve: ${label}`)}" width="${Number(width) || 800}" height="${Number(height) || 800}" loading="${eager ? 'eager' : 'lazy'}" decoding="async"${eager ? ' fetchpriority="high"' : ''}>${image ? '' : `<span class="photo-label">${icon('image')} Foto em breve</span>`}</div>`;
+  const comImagemMenor = hero.imagemMenor !== null;
+  const heroArt = `<div class="hero-art${comImagemMenor ? '' : ' hero-art--single'}">
+    <div class="hero-main">${photo(hero.alt || hero.foto, 'dee7da', true, hero.imagem, hero.largura, hero.altura)}</div>${comImagemMenor ? `
+    <div class="hero-small">${photo(hero.altMenor || hero.fotoMenor, 'eee7d9', false, hero.imagemMenor, hero.larguraMenor, hero.alturaMenor)}</div>
+    <span class="hero-seal">${icon('star')} ${esc(hero.selo)}</span>` : ''}
+  </div>`;
   const whatsapp = text => `https://wa.me/${site.whatsappNumero}?text=${encodeURIComponent(text)}`;
   const defaultWa = whatsapp(ctx.encerrada ? site.mensagemPadrao : corporate ? 'Olá! Quero um orçamento para minha empresa. Podemos combinar produto, quantidade desejada e data?' : 'Olá! Quero saber mais sobre a coleção de Natal da Basilio Bolos.');
   const pedidos = {};
@@ -1702,7 +1709,7 @@ function renderNatal(ctx) {
     </head><body class="natal" data-catalog-page="${page.id}" data-campaign-year="${natal.ano}">
     <a href="#catalogo" class="skip-link">Pular para o catálogo</a>
     ${navbar('natal', { icon, nativeDropdown: true, message: ctx.encerrada ? site.mensagemPadrao : corporate ? 'Olá! Quero um orçamento para minha empresa.' : 'Olá! Quero fazer uma encomenda da coleção de Natal.', closed: ctx.encerrada })}
-    <main>${breadcrumb(crumbs.map((c, i) => i === crumbs.length - 1 ? { nome: c.nome } : c))}<section class="hero"><div class="n-wrap hero-grid"><div class="hero-copy"><p class="eyebrow">${icon('star')} ${esc(hero.eyebrow)}</p><h1 class="hero-title">${esc(page.h1)}</h1><p class="hero-description">${esc(page.introducao)}</p>${ctx.encerrada ? `<p class="agenda-note" role="status">Agenda de Natal encerrada. ${esc(natal.agenda.mensagem)}</p>` : ''}<div class="hero-actions"><a class="n-button" href="#catalogo">Ver presentes ${icon('arrow')}</a></div><nav class="selection-links" aria-label="Coleções de Natal">${links.map(other => `<a class="text-link" href="${other.pagina.rota}">${esc(other.pagina.nome)}</a>`).join('')}</nav><p class="hero-note">${icon('pin')} ${esc(hero.nota)}</p></div><div class="hero-art"><div class="hero-main">${photo(hero.alt || hero.foto, 'dee7da', true, hero.imagem, hero.largura, hero.altura)}</div><div class="hero-small">${photo(hero.altMenor || hero.fotoMenor, 'eee7d9', false, hero.imagemMenor, hero.larguraMenor, hero.alturaMenor)}</div><span class="hero-seal">${icon('star')} ${esc(hero.selo)}</span></div></div></section>
+    <main>${breadcrumb(crumbs.map((c, i) => i === crumbs.length - 1 ? { nome: c.nome } : c))}<section class="hero"><div class="n-wrap hero-grid"><div class="hero-copy"><p class="eyebrow">${icon('star')} ${esc(hero.eyebrow)}</p><h1 class="hero-title">${esc(page.h1)}</h1><p class="hero-description">${esc(page.introducao)}</p>${ctx.encerrada ? `<p class="agenda-note" role="status">Agenda de Natal encerrada. ${esc(natal.agenda.mensagem)}</p>` : ''}<div class="hero-actions"><a class="n-button" href="#catalogo">Ver presentes ${icon('arrow')}</a></div><nav class="selection-links" aria-label="Coleções de Natal">${links.map(other => `<a class="text-link" href="${other.pagina.rota}">${esc(other.pagina.nome)}</a>`).join('')}</nav><p class="hero-note">${icon('pin')} ${esc(hero.nota)}</p></div>${heroArt}</div></section>
     <section class="catalog-section" id="catalogo" aria-labelledby="catalog-title"><div class="n-wrap"><div class="section-heading"><h2 id="catalog-title">${esc(natal.catalogo.titulo)}</h2></div>
     <div class="catalog-tools js-only"><nav class="category-nav" aria-label="Filtrar por tipo de produto"><button type="button" class="category-button" data-category="todos" aria-pressed="true">${icon('gift')} Ver tudo</button>${filterCategories.map(c => `<button type="button" class="category-button" data-category="${esc(c.id)}" aria-pressed="false">${icon(c.icone)} ${esc(c.nome)}</button>`).join('')}</nav><div class="filter-row"><div class="search-field"><label class="sr-only" for="product-search">Buscar por produto ou presente</label>${icon('search')}<input type="search" id="product-search" placeholder="O que você procura?" autocomplete="off"></div></div><p class="catalog-status" id="catalog-status" role="status" aria-live="polite">${cardCount} presentes para descobrir</p></div>
     <p class="no-js-note">Todos os produtos estão abaixo. Abra os detalhes para pedir pelo WhatsApp.</p>

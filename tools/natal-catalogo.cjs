@@ -106,6 +106,7 @@ function prontidao(ctx, catalogo, site, byId, options) {
   const page = ctx.pagina;
   const prefix = `pagina.${page.id}`;
   const hero = ctx.hero;
+  const comImagemMenor = hero.imagemMenor !== null;
   const now = options.now || new Date();
   const currentYear = Number(new Intl.DateTimeFormat('en', { timeZone: 'America/Sao_Paulo', year: 'numeric' }).format(now));
   if (catalogo.ano !== currentYear) errors.push(`${prefix}.ano: coleção deve ser do ano vigente`);
@@ -114,11 +115,11 @@ function prontidao(ctx, catalogo, site, byId, options) {
   if (catalogo.agenda?.encerramento && !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(catalogo.agenda.encerramento)) errors.push(`${prefix}.agenda.encerramento: ISO com fuso obrigatório`);
   for (const [key, image, alt] of [
     ['hero.imagem', hero.imagem, hero.alt],
-    ['hero.imagemMenor', hero.imagemMenor, hero.altMenor],
+    ...(comImagemMenor ? [['hero.imagemMenor', hero.imagemMenor, hero.altMenor]] : []),
     ['seo.imagemSocial', page.seo?.imagemSocial, page.seo?.imagemSocialAlt]
   ]) if (!fotoLocal(image, options) || !alt?.trim()) errors.push(`${prefix}.${key}: foto local real e alt obrigatório`);
   if (hero.imagemProvisoria === true) errors.push(`${prefix}.hero.imagem: imagem ilustrativa não pode ser publicada`);
-  if (hero.imagemMenorProvisoria === true) errors.push(`${prefix}.hero.imagemMenor: imagem ilustrativa não pode ser publicada`);
+  if (comImagemMenor && hero.imagemMenorProvisoria === true) errors.push(`${prefix}.hero.imagemMenor: imagem ilustrativa não pode ser publicada`);
   for (const key of ['h1', 'introducao', 'intencao']) if (!page[key]?.trim()) errors.push(`${prefix}.${key}: obrigatório`);
   for (const key of ['title', 'description']) if (!page.seo?.[key]?.trim()) errors.push(`${prefix}.seo.${key}: obrigatório`);
   if (!ctx.itens.length) errors.push(`${prefix}.grupos: seleção vazia`);

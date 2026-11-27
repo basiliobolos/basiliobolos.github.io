@@ -379,9 +379,10 @@ Resolver o hero no registro com `{ ...catalogo.hero, ...page.hero }`. O mesmo
 objeto `ctx.hero` alimenta renderização, validação e assinatura da revisão.
 `imagemProvisoria` e `imagemMenorProvisoria` bloqueiam publicação de cada arte.
 O hero comum serve de fallback para novas páginas sem configuração própria.
-Usar cinco composições novas de 800 × 800 e cinco detalhes de produtos já
-existentes, evitando gerações desnecessárias. Preservar a prévia sazonal da
-home por `NATAL_PREVIEW=1`; não alterar o gate global de publicação.
+Usar WebP de 800 × 800. Na coleção, `imagemMenor: null` exibe apenas a
+composição quadrada e dispensa a validação da imagem menor. As outras rotas
+reutilizam uma foto da categoria como imagem menor. Preservar a prévia sazonal
+da home por `NATAL_PREVIEW=1`.
 
 ### Novas embalagens corporativas
 

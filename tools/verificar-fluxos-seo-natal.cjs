@@ -47,9 +47,13 @@ async function pagina(browser, ctx, origin) {
   check(await page.locator('[data-related-product]').count() === relatedCount, 'Relacionados separados da contagem principal');
   check(await page.locator('h1').count() === 1 && await page.locator('h1').textContent() === ctx.pagina.h1, 'H1 único por intenção');
   check(await page.title() === ctx.pagina.seo.title, 'Título por intenção');
-  check(await page.locator('.hero-main img').getAttribute('src') === ctx.hero.imagem && await page.locator('.hero-small img').getAttribute('src') === ctx.hero.imagemMenor, 'Hero usa imagens próprias da rota');
-  check(await page.locator('.hero-main img').getAttribute('alt') === ctx.hero.alt && await page.locator('.hero-small img').getAttribute('alt') === ctx.hero.altMenor, 'Hero possui descrições específicas');
-  check(await page.locator('.hero-art img').evaluateAll(images => Promise.all(images.map(async image => { await image.decode(); return image.naturalWidth === 800 && image.naturalHeight === 800; })).then(values => values.every(Boolean))), 'As duas fotos do hero carregam em 800 × 800');
+  const imagensHero = page.locator('.hero-art img');
+  const esperadas = [{ src: ctx.hero.imagem, alt: ctx.hero.alt }];
+  if (ctx.hero.imagemMenor !== null) esperadas.push({ src: ctx.hero.imagemMenor, alt: ctx.hero.altMenor });
+  const renderizadas = await imagensHero.evaluateAll(images => images.map(image => ({ src: image.getAttribute('src'), alt: image.alt })));
+  assert.deepEqual(renderizadas, esperadas, 'Hero usa as fotos e descrições da rota');
+  checks++;
+  check(await imagensHero.evaluateAll(images => Promise.all(images.map(async image => { await image.decode(); return image.naturalWidth === 800 && image.naturalHeight === 800; })).then(values => values.every(Boolean))), 'Fotos do hero carregam em 800 × 800');
   check(await page.locator('.hero-main img').getAttribute('fetchpriority') === 'high' && await page.locator('.hero-main img').getAttribute('loading') === 'eager', 'Foto principal do hero carrega com prioridade');
   check(await page.locator('.breadcrumb [aria-current="page"]').count() === 1, 'Trilha acessível');
   check(await page.locator('link[rel="canonical"]').getAttribute('href') === `${site.url}${ctx.pagina.rota}`, 'Canonical sem query');
@@ -60,6 +64,12 @@ async function pagina(browser, ctx, origin) {
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${ctx.pagina.id}: sem overflow ${width}`);
+    if (ctx.hero.imagemMenor === null) {
+      check(await page.locator('.hero-main img').evaluate(image => {
+        const { width, height } = image.getBoundingClientRect();
+        return width > 0 && Math.abs(width - height) <= 1;
+      }), `Composição inteira em ${width}px`);
+    }
     check(await page.locator('.product-grid, .company-grid').evaluateAll(grids => grids.every(grid => getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length === (innerWidth >= 1024 ? 4 : 2))), `${ctx.pagina.id}: quatro colunas no desktop e duas no celular ${width}`);
     check(await page.locator('.product-card').evaluateAll(cards => cards.every(card => [...card.querySelectorAll('h4, .product-price, .fee-note, .product-order, .product-open, .product-details summary')].every(el => el.scrollWidth <= el.clientWidth + 1))), `${ctx.pagina.id}: preço/taxa/ação sem corte ${width}`);
     check(await page.locator('.product-card').evaluateAll(cards => cards.every(card => {
@@ -375,7 +385,10 @@ async function pagina(browser, ctx, origin) {
   let captured = await events();
   check(captured.length === 1, 'Aceite: um evento por clique');
   const payload = captured[0][2];
-  const cardVariant = await card.locator('.product-order').getAttribute('data-order-reference') === first.variante.referencia ? first.variante.id : undefined;
+  const cardPrices = new Set(first.produto.variantes
+    .filter(option => option.precoStatus !== 'sob-consulta' && Number.isFinite(option.preco))
+    .map(option => option.preco));
+  const cardVariant = cardPrices.size > 1 || first.produto.fotoGeral ? undefined : first.variante.id;
   check(payload.page === ctx.pagina.rota && payload.catalog_page === ctx.pagina.id && payload.product_id === first.produto.id && payload.variant_id === cardVariant, 'Evento do card usa IDs públicos e inclui versão apenas quando escolhida');
   check(Object.keys(payload).every(k => ['page', 'catalog_page', 'product_id', 'variant_id', 'flavor_id', 'placement', 'campaign_year'].includes(k)), 'Sem mensagem ou dados de cliente');
   await card.locator('.product-open').click(); await page.locator('#dialog-order').click();
@@ -515,7 +528,7 @@ async function chamadas(browser) {
         const product = registro.find(ctx => ctx.pagina.id === 'colecao').produtosPrincipais.find(p => p.id === ref.produtoId);
         const variant = product.variantes.find(v => v.id === ref.varianteId);
         check(await feature.locator('h3').textContent() === ref.titulo, 'Destaque usa título curto');
-        check(await feature.locator('img').getAttribute('src') === variant.imagem, 'Destaque usa a foto da versão');
+        check(await feature.locator('img').getAttribute('src') === (ref.imagem || variant.imagem), 'Destaque usa a foto escolhida no cadastro');
         const target = await feature.getAttribute('href');
         await page.goto(`${origin}${target}`);
         check(await page.locator(`[id="${target.split('#')[1]}"]`).count() === 1, 'Destaque chega ao produto exato');

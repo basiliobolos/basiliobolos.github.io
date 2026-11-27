@@ -157,6 +157,18 @@
 .natal .photo-frame { position: relative; overflow: hidden; background: #e6e8dd; }
 .natal .photo-frame img { width: 100%; height: 100%; object-fit: cover; }
 .natal .hero-main .photo-frame { aspect-ratio: 4 / 5; border-radius: 45% 45% 2px 2px; }
+.natal .hero-art.hero-art--single {
+  --hero-radius: 34% 34% 16px 16px;
+  width: 100%;
+  padding: 8px;
+}
+.natal .hero-art--single::before {
+  inset: 1px 2px 3px;
+  border-radius: var(--hero-radius);
+  transform: rotate(3deg);
+}
+.natal .hero-art--single .hero-main { width: 100%; }
+.natal .hero-art--single .hero-main .photo-frame { aspect-ratio: 1; border-radius: var(--hero-radius); }
 .natal .photo-label {
   position: absolute; bottom: 15px; left: 14px; right: 14px; display: flex;
   align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; border-radius: 4px;

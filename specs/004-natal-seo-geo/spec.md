@@ -405,11 +405,11 @@ conferir contagens derivadas, seleções corretas e exclusão de itens em rascun
 
 ### Imagens do hero por página
 
-- As cinco rotas ativas têm pares de imagens próprios e coerentes com a seleção:
-  coleção variada, biscoitos/cartões, presentes corporativos, chocotones e kits.
-- `paginas[].hero` substitui os campos do hero comum, preservando o layout.
-- Imagens principais novas usam `assets/images/natal/hero-{paginaId}-01.webp`.
-  A foto menor é uma imagem existente da categoria, distinta entre as rotas.
+- O hero da coleção reúne cinco produtos em uma foto quadrada. A foto ocupa
+  o quadro inteiro para mostrar todos os itens.
+- Biscoitos, corporativo, chocotones e kits usam pares de imagens próprios.
+  A foto menor reutiliza uma imagem da categoria.
+- `paginas[].hero` substitui os campos do hero comum.
 - Caminhos, textos alternativos e dimensões são editáveis pelo cadastro.
 - As artes provisórias têm rótulo visível e não contam como fotos aprovadas.
 - A revisão e o gate de publicação validam as imagens efetivamente renderizadas.
