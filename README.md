@@ -30,41 +30,22 @@ O conteúdo público é criado em `dist/`, que não deve ser editado nem version
 `.github/workflows/deploy-pages.yml` gera esse diretório no GitHub Actions e publica somente o
 artefato no GitHub Pages.
 
-### Natal em preparação
+### Natal de 2026
 
-A branch `004-natal-seo-geo` mantém `publicado:false`. O build gera prévias
-em `/natal/`, `/natal/biscoitos/`, `/natal/corporativo/`, `/natal/chocotones/`
-e `/natal/kits/`, todas com noindex,
-sem anúncio na home, sitemap ou `llms.txt`.
+A coleção tem 26 produtos em cinco páginas. A agenda está aberta.
+A disponibilidade para cada data e o horário de retirada são combinados pelo WhatsApp.
+Preços, variantes, fotos e seleções ficam em `data/natal.json`.
 
-`data/natal.json` concentra produtos, versões com IDs estáveis, kits, agenda
-e seleções de páginas. `data/natal-rascunhos.json` preserva os três orçamentos
-ainda fora do catálogo. O cupcake com chantilly/topo de papel está em natal.json,
-selecionado explicitamente como rascunho na prévia. Cadastro, promoção e revisão estão no
-[guia de catalogação](docs/seo-geo/estrategia-natal.md#continuar-a-catalogação).
+Gere o site com `node tools/gerar.js`. Valide o catálogo antes do merge.
 
 ```bash
 node tools/revisar-natal.cjs --check
-node tools/revisar-natal.cjs --fingerprints
 node tools/verificar-seo-natal.cjs
 ```
 
-O primeiro comando passa na prévia e lista os impedimentos do lançamento.
-Se publicação for solicitada com fatos inválidos, o comando e o build falham.
-O [quickstart do SDD](specs/004-natal-seo-geo/quickstart.md) descreve o QA de navegador.
-
-Para revisar também a chamada natalina da home e o link no 404, gerar apenas
-a prévia local:
-
-```bash
-NATAL_PREVIEW=1 node tools/gerar.js
-```
-
-Nesse modo todas as páginas recebem noindex, sem mudar publicado:false. No build
-normal, as chamadas só aparecem quando a coleção estiver pública e ativa.
-`natal.divulgacao.fimExclusivo` limita a divulgação a 31/12/2026, inclusive,
-no horário de São Paulo. Isso não anuncia prazo para encomendas. O navegador
-oculta chamadas vencidas; HTML antigo sem JavaScript exige novo build.
+Para testar o navegador, execute `node tools/verificar-natal.cjs` com Playwright
+disponível no ambiente de QA. `NATAL_PREVIEW=1` gera uma prévia local com noindex.
+A divulgação da home vai até 31/12/2026. A agenda de pedidos é definida à parte.
 
 ### Onde editar
 
@@ -81,16 +62,13 @@ oculta chamadas vencidas; HTML antigo sem JavaScript exige novo build.
 | `data/pipoca-gourmet.json` | Sabores, embalagens e preços de pipoca |
 | `data/campanhas.json` | Campanhas sazonais ativáveis |
 
-### Deploy
+### Publicar no GitHub Pages
 
-```bash
-git add .
-git commit -m "descreva a alteração"
-git push origin main
-```
-
-Em `Settings > Pages`, a origem deve ser `GitHub Actions`. Depois do push, acompanhe o
-workflow `Deploy site` na aba `Actions`.
+1. Abra um pull request da branch da entrega para `main`.
+2. Faça o merge. Aguarde o workflow `Deploy site` concluir no GitHub Actions.
+3. Abra a [home](https://basiliobolos.com.br/) e o [catálogo de Natal](https://basiliobolos.com.br/natal/).
+4. Envie o [sitemap](https://basiliobolos.com.br/sitemap.xml) no [Google Search Console](https://search.google.com/search-console) e no [Bing Webmaster Tools](https://www.bing.com/webmasters/).
+5. No Search Console, inspecione a home e o catálogo. Clique em **Solicitar indexação**.
 
 ## Informações Oficiais
 

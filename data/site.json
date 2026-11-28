@@ -37,5 +37,6 @@
     "confirmacao": "O pedido só é confirmado após o pagamento de 30% do valor.",
     "pagamento": "Pix, dinheiro, cartão de débito e crédito (por link ou aproximação, com taxa de 4,2%).",
     "retirada": "Não realizamos entregas. A retirada é feita no local, com horário marcado, ou via Uber/99 por conta e responsabilidade do cliente."
-  }
+  },
+  "revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-27","assinatura":"645699a986ee8aea044f90b406dc3a06d19943cd0b4f3dee14a94434e6c4c0bb"}
 }

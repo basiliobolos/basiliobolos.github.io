@@ -43,7 +43,11 @@ function copyPublicDirectory(relPath) {
   const source = path.join(ROOT, relPath);
   const destination = path.join(DIST, relPath);
   if (!fs.existsSync(source)) throw new Error(`Recurso público não encontrado: ${relPath}`);
-  fs.cpSync(source, destination, { recursive: true });
+  const natalDir = path.join(ROOT, 'assets/images/natal') + path.sep;
+  fs.cpSync(source, destination, {
+    recursive: true,
+    filter: file => !file.startsWith(natalDir) || fotosNatal.has(file) || fs.statSync(file).isDirectory()
+  });
   console.log('✔', `${relPath}/`);
 }
 
@@ -72,6 +76,18 @@ const natalRegistro = natalCatalogo.criarRegistro(natal, site);
 const natalPreview = process.env.NATAL_PREVIEW === '1';
 const natalPublico = natalPreview ? [] : natalRegistro.filter(ctx => ctx.publico);
 const divulgarNatal = natalCatalogo.divulgacaoAtiva(natal, natalRegistro, { preview: natalPreview });
+const fotosNatal = new Set();
+function registrarFotos(valor) {
+  if (typeof valor === 'string' && /^\/?assets\/images\/natal\//.test(valor)) {
+    fotosNatal.add(path.join(ROOT, valor));
+  } else if (valor && typeof valor === 'object') {
+    Object.values(valor).forEach(registrarFotos);
+  }
+}
+for (const ctx of natalRegistro) {
+  registrarFotos([ctx.hero, ctx.pagina.seo, ctx.produtos.map(natalCatalogo.produtoPublico)]);
+}
+if (divulgarNatal) registrarFotos(natal.divulgacao);
 const bolos = readJSON('bolos.json');
 const bolosRetangulares = readJSON('bolos-retangulares.json');
 const doces = readJSON('doces.json');
@@ -284,7 +300,9 @@ const primeiroNumero = (texto) => {
 const SEO = {
   home: {
     title: 'Basilio Bolos | Confeitaria em Santo André',
-    description: 'Bolos de aniversário e doces sob encomenda no Parque das Nações, em Santo André, perto de Santa Terezinha e Vila Curuçá. Peça pelo WhatsApp!'
+    description: divulgarNatal
+      ? `Bolos e doces sob encomenda em Santo André. Conheça o Natal ${natal.ano} da Basilio Bolos, com biscoitos, chocotones e kits. Retirada no Parque das Nações.`
+      : 'Bolos de aniversário e doces sob encomenda no Parque das Nações, em Santo André, perto de Santa Terezinha e Vila Curuçá. Peça pelo WhatsApp!'
   },
   bolos: {
     title: 'Bolos de Aniversário em Santo André | Basilio Bolos',
@@ -1547,6 +1565,12 @@ ${relatedSection(data.slug, { tone: 'dark' })}`;
 }
 
 // ---------- Sitemap e llms.txt ----------
+function horariosNatal() {
+  const especiais = site.horariosEspeciais || [];
+  if (!especiais.length) return [site.horariosEspeciaisNota].filter(Boolean);
+  return especiais.map(h => `${h.data}: ${h.fechado ? 'Fechado para retirada.' : `${h.abre} às ${h.fecha} · retirada agendada.`}`);
+}
+
 function renderNatal(ctx) {
   const page = ctx.pagina;
   const hero = ctx.hero;
@@ -1616,7 +1640,8 @@ function renderNatal(ctx) {
   const orderLink = (p, v, flavor = null, className = 'n-button product-order') => {
     const reference = flavor?.referencia || v?.referencia || p.nome;
     if (ctx.encerrada) return `<a class="${className}" href="${esc(defaultWa)}" target="_blank" rel="noopener" data-placement="card">${waIcon} Contato geral</a>`;
-    return `<a class="${className}" href="${esc(pedidos[reference])}" target="_blank" rel="noopener" data-order-reference="${esc(reference)}" data-product-id="${esc(p.id)}"${v ? ` data-variant-id="${esc(v.id)}"` : ''}${flavor ? ` data-flavor-id="${esc(flavor.id)}"` : ''} data-placement="${corporate ? 'empresas' : 'card'}" aria-label="${corporate ? 'Orçar' : 'Pedir'} ${esc(reference)} no WhatsApp">${waIcon} ${className === 'n-button product-order' ? cardOrderLabel : fullOrderLabel}</a>`;
+    const label = flavor?.nome || (className === 'n-button product-order' ? cardOrderLabel : fullOrderLabel);
+    return `<a class="${className}" href="${esc(pedidos[reference])}" target="_blank" rel="noopener" data-order-reference="${esc(reference)}" data-product-id="${esc(p.id)}"${v ? ` data-variant-id="${esc(v.id)}"` : ''}${flavor ? ` data-flavor-id="${esc(flavor.id)}"` : ''} data-placement="${corporate ? 'empresas' : 'card'}" aria-label="${corporate ? 'Orçar' : 'Pedir'} ${esc(reference)} no WhatsApp">${waIcon} ${esc(label)}</a>`;
   };
   const cardIdFor = (p, index) => natalCatalogo.ancoraVersao(p, p.variantes[index]);
   const valueText = value => {
@@ -1666,10 +1691,11 @@ function renderNatal(ctx) {
     pergunta: natal.seo.faqLocal.pergunta,
     resposta: `${natal.seo.faqLocal.resposta} Endereço: ${site.endereco.rua}, ${site.endereco.bairro}, ${site.endereco.cidade}/${site.endereco.uf}. Atendemos ${site.bairrosAtendidos.join(', ')}. ${site.politicas.retirada}`
   }, { pergunta: 'Como funcionam retirada e pagamento?', resposta: `${site.politicas.retirada} ${site.politicas.antecedencia} ${site.politicas.confirmacao} ${site.politicas.pagamento}` }];
-  const catalogueItems = selected.flatMap(p => p.variantes.map((v, index) => ({
-    '@id': `${site.url}/natal/#${cardIdFor(p, index)}`, name: v.referencia, url: `${site.url}${itemUrl(p, v)}`,
-    ...(ctx.publico && natalCatalogo.fotoLocal(v.imagem) ? { image: `${site.url}${natalCatalogo.fotoLocal(v.imagem).url}` } : {})
-  })));
+  const catalogueItems = selected.flatMap(p => p.variantes.map(v => {
+    const url = `${site.url}/natal/#${natalCatalogo.ancoraVersao(p, v)}`;
+    const image = ctx.publico && natalCatalogo.fotoLocal(v.imagem);
+    return { '@type': 'Thing', '@id': url, url, name: v.referencia, ...(image ? { image: `${site.url}${image.url}` } : {}) };
+  }));
   const jsonLd = [localBusinessLd(), websiteLd(), breadcrumbLd(crumbs), {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -1684,9 +1710,12 @@ function renderNatal(ctx) {
     mainEntity: {
       '@type': 'ItemList', '@id': `${canonical}#catalogo`,
       numberOfItems: catalogueItems.length,
-      itemListElement: catalogueItems.map((item, index) => ({ '@type': 'ListItem', position: index + 1, ...item }))
+      itemListElement: catalogueItems.map((item, index) => ({ '@type': 'ListItem', position: index + 1, item }))
     }
   }];
+  const agendaNota = ctx.publico || ctx.encerrada
+    ? `<p class="agenda-note" role="status">${ctx.encerrada ? 'Agenda de Natal encerrada. ' : ''}${esc(natal.agenda.mensagem)}</p>`
+    : '';
   const social = natalCatalogo.fotoLocal(page.seo.imagemSocial);
   const visualGroupId = p => p.publicos.includes('corporativo') ? 'empresas' : p.categoria || p.tipoProduto;
   const visualGroups = page.id === 'colecao' || corporate ? [...new Set(mainSelected.map(visualGroupId))].map(id => ({ id, titulo: corporate ? ctx.grupos.find(g => g.id === id)?.titulo || natal.empresas.titulo : id === 'empresas' ? natal.empresas.titulo : natal.categorias.find(c => c.id === id)?.titulo || natal.categorias.find(c => c.id === id)?.nome || id, icone: natal.categorias.find(c => c.id === id)?.icone || 'gift', funcao: 'principal', produtos: mainSelected.filter(p => visualGroupId(p) === id) })) : ctx.grupos.filter(g => g.funcao === 'principal');
@@ -1700,7 +1729,8 @@ function renderNatal(ctx) {
     <meta name="robots" content="${ctx.publico && !natalPreview ? 'index, follow' : 'noindex, nofollow'}">
     <link rel="canonical" href="${canonical}"><meta name="theme-color" content="#173e32">
     <meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="${esc(page.seo.title)}"><meta property="og:description" content="${esc(page.seo.description)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${site.url}${social?.url || '/assets/images/brand/logo.jpeg'}"><meta property="og:image:alt" content="${esc(social ? page.seo.imagemSocialAlt : 'Logo Basilio Bolos')}">
-    <link rel="icon" href="/favicon-v2.svg"><link rel="preconnect" href="https://placehold.co"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <meta property="og:site_name" content="${esc(site.nome)}"><meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon-v2.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400,20,1;9..144,500,20,1&family=Nunito+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="/css/natal.css?v=${natalCssVersion}"><script src="/js/app.js" defer></script><script src="/js/natal.js" defer></script>
@@ -1709,7 +1739,7 @@ function renderNatal(ctx) {
     </head><body class="natal" data-catalog-page="${page.id}" data-campaign-year="${natal.ano}">
     <a href="#catalogo" class="skip-link">Pular para o catálogo</a>
     ${navbar('natal', { icon, nativeDropdown: true, message: ctx.encerrada ? site.mensagemPadrao : corporate ? 'Olá! Quero um orçamento para minha empresa.' : 'Olá! Quero fazer uma encomenda da coleção de Natal.', closed: ctx.encerrada })}
-    <main>${breadcrumb(crumbs.map((c, i) => i === crumbs.length - 1 ? { nome: c.nome } : c))}<section class="hero"><div class="n-wrap hero-grid"><div class="hero-copy"><p class="eyebrow">${icon('star')} ${esc(hero.eyebrow)}</p><h1 class="hero-title">${esc(page.h1)}</h1><p class="hero-description">${esc(page.introducao)}</p>${ctx.encerrada ? `<p class="agenda-note" role="status">Agenda de Natal encerrada. ${esc(natal.agenda.mensagem)}</p>` : ''}<div class="hero-actions"><a class="n-button" href="#catalogo">Ver presentes ${icon('arrow')}</a></div><nav class="selection-links" aria-label="Coleções de Natal">${links.map(other => `<a class="text-link" href="${other.pagina.rota}">${esc(other.pagina.nome)}</a>`).join('')}</nav><p class="hero-note">${icon('pin')} ${esc(hero.nota)}</p></div>${heroArt}</div></section>
+    <main>${breadcrumb(crumbs.map((c, i) => i === crumbs.length - 1 ? { nome: c.nome } : c))}<section class="hero"><div class="n-wrap hero-grid"><div class="hero-copy"><p class="eyebrow">${icon('star')} ${esc(hero.eyebrow)}</p><h1 class="hero-title">${esc(page.h1)}</h1><p class="hero-description">${esc(page.introducao)}</p>${agendaNota}<div class="hero-actions"><a class="n-button" href="#catalogo">Ver presentes ${icon('arrow')}</a></div><nav class="selection-links" aria-label="Coleções de Natal">${links.map(other => `<a class="text-link" href="${other.pagina.rota}">${esc(other.pagina.nome)}</a>`).join('')}</nav><p class="hero-note">${icon('pin')} ${esc(hero.nota)}</p></div>${heroArt}</div></section>
     <section class="catalog-section" id="catalogo" aria-labelledby="catalog-title"><div class="n-wrap"><div class="section-heading"><h2 id="catalog-title">${esc(natal.catalogo.titulo)}</h2></div>
     <div class="catalog-tools js-only"><nav class="category-nav" aria-label="Filtrar por tipo de produto"><button type="button" class="category-button" data-category="todos" aria-pressed="true">${icon('gift')} Ver tudo</button>${filterCategories.map(c => `<button type="button" class="category-button" data-category="${esc(c.id)}" aria-pressed="false">${icon(c.icone)} ${esc(c.nome)}</button>`).join('')}</nav><div class="filter-row"><div class="search-field"><label class="sr-only" for="product-search">Buscar por produto ou presente</label>${icon('search')}<input type="search" id="product-search" placeholder="O que você procura?" autocomplete="off"></div></div><p class="catalog-status" id="catalog-status" role="status" aria-live="polite">${cardCount} presentes para descobrir</p></div>
     <p class="no-js-note">Todos os produtos estão abaixo. Abra os detalhes para pedir pelo WhatsApp.</p>
@@ -1719,7 +1749,7 @@ function renderNatal(ctx) {
     </section>
     ${visualGroups.filter(g => g.id === 'empresas').map(renderGroup).join('')}
     <section class="faq-section"><div class="n-wrap faq-grid"><div class="section-heading"><h2>Dúvidas frequentes</h2></div><div class="faq-list">${faq.map(f => `<details><summary>${esc(f.pergunta)}</summary><p>${esc(f.resposta)}</p></details>`).join('')}</div></div></section>
-    <section class="visit-section" id="retirada"><div class="n-wrap visit-grid"><div><h2>Retirada em Santo André</h2><p>${esc(site.endereco.rua)}<br>${esc(site.endereco.bairro)} · ${esc(site.endereco.cidade)}/${esc(site.endereco.uf)}</p><a class="n-button" href="${esc(site.endereco.mapsUrl)}" target="_blank" rel="noopener">${icon('pin')} Ver no mapa</a></div><div><h3>Horários de retirada</h3><p>${esc(site.horario)}.</p>${(site.horariosEspeciais || []).map(h => `<p>${esc(h.data)}: ${h.fechado ? 'Fechado para retirada.' : `${esc(h.abre)} às ${esc(h.fecha)} · retirada agendada.`}</p>`).join('') || `<p>${esc(site.horariosEspeciaisNota)}</p>`}<details class="product-details"><summary>Retirada e pagamento</summary><div class="details-body"><p>${esc(site.politicas.retirada)} ${esc(site.politicas.antecedencia)} ${esc(site.politicas.confirmacao)} ${esc(site.politicas.pagamento)}</p></div></details></div></div></section>${renderRelated()}</main>
+    <section class="visit-section" id="retirada"><div class="n-wrap visit-grid"><div><h2>Retirada em Santo André</h2><p>${esc(site.endereco.rua)}<br>${esc(site.endereco.bairro)} · ${esc(site.endereco.cidade)}/${esc(site.endereco.uf)}</p><a class="n-button" href="${esc(site.endereco.mapsUrl)}" target="_blank" rel="noopener">${icon('pin')} Ver no mapa</a></div><div><h3>Horários de retirada</h3><p>${esc(site.horario)}.</p>${horariosNatal().map(texto => `<p>${esc(texto)}</p>`).join('')}<details class="product-details"><summary>Retirada e pagamento</summary><div class="details-body"><p>${esc(site.politicas.retirada)} ${esc(site.politicas.antecedencia)} ${esc(site.politicas.confirmacao)} ${esc(site.politicas.pagamento)}</p></div></details></div></div></section>${renderRelated()}</main>
     ${footer({ pinIcon: icon('pin') })}
     ${waFloat(ctx.encerrada ? site.mensagemPadrao : corporate ? 'Olá! Quero um orçamento para minha empresa.' : 'Olá! Quero saber mais sobre os presentes de Natal.')}
     ${privacyBanner()}
@@ -1856,6 +1886,9 @@ function renderPrivacy() {
 
 function renderLlms() {
   const linhas = produtos.map((p) => `- [${p.titulo}](${site.url}/${p.url}): ${p.descricao} ${p.precoDestaque}.`);
+  if (natalPublico.length) {
+    linhas.push('', `## Natal ${natal.ano}`, '', natal.agenda.mensagem, ...horariosNatal(), '');
+  }
   for (const ctx of natalPublico) {
     linhas.push(`- [${ctx.pagina.seo.title}](${site.url}${ctx.pagina.rota}): ${ctx.pagina.seo.description}${ctx.encerrada ? ' Agenda de Natal encerrada; contato geral.' : ''}`);
     for (const { produto: p, variante: v } of ctx.itens) linhas.push(`  - ${v.referencia}: ${v.precoStatus === 'sob-consulta' ? 'sob consulta' : `${moneyCents(v.preco)} por ${v.unidade}`}.${p.taxaArte ? ` Taxa adicional de ${moneyCents(p.taxaArte)} ${p.taxaArteDescricao || 'por arte'}.` : ''}${v.minimo?.mensagem ? ` ${v.minimo.mensagem}` : ''}${v.prazo?.mensagem ? ` ${v.prazo.mensagem}` : ''}`);
@@ -1868,7 +1901,7 @@ Confeitaria artesanal que trabalha sob encomenda em Santo André/SP (Brasil), h�
 Endereço de retirada: ${site.endereco.rua} - ${site.endereco.bairro}, ${site.endereco.cidade}/${site.endereco.uf} - CEP ${site.endereco.cep}.
 Retiradas com horário marcado: ${site.horario}. Pedidos pelo WhatsApp ${site.telefoneDisplay}.
 Bairros atendidos: ${site.bairrosAtendidos.join(', ')}.
-Pedidos com no mínimo 3 dias úteis de antecedência; confirmação mediante pagamento de 30% do valor. Não fazemos entregas (retirada no local ou Uber/99 por conta do cliente).
+${site.politicas.antecedencia} ${site.politicas.confirmacao} ${site.politicas.retirada}
 
 ## Produtos
 

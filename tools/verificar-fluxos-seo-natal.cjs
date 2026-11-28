@@ -57,7 +57,7 @@ async function pagina(browser, ctx, origin) {
   check(await page.locator('.hero-main img').getAttribute('fetchpriority') === 'high' && await page.locator('.hero-main img').getAttribute('loading') === 'eager', 'Foto principal do hero carrega com prioridade');
   check(await page.locator('.breadcrumb [aria-current="page"]').count() === 1, 'Trilha acessível');
   check(await page.locator('link[rel="canonical"]').getAttribute('href') === `${site.url}${ctx.pagina.rota}`, 'Canonical sem query');
-  check(await page.locator('meta[name="robots"]').getAttribute('content') === 'noindex, nofollow', 'Prévia noindex');
+  check(await page.locator('meta[name="robots"]').getAttribute('content') === (ctx.publico ? 'index, follow' : 'noindex, nofollow'), 'Robots corresponde ao estado da página');
   const ids = await page.locator('[id]').evaluateAll(els => els.map(e => e.id));
   check(ids.length === new Set(ids).size, 'IDs únicos em todo o documento');
   check(await page.locator('.footer-gradient .social-link').count() === 5 && await page.locator('.whatsapp-float').isVisible(), 'Rodapé e WhatsApp originais');
