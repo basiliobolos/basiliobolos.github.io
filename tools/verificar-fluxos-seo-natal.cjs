@@ -612,14 +612,29 @@ async function chamadas(browser) {
 }
 
 async function opcoesNoCelular(browser) {
-  const origin = await servir(executarGerador(undefined, undefined, { preview: true }));
+  const origin = await servir(executarGerador(undefined, undefined, { preview: true, legacyProductLayouts: true }));
   const product = data.produtos.find(p => p.id === 'caneca-globo-biscoitos');
+  const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await desktop.goto(`${origin}/natal/`);
+  await desktop.locator('[data-privacy-reject]').click();
+  const desktopCard = desktop.locator(`[data-product="${product.id}"]`);
+  const desktopCounter = desktopCard.locator('.photo-counter');
+  check(await desktopCard.locator('.product-photo-dots').isVisible() && await desktopCounter.isVisible(), 'Card desktop exibe bolinhas e contador');
+  await desktopCard.getByRole('button', { name: 'Próxima foto' }).click();
+  await desktopCounter.filter({ hasText: /^2\// }).waitFor();
+  check(!await desktop.locator('#product-dialog').isVisible(), 'Seta desktop navega sem abrir o modal');
+  await desktopCard.getByRole('button', { name: 'Foto anterior' }).click();
+  await desktopCounter.filter({ hasText: /^1\// }).waitFor();
+  check(!await desktop.locator('[data-product="globo-bites"] .product-photo-controls').isVisible(), 'Card de foto única não exibe setas');
+  await desktop.close();
+
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await page.goto(`${origin}/natal/kits/`);
   await page.locator('[data-privacy-reject]').click();
   const card = page.locator(`[data-product="${product.id}"]`);
   const track = card.locator('.product-photos');
   const dots = card.locator('.product-photo-dots');
+  const counter = card.locator('.photo-counter');
   const status = page.locator('#gallery-status');
   const indicadorInstagram = locator => locator.evaluate(container => {
     const bolinhas = [...container.children];
@@ -660,6 +675,11 @@ async function opcoesNoCelular(browser) {
   };
   check(await dots.getAttribute('aria-label') === `Foto 1 de ${await track.locator('img').count()}`, 'Indicador no card começa na primeira foto');
   check(await indicadorInstagram(dots), 'Até cinco bolinhas normais e pontas pequenas no card');
+  await card.getByRole('button', { name: 'Próxima foto' }).tap();
+  await counter.filter({ hasText: /^2\// }).waitFor();
+  check(!await page.locator('#product-dialog').isVisible(), 'Seta no celular navega sem abrir o modal');
+  await card.getByRole('button', { name: 'Foto anterior' }).tap();
+  await counter.filter({ hasText: /^1\// }).waitFor();
   await swipeLeft(track);
   await page.waitForFunction(() => {
     const gallery = document.querySelector('[data-product="caneca-globo-biscoitos"] .product-photos');

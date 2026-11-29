@@ -12,6 +12,7 @@ Site: https://basiliobolos.com.br/
 - [Instruções operacionais para agentes](AGENTS.md)
 - [Pesquisa de SEO/GEO e estratégia do Natal](docs/seo-geo/README.md)
 - [SDD de SEO/GEO do Natal: requisitos, plano e tarefas](specs/004-natal-seo-geo/spec.md)
+- [Design das páginas individuais do Natal](specs/007-natal-paginas-de-produtos/README.md)
 
 ## Quick Start
 

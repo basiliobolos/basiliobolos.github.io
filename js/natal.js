@@ -67,12 +67,108 @@
     refresh();
   }
 
+  function setupCookiePilot(root, selection) {
+    const options = [...root.querySelectorAll('[data-cookie-option]')];
+    const photos = [...root.querySelectorAll('[data-cookie-photo-for]')];
+    const track = root.querySelector('[data-cookie-track]');
+    const dots = root.querySelector('[data-cookie-dots]');
+    const counter = root.querySelector('[data-cookie-counter]');
+    const arrows = root.querySelector('.cookie-gallery-arrows');
+    const currentName = root.querySelector('[data-cookie-current-name]');
+    const currentDetails = root.querySelector('[data-cookie-current-details]');
+    const currentPrice = root.querySelector('[data-cookie-current-price]');
+    if (!options.length || !photos.length || !track || !dots || !counter || !arrows) return;
+
+    const select = (option, selectedPhoto, scroll = true) => {
+      if (!option) return;
+      currentName.textContent = option.dataset.cookieName;
+      currentDetails.textContent = option.dataset.cookieDetails;
+      currentPrice.textContent = option.dataset.cookiePrice;
+      const linkedPhotos = photos.filter(photo => photo.dataset.cookiePhotoFor === option.dataset.cookieOption);
+      const activePhoto = linkedPhotos.includes(selectedPhoto) ? selectedPhoto : linkedPhotos[0];
+      const index = photos.indexOf(activePhoto);
+      if (index < 0) return;
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      if (scroll && index !== cardPhotoIndex(track)) track.scrollTo({ left: index * track.clientWidth, behavior });
+      indicatePhoto(dots, counter, index);
+      for (const photo of photos) {
+        const active = photo === activePhoto;
+        photo.classList.toggle('is-selected', active);
+        if (active) photo.setAttribute('aria-current', 'true');
+        else photo.removeAttribute('aria-current');
+      }
+    };
+
+    for (const option of options) {
+      option.addEventListener('change', () => {
+        if (option.checked) select(option);
+      });
+    }
+    for (const photo of photos) {
+      photo.addEventListener('click', () => {
+        const option = options.find(item => item.dataset.cookieOption === photo.dataset.cookiePhotoFor);
+        if (!option) return;
+        option.checked = true;
+        select(option, photo, false);
+      });
+    }
+    for (const [index, button] of [...dots.children].entries()) {
+      button.addEventListener('click', () => {
+        const photo = photos[index];
+        const option = options.find(item => item.dataset.cookieOption === photo.dataset.cookiePhotoFor);
+        if (!option) return;
+        option.checked = true;
+        select(option, photo);
+      });
+    }
+    for (const button of arrows.querySelectorAll('[data-cookie-step]')) {
+      button.addEventListener('click', () => {
+        const index = (cardPhotoIndex(track) + Number(button.dataset.cookieStep) + photos.length) % photos.length;
+        const photo = photos[index];
+        const option = options.find(item => item.dataset.cookieOption === photo.dataset.cookiePhotoFor);
+        if (!option) return;
+        option.checked = true;
+        select(option, photo);
+      });
+    }
+    let scrollTimer;
+    track.addEventListener('scroll', () => {
+      const index = cardPhotoIndex(track);
+      indicatePhoto(dots, counter, index);
+      window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        const photo = photos[cardPhotoIndex(track)];
+        const option = options.find(item => item.dataset.cookieOption === photo.dataset.cookiePhotoFor);
+        if (!option) return;
+        option.checked = true;
+        select(option, photo, false);
+      }, 120);
+    }, { passive: true });
+
+    const modelo = selection.get('modelo');
+    const legacyPhoto = photos.find(photo => photo.dataset.cookieLegacyModel === modelo);
+    const requestedModel = legacyPhoto?.dataset.cookiePhotoFor || modelo;
+    const requested = options.find(option => option.dataset.cookieOption === requestedModel);
+    const selected = requested || options.find(option => option.checked) || options[0];
+    selected.checked = true;
+    select(selected, legacyPhoto);
+    if (photos.length < 2) {
+      arrows.hidden = true;
+      dots.hidden = counter.hidden = true;
+    } else {
+      arrows.hidden = dots.hidden = counter.hidden = false;
+      indicatePhoto(dots, counter, cardPhotoIndex(track));
+    }
+  }
+
   const catalog = document.getElementById('natal-data');
   if (!catalog) {
     const selection = new URLSearchParams(window.location.search);
     const modelo = selection.get('modelo');
     const radio = [...document.querySelectorAll('[data-kit-model]')].find(input => input.dataset.kitModel === modelo);
     if (radio) radio.checked = true;
+    const cookiePilot = document.querySelector('[data-cookie-pilot]');
+    if (cookiePilot) setupCookiePilot(cookiePilot, selection);
     const modelos = [...document.querySelectorAll('[data-page-model]')];
     const selected = modelos.find(option => option.dataset.pageModel === modelo);
     if (selected) {
@@ -196,14 +292,15 @@
     const track = card.querySelector('.product-photos');
     const dots = card.querySelector('.product-photo-dots');
     const counter = card.querySelector('.photo-counter');
+    const controls = card.querySelector('.product-photo-controls');
     const cover = track.firstElementChild;
     track.replaceChildren(cover);
     track.scrollLeft = 0;
     dots.replaceChildren();
     dots.dataset.firstNormal = "0";
     dots.hidden = counter.hidden = true;
+    if (controls) controls.hidden = true;
     cardGalleries.delete(track);
-    if (!mobilePhotos.matches) return;
 
     const product = products.get(card.dataset.product);
     const seen = new Set([cover.querySelector('img').getAttribute('src')]);
@@ -219,6 +316,7 @@
     cardGalleries.set(track, photos);
     indicatePhoto(dots, counter, 0);
     dots.hidden = counter.hidden = false;
+    if (controls) controls.hidden = false;
   }
 
   function updateCard(card, option) {
@@ -542,12 +640,18 @@
     track.addEventListener('scroll', () => {
       if (!dots.hidden) indicatePhoto(dots, counter, cardPhotoIndex(track));
     }, { passive: true });
+    const changeCardPhoto = direction => {
+      const count = track.childElementCount;
+      const index = (cardPhotoIndex(track) + direction + count) % count;
+      track.scrollLeft = index * track.clientWidth;
+    };
+    card.querySelector('.product-photo-prev')?.addEventListener('click', () => changeCardPhoto(-1));
+    card.querySelector('.product-photo-next')?.addEventListener('click', () => changeCardPhoto(1));
     card.addEventListener('click', event => {
       if (!event.target.closest('a, button, input, select, summary')) trigger.click();
     });
     renderCardGallery(card);
   }
-  mobilePhotos.addEventListener('change', () => cards.forEach(renderCardGallery));
   variant.addEventListener('change', showSelection);
   flavor.addEventListener('change', showSelection);
   galleryArrows.querySelector('.gallery-prev').addEventListener('click', () => showSlide(activeSlide - 1));

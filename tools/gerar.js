@@ -14,7 +14,10 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
-const natalCssVersion = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'css/natal.css'))).digest('hex').slice(0, 12);
+const natalAssetsVersion = require('node:crypto').createHash('sha256')
+  .update(fs.readFileSync(path.join(ROOT, 'css/natal.css')))
+  .update(fs.readFileSync(path.join(ROOT, 'js/natal.js')))
+  .digest('hex').slice(0, 12);
 
 const PUBLIC_DIRECTORIES = ['css', 'js', 'assets'];
 const PUBLIC_FILES = [
@@ -75,6 +78,7 @@ const { renderProdutoNatal } = require('./natal-paginas-produto.cjs');
 // Validar antes de limpar/escrever dist: build rejeitado não produz artefato publicável.
 const natalRegistro = natalCatalogo.criarRegistro(natal, site);
 const natalPreview = process.env.NATAL_PREVIEW === '1';
+const natalProductLayouts = process.env.NATAL_PRODUCT_LAYOUTS;
 const natalPublico = natalPreview ? [] : natalRegistro.filter(ctx => ctx.publico);
 const colecao = natalRegistro.find(ctx => ctx.pagina.id === 'colecao');
 const produtosDaPrevia = natalPreview ? colecao?.produtosPrincipais || [] : [];
@@ -1588,7 +1592,13 @@ function natalIcon(name) {
 const mensagemPedidoNatal = referencia => `Olá! Quero pedir para o Natal:\n${referencia}.\nPodemos combinar a quantidade e a retirada?`;
 const mensagemOrcamentoNatal = referencia => `Olá! Quero um orçamento para minha empresa:\n${referencia}.\nPodemos combinar quantidade desejada, data e personalização?`;
 
-function paginaProdutoNatal(ctx, produto, { css, classe, conteudo }) {
+function paginaProdutoNatal(ctx, produto, {
+  css, classe = 'natal-product-shell',
+  conteudo = '<main id="conteudoPrincipal" tabindex="-1"></main>'
+} = {}) {
+  const cssVersion = css
+    ? require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'css', css))).digest('hex').slice(0, 12)
+    : '';
   return `<!doctype html>
 <html lang="pt-BR">
   <head>
@@ -1600,12 +1610,12 @@ function paginaProdutoNatal(ctx, produto, { css, classe, conteudo }) {
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400,20,1;9..144,500,20,1&family=Nunito+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="/css/natal.css?v=${natalCssVersion}">
-    <link rel="stylesheet" href="/css/${css}">
-    <script src="/js/app.js" defer></script><script src="/js/natal.js" defer></script>
+    <link rel="stylesheet" href="/css/natal.css?v=${natalAssetsVersion}">${css ? `
+    <link rel="stylesheet" href="/css/${css}?v=${cssVersion}">` : ''}
+    <script src="/js/app.js" defer></script><script src="/js/natal.js?v=${natalAssetsVersion}" defer></script>
   </head>
   <body class="natal ${classe}">
-    <a class="skip-link" href="#conteudoPrincipal">Pular para o produto</a>
+    <a class="skip-link" href="#conteudoPrincipal">Pular para o conteúdo principal</a>
     ${navbar(null, { icon: natalIcon, nativeDropdown: true, closed: ctx.encerrada })}
     ${conteudo}
     ${footer({ pinIcon: natalIcon('pin') })}
@@ -1707,6 +1717,105 @@ function renderKitCanecaBiscoitos(ctx, produto) {
   return paginaProdutoNatal(ctx, produto, { css: 'natal-caneca-globo-biscoitos.css', classe: 'natal-kit-pilot', conteudo });
 }
 
+function renderBiscoitoSaquinhoPiloto(ctx, produto) {
+  const noelPequeno = produto.variantes.find(variante => variante.id === 'papai-noel-pequeno');
+  const variantes = produto.variantes.filter(variante => variante !== noelPequeno).map(variante => {
+    if (variante.id !== 'decorado' || !noelPequeno) return variante;
+    return {
+      ...variante,
+      galeria: [...(variante.galeria || []), noelPequeno],
+      detalhes: `${variante.detalhes} Inclui o modelo ${noelPequeno.nome}.`
+    };
+  });
+  const preco = natalPrecoExato;
+  const fotos = variante => {
+    const vistos = new Set();
+    return [variante, ...(variante.galeria || [])].filter(foto => {
+      if (!foto.imagem || vistos.has(foto.imagem)) return false;
+      vistos.add(foto.imagem);
+      return true;
+    });
+  };
+  const fotoMarkup = (foto, index, variante) => `<a class="cookie-photo" href="${esc(foto.imagem)}" data-natal-lightbox data-cookie-photo-for="${esc(variante.id)}"${foto === noelPequeno ? ` data-cookie-legacy-model="${esc(foto.id)}"` : ''} aria-label="Escolher ${esc(variante.nome)} e ampliar foto: ${esc(foto.alt || foto.foto || produto.nome)}">
+    <img src="${esc(foto.imagem)}" alt="${esc(foto.alt || foto.foto || produto.nome)}" width="${Number(foto.largura) || 800}" height="${Number(foto.altura) || 800}" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
+    <span class="cookie-zoom" aria-hidden="true">${natalIcon('search')}</span>
+  </a>`;
+  const fotosDoProduto = variantes.flatMap(variante => fotos(variante).map(foto => ({ foto, variante })));
+  const galerias = fotosDoProduto.map(({ foto, variante }, index) => fotoMarkup(foto, index, variante)).join('\n');
+  const pontos = fotosDoProduto.map(({ variante }, index) =>
+    `<button type="button" aria-label="Ver foto ${index + 1}: ${esc(variante.nome)}"></button>`
+  ).join('');
+  const opcoes = variantes.map((variante, index) => {
+    const imagem = fotos(variante)[0];
+    const message = ctx.encerrada ? variante.id : mensagemPedidoNatal(variante.referencia);
+    return `<label class="cookie-option">
+      <input class="sr-only" type="radio" name="${ctx.encerrada ? 'modelo' : 'text'}" value="${esc(message)}" data-cookie-option="${esc(variante.id)}" data-cookie-name="${esc(variante.nome)}" data-cookie-price="${esc(preco(variante))}" data-cookie-details="${esc(variante.detalhes || produto.detalhes)}"${index === 0 ? ' checked' : ''}>
+      <span class="cookie-option-card">
+        <img src="${esc(imagem.imagem)}" alt="" width="72" height="72" loading="lazy" decoding="async">
+        <span class="cookie-option-copy"><strong>${esc(variante.nome)}</strong><small>${esc(preco(variante))} por unidade</small></span>
+        <span class="cookie-option-mark" aria-hidden="true"></span>
+      </span>
+    </label>`;
+  }).join('\n');
+  const formTag = ctx.encerrada ? 'div' : 'form';
+  const formAttrs = ctx.encerrada ? '' : ` action="${esc(waHref().split('?')[0])}" method="get" target="_blank" rel="noopener"`;
+  const order = ctx.encerrada
+    ? `<a class="n-button cookie-order-button" href="${esc(waHref())}" target="_blank" rel="noopener">${waIcon}<span>Contato geral</span></a>`
+    : `<button class="n-button cookie-order-button" type="submit">${waIcon}<span>Pedir pelo WhatsApp</span></button>`;
+  const primeira = variantes[0];
+  const minimo = produto.minimo?.estado === 'confirmado' ? produto.minimo.mensagem : '';
+  const conteudo = `<main class="cookie-page" data-cookie-pilot id="conteudoPrincipal" tabindex="-1">
+    <a class="cookie-back" href="/natal/#${natalCatalogo.ancoraProduto(produto)}">${natalIcon('arrow')} Voltar ao catálogo</a>
+    <div class="cookie-layout">
+      <section class="cookie-gallery" aria-label="Fotos do produto">
+        <div class="cookie-gallery-stage">
+          <div class="cookie-photos" data-cookie-track>${galerias}</div>
+          <span class="cookie-gallery-counter" data-cookie-counter aria-hidden="true" hidden></span>
+          <div class="gallery-arrows cookie-gallery-arrows" role="group" aria-label="Navegar pelas fotos" hidden>
+            <button class="icon-button gallery-prev" type="button" data-cookie-step="-1" aria-label="Foto anterior">${natalIcon('chevron')}</button>
+            <button class="icon-button gallery-next" type="button" data-cookie-step="1" aria-label="Próxima foto">${natalIcon('chevron')}</button>
+          </div>
+        </div>
+        <div class="cookie-dots" data-cookie-dots role="group" aria-label="Escolher foto" hidden>${pontos}</div>
+        <p class="cookie-gallery-note">Deslize para ver cada detalhe</p>
+      </section>
+      <section class="cookie-info">
+        <header class="cookie-heading">
+          <p class="cookie-eyebrow">${natalIcon('tree')} Natal ${natal.ano} <span>·</span> Biscoitos</p>
+          <h1>${esc(produto.nome)}</h1>
+          <p class="cookie-description">${esc(produto.descricao)}</p>
+          <p class="cookie-gift-note">${natalIcon('gift')} ${esc(produto.detalhes)}</p>
+        </header>
+        <${formTag} class="cookie-form"${formAttrs}>
+          <fieldset class="cookie-options">
+            <legend>Escolha o modelo</legend>
+            <div class="cookie-option-list">${opcoes}</div>
+          </fieldset>
+          <div class="cookie-selected">
+            <span>Seu modelo</span>
+            <h2 data-cookie-current-name>${esc(primeira.nome)}</h2>
+            <p data-cookie-current-details>${esc(primeira.detalhes || produto.detalhes)}</p>
+          </div>
+          <div class="cookie-order">
+            <span class="cookie-order-price"><small>Por unidade</small><strong data-cookie-current-price>${esc(preco(primeira))}</strong></span>
+            ${order}
+          </div>
+          ${minimo ? `<p class="fee-note">${esc(minimo)}</p>` : ''}
+        </${formTag}>
+        <details class="cookie-extra">
+          <summary>${natalIcon('pin')} Retirada em ${esc(site.endereco.cidade)} ${natalIcon('chevron')}</summary>
+          <p>${esc(site.politicas.retirada)}</p>
+        </details>
+      </section>
+    </div>
+    ${primeira.imagem ? `<dialog class="cookie-lightbox" id="natal-photo-lightbox" aria-label="Foto do produto">
+      <form method="dialog"><button class="icon-button dialog-close" aria-label="Fechar foto" autofocus>${natalIcon('close')}</button></form>
+      <img src="${esc(primeira.imagem)}" alt="" width="800" height="800" loading="lazy" decoding="async">
+    </dialog>` : ''}
+  </main>`;
+  return paginaProdutoNatal(ctx, produto, { css: 'natal-biscoito-saquinho-decorado.css', classe: 'natal-cookie-pilot', conteudo });
+}
+
 function renderNatal(ctx, paginasProduto) {
   const page = ctx.pagina;
   const hero = ctx.hero;
@@ -1784,7 +1893,17 @@ function renderNatal(ctx, paginasProduto) {
     const cardId = cardIdFor(p, 0);
     const cover = p.fotoGeral || v;
     const price = prices.get(p.id);
-    const media = `<div class="product-media"><div class="product-photos" tabindex="-1">${photo(cover.alt || v.foto || v.referencia, cover.cor || p.cor, false, cover.imagem, cover.largura, cover.altura)}</div><span class="photo-counter" aria-hidden="true" hidden></span><div class="product-photo-dots" role="img" hidden></div></div>`;
+    const media = `<div class="product-media">
+      <div class="product-photo-stage">
+        <div class="product-photos" tabindex="-1">${photo(cover.alt || v.foto || v.referencia, cover.cor || p.cor, false, cover.imagem, cover.largura, cover.altura)}</div>
+        <span class="photo-counter" aria-hidden="true" hidden></span>
+        <div class="product-photo-controls" role="group" aria-label="Fotos de ${esc(p.nome)}" hidden>
+          <button class="product-photo-arrow product-photo-prev" type="button" aria-label="Foto anterior">${icon('chevron')}</button>
+          <button class="product-photo-arrow product-photo-next" type="button" aria-label="Próxima foto">${icon('chevron')}</button>
+        </div>
+      </div>
+      <div class="product-photo-dots" role="img" hidden></div>
+    </div>`;
     const anchors = p.variantes.flatMap((option, index) => [
       ...(index === 0 ? [] : [cardIdFor(p, index)]), ...(option.ancorasLegadas || [])
     ].map(anchor => `<span class="catalog-anchor" id="${esc(anchor)}" data-anchor-variant="${esc(option.id)}"></span>`)).join('');
@@ -1854,7 +1973,7 @@ function renderNatal(ctx, paginasProduto) {
     <link rel="icon" href="/favicon-v2.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400,20,1;9..144,500,20,1&family=Nunito+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="/css/natal.css?v=${natalCssVersion}"><script src="/js/app.js" defer></script><script src="/js/natal.js" defer></script>
+    <link rel="stylesheet" href="/css/natal.css?v=${natalAssetsVersion}"><script src="/js/app.js" defer></script><script src="/js/natal.js?v=${natalAssetsVersion}" defer></script>
     ${jsonLd.map(value => `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`).join('')}
     <script id="natal-data" type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
     </head><body class="natal" data-catalog-page="${page.id}" data-campaign-year="${natal.ano}">
@@ -2053,21 +2172,30 @@ for (const relPath of PUBLIC_DIRECTORIES) copyPublicDirectory(relPath);
 for (const relPath of PUBLIC_FILES) copyPublicFile(relPath);
 
 writeFile('index.html', renderHome());
-for (const ctx of natalRegistro) writeFile(`${ctx.pagina.rota.slice(1)}index.html`, renderNatal(ctx, rotasDeProduto));
+const rotasDeProdutoComConteudo = new Map([...rotasDeProduto].filter(([id]) =>
+  natalProductLayouts === 'legacy' || natalProductLayouts === id
+));
+for (const ctx of natalRegistro) writeFile(`${ctx.pagina.rota.slice(1)}index.html`, renderNatal(ctx, rotasDeProdutoComConteudo));
 for (const produto of produtosDaPrevia) {
   const rota = rotasDeProduto.get(produto.id);
+  if (!rotasDeProdutoComConteudo.has(produto.id)) {
+    writeFile(`${rota.slice(1)}index.html`, paginaProdutoNatal(colecao, produto));
+    continue;
+  }
   const conteudo = produto.id === 'caneca-globo-biscoitos'
     ? renderKitCanecaBiscoitos(colecao, produto)
-    : paginaProdutoNatal(colecao, produto, {
-        css: 'natal-produto.css',
-        classe: 'natal-produto',
-        conteudo: renderProdutoNatal(produto, {
-          esc, site, waHref, waIcon, encerrada: colecao.encerrada,
-          icon: natalIcon, preco: natalPrecoExato, moeda: moneyCents,
-          condicoes: natalCondicoes, ancora: natalCatalogo.ancoraProduto(produto),
-          pedido: mensagemPedidoNatal, orcamento: mensagemOrcamentoNatal
-        })
-      });
+    : produto.id === 'biscoito-saquinho-decorado'
+      ? renderBiscoitoSaquinhoPiloto(colecao, produto)
+      : paginaProdutoNatal(colecao, produto, {
+          css: 'natal-produto.css',
+          classe: 'natal-produto',
+          conteudo: renderProdutoNatal(produto, {
+            esc, site, waHref, waIcon, encerrada: colecao.encerrada,
+            icon: natalIcon, preco: natalPrecoExato, moeda: moneyCents,
+            condicoes: natalCondicoes, ancora: natalCatalogo.ancoraProduto(produto),
+            pedido: mensagemPedidoNatal, orcamento: mensagemOrcamentoNatal
+          })
+        });
   writeFile(`${rota.slice(1)}index.html`, conteudo);
 }
 writeFile('bolos/index.html', renderBolos('redondo'));

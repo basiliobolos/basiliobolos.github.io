@@ -21,7 +21,11 @@ function executarGerador(catalogo = load('natal.json'), site = load('site.json')
     },
     writeFileSync(file, content) { output.set(path.relative(path.join(ROOT, 'dist'), file), content); }
   };
-  vm.runInNewContext(fs.readFileSync(generator, 'utf8'), { URL, process: { env: { NATAL_PREVIEW: options.preview ? '1' : '' } }, require: name => name === 'fs' ? virtualFs : name === './natal-catalogo.cjs' ? { ...lib, criarRegistro: (c, s) => lib.criarRegistro(c, s, options) } : realRequire(name), __dirname, console: { log() {} } }, { filename: generator });
+  const env = {
+    NATAL_PREVIEW: options.preview ? '1' : '',
+    NATAL_PRODUCT_LAYOUTS: options.productLayout || (options.legacyProductLayouts ? 'legacy' : '')
+  };
+  vm.runInNewContext(fs.readFileSync(generator, 'utf8'), { URL, process: { env }, require: name => name === 'fs' ? virtualFs : name === './natal-catalogo.cjs' ? { ...lib, criarRegistro: (c, s) => lib.criarRegistro(c, s, options) } : realRequire(name), __dirname, console: { log() {} } }, { filename: generator });
   return output;
 }
 function aprovarFixture(catalogo, site, options = {}) {
@@ -210,13 +214,24 @@ function testar() {
     check(ctx.itensRelacionados.every(item => !primaryIds.has(item.produto.id)), 'Relacionado não repete principal');
     check(!html.includes('class="selection-links"'), 'Abertura do catálogo sem atalhos de categorias');
   }
-  const paginasDeProduto = executarGerador(vigente, site, { preview: true });
-  const itensDoHub = dataHtml(paginasDeProduto.get('natal/index.html')).produtos;
+  const paginasDeProduto = executarGerador(vigente, site, { preview: true, legacyProductLayouts: true });
+  const itensDoHub = dataHtml(local.get('natal/index.html')).produtos;
+  const itensComConteudo = new Map(dataHtml(paginasDeProduto.get('natal/index.html')).produtos.map(p => [p.id, p]));
+  const pilotoId = 'biscoito-saquinho-decorado';
+  const piloto = executarGerador(vigente, site, { preview: true, productLayout: pilotoId });
+  const linksDoPiloto = dataHtml(piloto.get('natal/index.html')).produtos.filter(p => p.paginaProduto);
+  check(linksDoPiloto.length === 1 && linksDoPiloto[0].paginaProduto === `/natal/${pilotoId}/`, 'Somente o piloto escolhido recebe link no catálogo');
+  const htmlPiloto = piloto.get(`natal/${pilotoId}/index.html`);
+  check(htmlPiloto.includes('id="natal-photo-lightbox"') && htmlPiloto.includes(vigente.produtos.find(p => p.id === pilotoId).minimo.mensagem), 'Piloto tem ampliação de fotos e pedido mínimo');
   for (const { id, paginaProduto } of itensDoHub) {
     const arquivo = `natal/${id}/index.html`;
-    const html = paginasDeProduto.get(arquivo);
-    check(paginaProduto === `/natal/${id}/` && html?.includes(`data-product-page="${id}"`), `${id}: página própria ligada ao botão do modal`);
+    const html = local.get(arquivo);
+    check(paginaProduto === null && html?.includes('<main id="conteudoPrincipal" tabindex="-1"></main>'), `${id}: página vazia acessível por rota direta`);
+    check(html.includes('<nav id="mainNav"') && html.includes('<footer '), 'Prévia mantém navegação e rodapé');
     check(html.includes('content="noindex, nofollow"') && !publicado.has(arquivo), 'Página individual só existe na prévia e fica fora da busca');
+    const htmlComConteudo = paginasDeProduto.get(arquivo);
+    check(itensComConteudo.get(id)?.paginaProduto === `/natal/${id}/` && htmlComConteudo?.includes('<main class='), `${id}: prévia anterior continua disponível`);
+    check(piloto.get(arquivo) === (id === pilotoId ? htmlComConteudo : html), `${id}: só o piloto escolhido recebe conteúdo`);
   }
   const badLinks = clone(real); badLinks.paginas[0].linksIds.push('pagina-ausente');
   rejects(() => executarGerador(badLinks, site), /linksIds/);
