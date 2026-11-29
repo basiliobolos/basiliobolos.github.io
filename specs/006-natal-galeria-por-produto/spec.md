@@ -2,6 +2,8 @@
 
 - Exibir um card por produto, com biscoitos carimbados e decorados em cards próprios.
 - Mostrar uma foto por vez. O visitante navega por setas, pontos, teclado ou gesto.
+- No modal, mostrar uma lupa no canto inferior direito. Clicar na foto ou na lupa amplia a imagem atual. Fechar a imagem volta ao modal do produto.
+- Nos cards com mais de uma foto, mostrar bolinhas abaixo, contador no canto superior direito e setas sobre as laterais da imagem. Os círculos das setas são brancos e levemente translúcidos. A galeria aceita rolagem horizontal no celular e no desktop.
 - Durante o arrasto ou a troca de foto, mostrar as duas fotos lado a lado, sem vão.
   Um arrasto curto volta à foto atual. Com movimento reduzido, trocar sem deslizar.
 - Manter as fotos quadradas e os controles no mesmo lugar ao navegar.

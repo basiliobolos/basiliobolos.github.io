@@ -21,7 +21,11 @@ function executarGerador(catalogo = load('natal.json'), site = load('site.json')
     },
     writeFileSync(file, content) { output.set(path.relative(path.join(ROOT, 'dist'), file), content); }
   };
-  vm.runInNewContext(fs.readFileSync(generator, 'utf8'), { URL, process: { env: { NATAL_PREVIEW: options.preview ? '1' : '' } }, require: name => name === 'fs' ? virtualFs : name === './natal-catalogo.cjs' ? { ...lib, criarRegistro: (c, s) => lib.criarRegistro(c, s, options) } : realRequire(name), __dirname, console: { log() {} } }, { filename: generator });
+  const env = {
+    NATAL_PREVIEW: options.preview ? '1' : '',
+    NATAL_PRODUCT_LAYOUTS: options.productLayout || (options.legacyProductLayouts ? 'legacy' : '')
+  };
+  vm.runInNewContext(fs.readFileSync(generator, 'utf8'), { URL, process: { env }, require: name => name === 'fs' ? virtualFs : name === './natal-catalogo.cjs' ? { ...lib, criarRegistro: (c, s) => lib.criarRegistro(c, s, options) } : realRequire(name), __dirname, console: { log() {} } }, { filename: generator });
   return output;
 }
 function aprovarFixture(catalogo, site, options = {}) {
@@ -75,6 +79,7 @@ function testar() {
   for (const ctx of registro.filter(c => c.publico)) {
     const html = publicado.get(`${ctx.pagina.rota.slice(1)}index.html`);
     check(html.includes('content="index, follow"') && html.includes(ctx.pagina.seo.imagemSocial), 'HTML público indexável com imagem aprovada');
+    check(html.includes('id="dialog-product-page" hidden>Ver detalhes') && !html.includes('id="dialog-details"'), 'Modal liga à página individual');
     check(publicado.get('sitemap.xml').includes(`<loc>${site.url}${ctx.pagina.rota}</loc>`), 'Página pública está no sitemap real');
     check(ctx.itens.every(({ variante }) => variante.imagemProvisoria !== true), 'Versões públicas com imagens definitivas');
     check(html.includes('class="agenda-note"') === ctx.encerrada, 'Aviso no topo somente quando a agenda encerrar');
@@ -208,9 +213,50 @@ function testar() {
     }
     const primaryIds = new Set(ctx.produtosPrincipais.map(p => p.id));
     check(ctx.itensRelacionados.every(item => !primaryIds.has(item.produto.id)), 'Relacionado não repete principal');
-    const nav = html.match(/<nav class="selection-links"[^>]*>(.*?)<\/nav>/s)[1];
-    check((nav.match(/<a /g) || []).length === (ctx.pagina.linksIds || []).length, 'Somente links escolhidos na navegação');
+    check(!html.includes('class="selection-links"'), 'Abertura do catálogo sem atalhos de categorias');
   }
+  const paginasDeProduto = executarGerador(vigente, site, { preview: true, legacyProductLayouts: true });
+  const itensDoHub = dataHtml(local.get('natal/index.html')).produtos;
+  const itensPublicos = new Map(dataHtml(publicado.get('natal/index.html')).produtos.map(p => [p.id, p]));
+  const itensComConteudo = new Map(dataHtml(paginasDeProduto.get('natal/index.html')).produtos.map(p => [p.id, p]));
+  const pilotoId = 'biscoito-saquinho-decorado';
+  const piloto = executarGerador(vigente, site, { preview: true, productLayout: pilotoId });
+  const linksDoPiloto = dataHtml(piloto.get('natal/index.html')).produtos.filter(p => p.paginaProduto);
+  check(linksDoPiloto.length === 1 && linksDoPiloto[0].paginaProduto === `/natal/${pilotoId}/`, 'Somente o piloto escolhido recebe link no catálogo');
+  const htmlPiloto = piloto.get(`natal/${pilotoId}/index.html`);
+  check(htmlPiloto.includes('id="natal-photo-lightbox"') && htmlPiloto.includes(vigente.produtos.find(p => p.id === pilotoId).minimo.mensagem), 'Piloto tem ampliação de fotos e pedido mínimo');
+  for (const produto of itensDoHub) {
+    const { id, paginaProduto } = produto;
+    const rota = `/natal/${id}/`;
+    const arquivo = `${rota.slice(1)}index.html`;
+    const html = local.get(arquivo);
+    check(paginaProduto === rota && html?.includes('<main class='), `${id}: página completa ligada ao catálogo`);
+    check(html.includes('<nav id="mainNav"') && html.includes('<footer '), 'Prévia mantém navegação e rodapé');
+    check(html.includes('content="noindex, nofollow"'), 'Página individual da prévia fica fora da busca');
+    check(itensPublicos.get(id)?.paginaProduto === rota && publicado.get(arquivo)?.includes('content="noindex, nofollow"'), `${id}: catálogo público abre a página individual com noindex`);
+    check(!publicado.get('sitemap.xml').includes(`${site.url}${rota}</loc>`) && !previewOutput.has(arquivo), `${id}: rota fora do sitemap e indisponível com a coleção privada`);
+    const htmlComConteudo = paginasDeProduto.get(arquivo);
+    check(itensComConteudo.get(id)?.paginaProduto === rota && htmlComConteudo?.includes('<main class='), `${id}: prévia anterior continua disponível`);
+    check(id === pilotoId ? piloto.get(arquivo) === htmlComConteudo : piloto.get(arquivo).includes('<main id="conteudoPrincipal" tabindex="-1"></main>'), `${id}: seleção explícita só preenche o piloto`);
+    const capa = produto.fotoGeral?.imagem || produto.variantes[0].imagem;
+    check(html.match(/<a class="cookie-photo" href="([^"]+)"/)?.[1] === capa, `${id}: primeira foto igual à capa do catálogo`);
+    if (!['biscoito-saquinho', pilotoId].includes(id)) {
+      const escolhas = [...produto.variantes, ...(produto.sabores || [])];
+      const fotos = new Set([produto.fotoGeral, ...escolhas.flatMap(modelo => [modelo, ...(modelo.galeria || [])])]
+        .map(foto => foto?.imagem).filter(Boolean));
+      check(html.includes('data-cookie-product') && (html.match(/data-cookie-photo-for=/g) || []).length === fotos.size, `${id}: galeria aprovada com todas as fotos únicas`);
+      check([...fotos].every(src => html.includes(`href="${src}" data-natal-lightbox`)), `${id}: todas as fotos podem ser ampliadas`);
+      check(produto.variantes.every(modelo => html.includes(`data-cookie-option="${modelo.id}"`)), `${id}: opções correspondem ao catálogo`);
+      check((produto.sabores || []).every(sabor => html.includes(`<option value="${sabor.id}"`)), `${id}: recheios correspondem ao catálogo`);
+    }
+  }
+  const multi = executarGerador(vigente, site, { preview: true, productLayout: pilotoId + ',biscoito-saquinho' });
+  const multiProducts = dataHtml(multi.get('natal/index.html')).produtos.filter(p => p.paginaProduto);
+  check(multiProducts.length === 2 && multiProducts.some(p => p.id === pilotoId) && multiProducts.some(p => p.id === 'biscoito-saquinho'), 'Duas páginas escolhidas recebem links na prévia');
+  const stamped = multi.get('natal/biscoito-saquinho/index.html');
+  check((stamped.match(/data-cookie-photo-for/g) || []).length === 7 && stamped.includes('data-cookie-pilot'), 'Biscoito carimbado usa a galeria da página aprovada');
+  check(stamped.includes('R$ 2,90') && stamped.includes('R$ 3,20') && stamped.includes('Pedir pelo WhatsApp'), 'Biscoito carimbado mostra preços e ação');
+  check(!multi.get('natal/cartao-biscoito/index.html').includes('data-stamp-page'), 'A seleção múltipla deixa as outras páginas vazias');
   const badLinks = clone(real); badLinks.paginas[0].linksIds.push('pagina-ausente');
   rejects(() => executarGerador(badLinks, site), /linksIds/);
   const hubData = dataHtml(active.get('natal/index.html'));

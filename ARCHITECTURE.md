@@ -104,20 +104,69 @@ GitHub Pages. Não há etapa válida de edição manual ou publicação de arqui
 - Dependências novas exigem justificativa; o gerador não depende de pacotes externos em tempo
   de execução.
 
-## Catálogo de Natal
+## Natal: cadastro aberto e publicação controlada
 
-O gerador lê a agenda e os produtos em `data/natal.json`. A biblioteca
-`tools/natal-catalogo.cjs` valida as revisões comerciais e as fotos das páginas
-habilitadas. A mesma seleção alimenta o HTML, o sitemap e o resumo em `llms.txt`.
-O build copia as fotos do catálogo e dos destaques da home.
-Pedidos levam a referência escolhida ao WhatsApp da loja.
+O MVP natalino anterior permanece documentado em `specs/003-natal-2026/`.
+Sua evolução está em `specs/004-natal-seo-geo/`, sem reconstrução da landing.
 
-A prévia local usa `NATAL_PREVIEW=1`. A publicação usa o build normal do
-GitHub Actions. Preços e fotos precisam de nova revisão quando mudam.
-Os [critérios de publicação](specs/004-natal-seo-geo/contracts/publicacao-e-paginas.md)
-descrevem os estados da agenda e das páginas.
+- `data/natal.json`: catálogo canônico, tipos físicos, públicos, IDs de versões/recheios,
+  composição de kits, estados e registro de páginas. As três rotas iniciais são
+  `/natal/`, `/natal/biscoitos/` e `/natal/corporativo/`.
+  A revisão da prévia acrescenta `/natal/chocotones/` e `/natal/kits/`.
+- `data/natal-rascunhos.json`: entrada separada dos orçamentos ainda não movidos. O build não
+  lê nem copia esse arquivo. Promoção move o cadastro mantendo ID e estado rascunho.
+- `data/seo-pages.json`: datas editoriais comprovadas por rota, ou motivo da ausência.
+  Sem evidência, o sitemap omite lastmod. Rebuild não atualiza datas.
+- `tools/natal-catalogo.cjs`: seleção, normalização, composição, referências, assinatura
+  SHA-256 e prontidão. O gerador e o relatório compartilham essas regras.
+- `tools/revisar-natal.cjs`: somente leitura; relatório e assinaturas não concedem aprovação.
+- `tools/promover-natal.cjs`: simulação por padrão; `--gravar` move a entrada sem aprová-la.
+- `tools/verificar-seo-natal.cjs`: fixtures de saída em memória; nenhuma revisão real criada.
+- `tools/verificar-natal.cjs`: entrada de QA de DOM/fluxos, mantida para os comandos antigos;
+  usa `tools/verificar-fluxos-seo-natal.cjs` e Playwright somente no ambiente de QA.
 
-## Validação Externa
+`publicado:false` produz noindex em todas as páginas habilitadas. Uma página pública
+exige gate global, flag própria, agenda aberta/encerrada e revisões válidas do ano,
+incluindo fatos do negócio, itens selecionados, composição e bytes de fotos.
+A validação ocorre antes de limpar/escrever dist. Rascunhos fora da seleção
+não bloqueiam a publicação nem aparecem no JSON embutido. Os dados públicos usam
+lista de campos; responsáveis, assinaturas e pendências não são serializados.
+
+Navegação pública, sitemap e resumo usam o mesmo registro elegível. As prévias têm
+links entre si, mas não recebem links no site permanente. Encerramento mantém as
+rotas e contato geral, removendo pedidos da campanha; exige novo build e publicação.
+
+Coleções usam CollectionPage/ItemList sem ofertas. As famílias permanentes também
+usam CollectionPage: seus antigos AggregateOffer misturavam modelos ou unidades.
+As páginas individuais usam o mesmo cadastro da coleção. O build normal gera as rotas
+quando a coleção está pública. O modal liga cada item a sua página e preserva modelo
+e recheio selecionados. As rotas individuais usam noindex e ficam fora do sitemap.
+O build copia as fotos do catálogo e dos destaques da home. Pedidos levam a referência
+escolhida ao WhatsApp da loja.
+Coordenadas antigas foram centralizadas em site.json como pendentes e não são
+anunciadas até confirmação. Horários especiais vêm da mesma fonte oficial.
+
+`app.js` mantém um único listener de whatsapp_click. O Natal usa IDs estáveis,
+placement controlado e pathname sem query. `natal.js` atualiza o link do modal;
+recusa/revogação bloqueiam eventos, sem impedir contato.
+
+`linksIds` escolhe vínculos entre páginas. O registro mantém itens principais e
+relacionados separados para busca/filtros/contagem, mas revisão e ItemList cobrem
+todo o conteúdo visível. Relacionados são cards compactos ao final; apontam para
+uma filha em que o produto é principal ou para sua âncora no hub. O cupcake
+com chantilly/topo de papel foi movido para natal.json, ainda rascunho, incluído
+por seleção editorial explícita na prévia. O mini tubo lata kraft também foi movido, ainda rascunho, para receber
+logos em papel arroz. Os outros dois orçamentos continuam separados. `incluirRascunhos:true` não é aceito em publicação solicitada.
+
+`natal.divulgacao` mantém conteúdo e fim da chamada sazonal da home/404, separados
+da agenda comercial. `divulgacaoAtiva` exige ativo, prazo válido e coleção pública
+não encerrada. O override local `NATAL_PREVIEW=1` permite revisar essas chamadas
+sem publicação e força noindex em todas as páginas. O workflow normal não usa
+esse override. O build omite chamadas fora do período; app.js também as oculta
+no carregamento, pageshow, troca de visibilidade e vencimento. Nenhum job externo
+é criado. Sem JavaScript, retirar divulgação de HTML já servido exige novo build.
+
+## Validação após lançamento
 
 Quando uma mudança afetar páginas públicas, revisar também:
 

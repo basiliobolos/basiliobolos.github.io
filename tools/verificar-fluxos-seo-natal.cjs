@@ -70,27 +70,28 @@ async function pagina(browser, ctx, origin) {
         return width > 0 && Math.abs(width - height) <= 1;
       }), `Composição inteira em ${width}px`);
     }
-    check(await page.locator('.product-grid, .company-grid').evaluateAll(grids => grids.every(grid => getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length === (innerWidth >= 1024 ? 4 : 2))), `${ctx.pagina.id}: quatro colunas no desktop e duas no celular ${width}`);
-    check(await page.locator('.product-card').evaluateAll(cards => cards.every(card => [...card.querySelectorAll('h4, .product-price, .fee-note, .product-order, .product-open, .product-details summary')].every(el => el.scrollWidth <= el.clientWidth + 1))), `${ctx.pagina.id}: preço/taxa/ação sem corte ${width}`);
+    check(await page.locator('.product-grid, .company-grid').evaluateAll(grids => grids.every(grid => getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length === (innerWidth >= 1024 ? 4 : innerWidth >= 760 ? 2 : 1))), `${ctx.pagina.id}: uma coluna no celular, duas no tablet e quatro no desktop ${width}`);
+    check(await page.locator('.product-card').evaluateAll(cards => cards.every(card => [...card.querySelectorAll('h4, .product-price, .fee-note, .product-open, .product-details summary')].every(el => el.scrollWidth <= el.clientWidth + 1))), `${ctx.pagina.id}: preço/taxa/ação sem corte ${width}`);
     check(await page.locator('.product-card').evaluateAll(cards => cards.every(card => {
       const title = card.querySelector('.product-title'), price = card.querySelector('.product-price strong');
       const ts = getComputedStyle(title), ps = getComputedStyle(price);
       const photoBox = card.querySelector('.product-media').getBoundingClientRect(), titleBox = title.getBoundingClientRect();
-      const priceBox = price.getBoundingClientRect(), buttonBox = card.querySelector('.product-order').getBoundingClientRect();
+      const priceBox = price.getBoundingClientRect(), buttonBox = card.querySelector('.product-open').getBoundingClientRect();
       return photoBox.bottom <= titleBox.top + 1 && titleBox.bottom <= priceBox.top + 1 && priceBox.bottom <= buttonBox.top + 1 && Math.abs(titleBox.height - 2 * parseFloat(ts.lineHeight)) <= 1 && parseFloat(ts.fontSize) > parseFloat(ps.fontSize);
     })), `${ctx.pagina.id}: foto, título, valor e botão; duas linhas fixas e título maior que preço ${width}`);
-    check(await page.locator('.product-card .product-price').evaluateAll(prices => prices.every(row => {
+    check(await page.locator('.product-card .product-price, .related-card .product-price').evaluateAll(prices => prices.every(row => {
       const value = row.querySelector('strong').getBoundingClientRect();
       const prefix = row.querySelector('small');
       const label = prefix.getBoundingClientRect();
+      const gap = value.left - label.right;
       return Math.abs(value.right - row.getBoundingClientRect().right) <= 1
-        && (prefix.hidden || (label.bottom <= value.top && Math.abs(label.right - value.right) <= 1));
-    })), `${ctx.pagina.id}: rótulo e preço em linhas distintas, alinhados à direita ${width}`);
+        && (prefix.hidden || (gap >= 0 && gap <= 8 && label.bottom > value.top && label.top < value.bottom));
+    })), `${ctx.pagina.id}: rótulo junto ao preço, na mesma linha e à direita ${width}`);
     check(await page.locator('.product-grid, .company-grid').evaluateAll(grids => grids.every(grid => {
       const rows = new Map();
       for (const card of grid.querySelectorAll('.product-card')) {
         const row = Math.round(card.getBoundingClientRect().top);
-        const position = [card.querySelector('.product-price').getBoundingClientRect().top, card.querySelector('.product-order').getBoundingClientRect().top];
+        const position = [card.querySelector('.product-price').getBoundingClientRect().top, card.querySelector('.product-open').getBoundingClientRect().top];
         if (rows.has(row) && position.some((value, index) => Math.abs(value - rows.get(row)[index]) > 1)) return false;
         rows.set(row, position);
       }
@@ -112,22 +113,15 @@ async function pagina(browser, ctx, origin) {
   for (const { produto: p, variante: v } of main) {
     const card = page.locator(`[data-product="${p.id}"][data-variant-id="${v.id}"]`);
     check(await card.locator('h4').textContent() === p.nome, `${p.id}: nome completo`);
-    const href = new URL(await card.locator('.product-order').getAttribute('href'));
     const amounts = [...new Set(p.variantes.filter(option => option.precoStatus !== 'sob-consulta' && Number.isFinite(option.preco)).map(option => option.preco))];
     const varies = amounts.length > 1;
     const amount = varies || p.fotoGeral && amounts.length ? Math.min(...amounts) : v.preco;
     const label = await card.locator('.product-price small').textContent();
     check(amount == null ? !label : /a partir de$/i.test(label), `${p.id}: preço com a partir de; consulta sem rótulo`);
     check(await card.locator('.product-price strong').textContent() === (amount == null ? 'Sob consulta' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(amount)), `${p.id}: valor correto na vitrine`);
-    const orderLabel = ctx.pagina.id === 'corporativo' ? 'Orçar' : 'Pedir';
-    check((await card.locator('.product-order').textContent()).trim() === orderLabel && await card.locator('.product-order .fa-whatsapp').count() === 1, 'Pedido curto com ícone no card');
-    check(href.origin === 'https://wa.me' && href.pathname === `/${site.whatsappNumero}` && href.searchParams.get('text').includes(varies || p.fotoGeral ? p.nome : v.referencia), 'Destino e referência WhatsApp');
-    check(await card.locator('.product-order').getAttribute('target') === '_blank' && (await card.locator('.product-order').getAttribute('rel')).includes('noopener'), 'Contato em nova aba protegida');
-    check(await card.locator('.product-media > .product-open[aria-haspopup="dialog"]').count() === 1 && await card.locator('.product-open').textContent() === '', 'Só a foto tem ação de abrir detalhes, sem texto extra');
-    check(await card.locator('.product-open').evaluate(button => {
-      const hit = button.getBoundingClientRect(), photo = button.parentElement.querySelector('.photo-frame').getBoundingClientRect();
-      return ['left', 'top', 'right', 'bottom'].every(edge => Math.abs(hit[edge] - photo[edge]) <= 1);
-    }), 'Área de clique coincide com a foto inteira');
+    const optionsButton = card.locator('.product-open[aria-haspopup="dialog"]');
+    check((await optionsButton.textContent()).trim() === 'Ver opções' && await optionsButton.locator('.lucide-list').count() === 1, 'Ver opções com ícone de lista');
+    check(await card.locator('a[href*="wa.me"]:visible').count() === 0, 'Pedido fica na janela de opções');
     await card.locator('.product-open').click();
     const modalOrder = page.locator('#dialog-order');
     const modalPricePrefix = page.locator('#dialog-price .product-price small');
@@ -141,6 +135,7 @@ async function pagina(browser, ctx, origin) {
       check(await cardNote.isVisible() && await cardNote.textContent() === minimum, 'Mínimo junto ao preço no card');
     }
     check((await modalOrder.textContent()).trim() === (ctx.pagina.id === 'corporativo' ? 'Pedir orçamento' : 'Pedir pelo WhatsApp'), 'Ação completa nos detalhes');
+    check(await modalOrder.getAttribute('target') === '_blank' && (await modalOrder.getAttribute('rel')).includes('noopener'), 'Contato em nova aba protegida');
     check(await page.locator('#product-dialog').evaluate(dialog => {
       const close = dialog.querySelector('[data-close-dialog]');
       const button = close.getBoundingClientRect();
@@ -162,6 +157,8 @@ async function pagina(browser, ctx, origin) {
     } else {
       check(await page.locator('#variant-select').inputValue() === v.id && await modalOrder.getAttribute('data-order-reference') === (p.sabores?.find(s => !s.varianteId || s.varianteId === v.id)?.referencia || v.referencia), 'Modal abre versão correta');
       check(await modalOrder.getAttribute('data-variant-id') === v.id, 'Contexto da versão no modal');
+      const href = new URL(await modalOrder.getAttribute('href'));
+      check(href.origin === 'https://wa.me' && href.pathname === `/${site.whatsappNumero}` && href.searchParams.get('text').includes(await modalOrder.getAttribute('data-order-reference')), 'Destino e referência WhatsApp da opção');
     }
     await page.keyboard.press('Escape');
     check(await card.locator('.product-open').evaluate(el => el === document.activeElement), 'Foco do modal restaurado');
@@ -172,26 +169,34 @@ async function pagina(browser, ctx, origin) {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   check(await page.locator('.product-card .product-details:visible').count() === 0, 'Menu Detalhes não aparece fora da janela');
-  check(await page.locator('.product-open').evaluateAll(buttons => buttons.every(button => getComputedStyle(button).cursor === 'pointer')), 'Cursor pointer nas fotos');
+  check(await page.locator('.product-card').evaluateAll(cards => cards.every(card => getComputedStyle(card).cursor === 'pointer')), 'Cursor indica o card inteiro clicável');
   const first = main[0];
   const card = page.locator(`[data-product="${first.produto.id}"][data-variant-id="${first.variante.id}"]`);
-  await card.locator('h4').click();
-  await card.locator('.product-price').click();
-  check(!await page.locator('#product-dialog').isVisible(), 'Título e preço não abrem o modal');
+  for (const selector of ['.product-photos', 'h4', '.product-price', '.product-content']) {
+    await card.locator(selector).click({ position: { x: 5, y: 5 } });
+    check(await page.locator('#product-dialog').isVisible() && await page.locator('#dialog-title').textContent() === first.produto.nome, `${selector} abre as opções do item`);
+    await page.keyboard.press('Escape');
+  }
+  const orderInModal = page.locator('#dialog-order');
+  const detailsInModal = page.getByRole('link', { name: 'Ver detalhes', exact: true });
+  const openFirstProduct = async () => {
+    await card.locator('.product-open').click();
+    if (await orderInModal.getAttribute('aria-disabled') === 'true') await page.locator('#variant-select').selectOption(first.variante.id);
+  };
   await page.context().route('https://wa.me/**', route => route.fulfill({ contentType: 'text/html', body: '<title>WhatsApp simulado no QA</title>' }));
+  await openFirstProduct();
   const popupReady = page.waitForEvent('popup');
-  await card.locator('.product-order').click();
+  await orderInModal.click();
   const popup = await popupReady;
   await popup.waitForLoadState('domcontentloaded');
-  check(popup.url() === await card.locator('.product-order').getAttribute('href'), 'Clique nativo abre URL exata em aba simulada');
+  check(popup.url() === await orderInModal.getAttribute('href'), 'Clique nativo no modal abre URL exata em aba simulada');
   await popup.close();
-  await card.locator('.product-open').click();
-  await page.locator('#dialog-details summary').click();
-  check(await page.locator('#dialog-details-body').isVisible(), 'Detalhes nativos dentro da janela da foto');
+  check(await detailsInModal.isVisible() && await page.locator('#product-dialog details').count() === 0, 'Modal usa link para a página do item');
+  check((await detailsInModal.boundingBox()).y >= (await orderInModal.boundingBox()).y + (await orderInModal.boundingBox()).height, 'Ver detalhes fica abaixo do pedido');
   await page.keyboard.press('Escape');
   await card.locator('.product-open').focus(); await page.keyboard.press('Enter');
   check(await page.locator('#product-dialog').isVisible(), 'Modal por teclado');
-  check(!await page.locator('#dialog-details').evaluate(el => el.open), 'Menu volta recolhido ao reabrir a janela');
+  check(await detailsInModal.isVisible(), 'Ver detalhes fica disponível ao abrir por teclado');
   await page.keyboard.press('Escape');
   await page.locator('#product-search').fill('zzzzzz');
   check(await page.locator('#empty-state').isVisible(), 'Busca vazia');
@@ -336,26 +341,36 @@ async function pagina(browser, ctx, origin) {
     check(await page.locator('#grupo-cupcakes').count() === 1, 'Âncora anterior do grupo de cupcakes preservada');
   }
   if (ctx.pagina.id === 'corporativo') {
+    const readProductDetails = async () => {
+      const itemPage = await page.context().newPage();
+      try {
+        const href = await detailsInModal.getAttribute('href');
+        check((await itemPage.goto(new URL(href, origin).href)).ok(), 'Página de detalhes responde');
+        const facts = itemPage.locator('[data-cookie-conditions-for]:visible');
+        await facts.locator('summary').click();
+        return await itemPage.locator('main').innerText();
+      } finally {
+        await itemPage.close();
+      }
+    };
     const text = await card.innerText();
     check(!text.includes('Quantidade mínima sob consulta.') && !text.includes('Prazo de produção sob consulta.') && !text.includes('Logo carimbada em relevo'), 'Card corporativo mostra só o essencial');
     await card.locator('.product-open').click();
-    await page.locator('#dialog-details summary').click();
-    const businessDetails = await page.locator('#dialog-details-body').innerText();
+    const businessDetails = await readProductDetails();
     check(businessDetails.includes('Pedido mínimo de 10 unidades.') && businessDetails.includes('Prazo de produção sob consulta.') && businessDetails.includes('Logo carimbada em relevo') && businessDetails.includes('cortador e carimbo'), 'Detalhes informam técnica, mínimo de 10, prazo e composição da taxa');
+    check(new URL(await orderInModal.getAttribute('href')).searchParams.get('text').includes('quantidade desejada, data'), 'Orçamento com quantidade e data');
     await page.keyboard.press('Escape');
     const artFee = card.locator('.product-pricing .fee-note').filter({ hasText: '35,00' });
     const unitPrice = await card.locator('.product-price strong').textContent();
     check(await artFee.isVisible() && unitPrice === 'R$\u00a02,90', 'Taxa separada do valor unitário de R$ 2,90');
-    check(new URL(await card.locator('.product-order').getAttribute('href')).searchParams.get('text').includes('quantidade desejada, data'), 'Orçamento com quantidade e data');
     const cupcake = page.locator('[data-product="cupcakes-logo-chantilly-quatro"]');
     const content = await cupcake.innerText();
     await cupcake.locator('.product-open').click();
     const cupcakeOption = page.locator('#variant-select option');
     check(await cupcakeOption.count() === 1 && await cupcakeOption.getAttribute('value') === 'caixa-1' && !await page.locator('#variant-field').isVisible(), 'Cupcake avulso tem uma única opção');
-    await page.locator('#dialog-details summary').click();
-    const details = await page.locator('#dialog-details-body').innerText();
+    const details = await readProductDetails();
     const order = new URL(await page.locator('#dialog-order').getAttribute('href'));
-    check(content.includes('12,00') && content.includes('Caixa a partir de') && !content.includes('por cupcake') && !content.includes('35,00'), 'Cupcake: preço da caixa individual em duas linhas');
+    check(content.includes('12,00') && content.includes('Caixa a partir de') && !content.includes('por cupcake') && !content.includes('35,00'), 'Cupcake: preço da caixa individual');
     check(details.includes('Quantidade: 1;') && details.includes('topo de papel') && details.includes('Manter na geladeira.') && details.includes('3 dias; após o preparo'), 'Cupcake mantém conteúdo, cobertura e conservação');
     check(order.searchParams.get('text').includes('Caixa com 1 cupcake'), 'Pedido corresponde ao cupcake avulso');
     check(await activePhoto.evaluate(async image => { await image.decode(); return image.naturalWidth === 800; }), 'Foto do cupcake avulso carrega');
@@ -366,8 +381,7 @@ async function pagina(browser, ctx, origin) {
     check(await page.locator('#variant-select').inputValue() === 'biscoitos-natalinos' && await page.locator('#dialog-price strong').textContent() === tubePrice, 'Tubolata abre com os biscoitos redondos e o preço de R$ 27');
     check(await activePhoto.evaluate(async image => { await image.decode(); return image.naturalWidth === 800; }), 'Imagem da tubolata carrega');
     await page.locator('#variant-select').selectOption('tubo');
-    await page.locator('#dialog-details summary').click();
-    const tubeDetails = await page.locator('#dialog-details-body').innerText();
+    const tubeDetails = await readProductDetails();
     check(tubeDetails.includes('papel arroz') && tubeDetails.includes('clientes') && tubeDetails.includes('Quantidade: 4;') && !tubeDetails.includes('35,00'), 'A outra versão mostra quatro biscoitos com logo em papel de arroz');
     check(await page.locator('#dialog-price strong').textContent() === tubePrice, 'Versão de quatro biscoitos também custa R$ 27');
     await page.keyboard.press('Escape');
@@ -378,22 +392,18 @@ async function pagina(browser, ctx, origin) {
     document.addEventListener('click', event => { if (event.target.closest('a[href*="wa.me"]')) event.preventDefault(); });
   });
   const events = () => page.evaluate(() => window.qaEvents.filter(e => e[0] === 'event' && e[1] === 'whatsapp_click'));
-  await card.locator('.product-order').click();
+  await openFirstProduct();
+  await orderInModal.click();
   check((await events()).length === 0, 'Recusa: zero evento');
+  await page.keyboard.press('Escape');
   await page.locator('[data-privacy-settings]').click(); await page.locator('[data-privacy-accept]').click();
-  await card.locator('.product-order').click();
+  await openFirstProduct();
+  await orderInModal.click();
   let captured = await events();
   check(captured.length === 1, 'Aceite: um evento por clique');
   const payload = captured[0][2];
-  const cardPrices = new Set(first.produto.variantes
-    .filter(option => option.precoStatus !== 'sob-consulta' && Number.isFinite(option.preco))
-    .map(option => option.preco));
-  const cardVariant = cardPrices.size > 1 || first.produto.fotoGeral ? undefined : first.variante.id;
-  check(payload.page === ctx.pagina.rota && payload.catalog_page === ctx.pagina.id && payload.product_id === first.produto.id && payload.variant_id === cardVariant, 'Evento do card usa IDs públicos e inclui versão apenas quando escolhida');
+  check(payload.page === ctx.pagina.rota && payload.catalog_page === ctx.pagina.id && payload.product_id === first.produto.id && payload.variant_id === first.variante.id && payload.placement === 'modal', 'Evento do modal usa os IDs públicos da escolha');
   check(Object.keys(payload).every(k => ['page', 'catalog_page', 'product_id', 'variant_id', 'flavor_id', 'placement', 'campaign_year'].includes(k)), 'Sem mensagem ou dados de cliente');
-  await card.locator('.product-open').click(); await page.locator('#dialog-order').click();
-  captured = await events();
-  check(captured.length === 2 && captured[1][2].placement === 'modal' && captured[1][2].variant_id === first.variante.id, 'Modal sem duplicação');
   await page.keyboard.press('Escape');
   if (ctx.pagina.id === 'colecao') {
     await page.locator('[data-open-product="chocotone-trufado"]').click();
@@ -404,49 +414,57 @@ async function pagina(browser, ctx, origin) {
   }
   await page.locator('[data-privacy-settings]').click(); await page.locator('[data-privacy-reject]').click();
   const before = (await events()).length;
-  await card.locator('.product-order').click();
+  await openFirstProduct();
+  await orderInModal.click();
   check((await events()).length === before, 'Revogação interrompe eventos');
+  await page.keyboard.press('Escape');
   check(errors.length === 0, `${ctx.pagina.id}: sem erro JavaScript`);
-  check(await page.locator('.selection-links a').count() === (ctx.pagina.linksIds || []).length, 'Links cruzados só quando escolhidos');
+  check(await page.locator('.selection-links').count() === 0, 'Abertura sem atalhos de categorias');
   if (ctx.itensRelacionados.length) {
     check(await page.locator('main').evaluate(el => el.lastElementChild.classList.contains('related-section')), 'Ver também é a última seção');
     check(await page.locator('.related-card').first().evaluate(el => el.querySelector('img').getBoundingClientRect().width <= 96), 'Card relacionado usa foto menor');
-    const mainPhoto = await card.locator('.product-media img').boundingBox();
+    const mainPhoto = await card.locator('.product-media img').first().boundingBox();
     const relatedPhoto = await page.locator('.related-card img').first().boundingBox();
     check(relatedPhoto.width < mainPhoto.width && relatedPhoto.height < mainPhoto.height, 'Recomendação é menor que o card principal');
   }
   console.log(`${ctx.pagina.rota}: DOMContentLoaded local ${await page.evaluate(() => Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd))} ms; ${main.length} cards principais + ${relatedCount} relacionados; fontes externas bloqueadas no QA.`);
   if (ctx.itensRelacionados.length) {
     const link = page.locator('.related-card').first();
-    const expected = new URL(await link.getAttribute('href'), url);
+    const relatedId = await link.getAttribute('data-related-product');
+    const related = ctx.itensRelacionados.find(({ produto }) => produto.id === relatedId).produto;
+    check((await link.locator('.related-action').textContent()).trim() === 'Ver opções', 'Recomendação indica a mesma ação');
     await link.focus(); await page.keyboard.press('Enter');
-    await page.waitForURL(expected.href);
-    check(await page.locator(`[id="${expected.hash.slice(1)}"][data-product]`).count() === 1, 'Recomendação abre o card completo por teclado');
+    check(await page.locator('#product-dialog').isVisible() && await page.locator('#dialog-title').textContent() === related.nome, 'Recomendação abre as opções por teclado');
+    check(await detailsInModal.isVisible() && (await detailsInModal.getAttribute('href')).startsWith(`/natal/${related.id}/`), 'Recomendação liga à página do produto');
+    await page.keyboard.press('Escape');
   }
   if (ctx.pagina.id === 'colecao') {
     const enlarged = products.find(p => p.id === 'pao-mel-saquinho-grande').variantes[0];
     const anchored = page.locator('[data-product="pao-mel-saquinho-grande"]');
     await page.goto(url + '#produto-pao-mel-saquinho-grande', { waitUntil: 'domcontentloaded' });
     check(await anchored.locator('#produto-pao-mel-saquinho-grande').count() === 1, 'Âncora antiga aponta para o card grande');
-    check(await anchored.locator('.product-media img').getAttribute('src') === enlarged.imagem, 'Link direto mantém a foto da versão');
+    check(await anchored.locator('.product-media img').first().getAttribute('src') === enlarged.imagem, 'Link direto mantém a foto da versão');
     const expectedPrice = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(enlarged.preco);
     check(await anchored.locator('.product-price strong').textContent() === expectedPrice, 'Link direto mantém o preço da versão');
-    check(new URL(await anchored.locator('.product-order').getAttribute('href')).searchParams.get('text').includes(enlarged.referencia), 'Link direto mantém o pedido da versão');
     await anchored.locator('.product-open').click();
     check(await page.locator('#variant-select').inputValue() === enlarged.id, 'O modal abre na versão do link direto');
+    check(new URL(await orderInModal.getAttribute('href')).searchParams.get('text').includes(enlarged.referencia), 'Link direto mantém o pedido da versão no modal');
     await page.keyboard.press('Escape');
   }
   await page.close();
   const noJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const fallback = await noJs.newPage(); await fallback.goto(url);
   check(await fallback.locator('[data-product]:visible').count() === main.length, 'Seleção principal completa sem scripts');
-  check(await fallback.locator('.product-order:visible').count() === main.length, 'Pedidos nativos sem scripts');
+  check(await fallback.locator('.product-fallback-action:visible').count() === main.length, 'Ver opções disponível sem scripts');
   check(await fallback.locator('.product-media .photo-frame:visible').count() === main.length && await fallback.locator('.product-open:visible').count() === 0, 'Fotos visíveis sem controles inativos quando não há JavaScript');
   check(await fallback.locator('[data-related-product]:visible').count() === relatedCount, 'Recomendações visíveis sem scripts');
   check(!await fallback.locator('.catalog-tools').isVisible() && await fallback.locator('#product-links a').first().isVisible(), 'Navegação sem scripts, controles locais ocultos');
-  for (const link of await fallback.locator('.selection-links a').all()) check((await fallback.request.get(new URL(await link.getAttribute('href'), url).href)).status() === 200, 'Links HTML resolvem');
-  await fallback.locator('.product-details summary').first().click();
-  check(await fallback.locator('.details-body').first().isVisible(), 'Detalhes sem scripts');
+  const fallbackCard = fallback.locator('.product-card').first();
+  await fallbackCard.locator('.product-fallback-action').click();
+  const fallbackVariant = fallbackCard.locator('.product-details').first();
+  if (await fallbackVariant.getAttribute('open') === null) await fallbackVariant.locator('summary').click();
+  check(await fallbackVariant.locator('.details-body').isVisible(), 'Detalhes sem scripts');
+  check(await fallbackVariant.locator('.fallback-order a[href*="wa.me"]').isVisible(), 'Pedido nativo sem scripts');
   check(await fallback.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Sem scripts: sem overflow 390px');
   if (ctx.itensRelacionados.length) {
     const link = fallback.locator('.related-card').first();
@@ -462,7 +480,7 @@ async function estados(browser) {
   const page = await browser.newPage(); await page.goto(origin);
   check(await page.locator('#mainNav a[href="/natal/"]').count() === 1, 'Natal público na home');
   await page.locator('#mainNav a[href="/natal/"]').click(); check(page.url() === `${origin}/natal/`, 'Coleção em um link');
-  await page.locator('.selection-links a[href="/natal/biscoitos/"]').click(); check(page.url() === `${origin}/natal/biscoitos/`, 'Biscoitos em dois links');
+  check((await page.goto(`${origin}/natal/biscoitos/`)).status() === 200, 'Endereço direto da categoria continua válido');
   check((await page.request.get(`${origin}/natal/pao-de-mel/`)).status() === 404, 'Desabilitada: HTTP 404 real');
   const closed = fixtureAprovada('encerrada');
   const closedOrigin = await servir(executarGerador(closed.catalogo, closed.site));
@@ -601,18 +619,247 @@ async function chamadas(browser) {
   }
   await noJs.close();
 }
+
+async function opcoesNoCelular(browser) {
+  const origin = await servir(executarGerador(undefined, undefined, { preview: true, legacyProductLayouts: true }));
+  const product = data.produtos.find(p => p.id === 'caneca-globo-biscoitos');
+  const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await desktop.goto(`${origin}/natal/`);
+  await desktop.locator('[data-privacy-reject]').click();
+  const desktopCard = desktop.locator(`[data-product="${product.id}"]`);
+  const desktopCounter = desktopCard.locator('.photo-counter');
+  check(await desktopCard.locator('.product-photo-dots').isVisible() && await desktopCounter.isVisible(), 'Card desktop exibe bolinhas e contador');
+  await desktopCard.getByRole('button', { name: 'Próxima foto' }).click();
+  await desktopCounter.filter({ hasText: /^2\// }).waitFor();
+  check(!await desktop.locator('#product-dialog').isVisible(), 'Seta desktop navega sem abrir o modal');
+  await desktopCard.getByRole('button', { name: 'Foto anterior' }).click();
+  await desktopCounter.filter({ hasText: /^1\// }).waitFor();
+  const onePhoto = desktop.locator('[data-product="globo-bites"]');
+  check(!await onePhoto.locator('.product-photo-controls').isVisible(), 'Card de foto única não exibe setas');
+  await onePhoto.locator('.product-open').click();
+  const zoom = desktop.getByRole('button', { name: 'Ampliar foto' });
+  await zoom.focus();
+  await desktop.keyboard.press('Enter');
+  const enlarged = desktop.locator('#natal-photo-lightbox');
+  check(await enlarged.isVisible(), 'Lupa amplia a foto única por teclado');
+  await desktop.keyboard.press('Escape');
+  check(!await enlarged.isVisible() && await desktop.locator('#product-dialog').isVisible(), 'Escape fecha a ampliação e volta ao modal');
+  check(await zoom.evaluate(el => el === document.activeElement), 'Foco volta à lupa');
+  await desktop.close();
+
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await page.goto(`${origin}/natal/kits/`);
+  await page.locator('[data-privacy-reject]').click();
+  const card = page.locator(`[data-product="${product.id}"]`);
+  const track = card.locator('.product-photos');
+  const dots = card.locator('.product-photo-dots');
+  const counter = card.locator('.photo-counter');
+  const status = page.locator('#gallery-status');
+  const indicadorInstagram = locator => locator.evaluate(container => {
+    const bolinhas = [...container.children];
+    const indiceAtivo = bolinhas.findIndex(bolinha => bolinha.classList.contains('is-active'));
+    if (indiceAtivo < 0) return false;
+    const visiveis = bolinhas.filter(bolinha => !bolinha.hidden && getComputedStyle(bolinha).display !== 'none');
+    const normais = visiveis.filter(bolinha => !bolinha.classList.contains('is-small'));
+    const pequenas = visiveis.filter(bolinha => bolinha.classList.contains('is-small'));
+    const indicesNormais = normais.map(bolinha => bolinhas.indexOf(bolinha));
+    const primeiraNormal = indicesNormais[0] ?? 0;
+    const fimNormal = primeiraNormal + normais.length;
+    const esperadas = new Set([
+      ...indicesNormais,
+      ...(primeiraNormal > 0 ? [primeiraNormal - 1] : []),
+      ...(fimNormal < bolinhas.length ? [fimNormal] : [])
+    ]);
+    const tamanho = bolinha => parseFloat(getComputedStyle(bolinha, bolinha.matches('button') ? '::before' : null).width);
+    return normais.length === Math.min(5, bolinhas.length)
+      && indicesNormais.every((indice, posicao) => indice === primeiraNormal + posicao)
+      && indiceAtivo >= primeiraNormal && indiceAtivo < fimNormal
+      && pequenas.length === esperadas.size - normais.length
+      && visiveis.length === esperadas.size
+      && visiveis.every(bolinha => esperadas.has(bolinhas.indexOf(bolinha)))
+      && normais.every(bolinha => tamanho(bolinha) === (bolinha.classList.contains('is-active') ? 8 : 6))
+      && pequenas.every(bolinha => tamanho(bolinha) === 3);
+  });
+  const touch = await page.context().newCDPSession(page);
+  const swipeLeft = async locator => {
+    await locator.scrollIntoViewIfNeeded();
+    const box = await locator.boundingBox();
+    const x = box.x + box.width * .88;
+    const y = box.y + box.height / 2;
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 5; i++) {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - box.width * .14 * i, y }] });
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  check(await dots.getAttribute('aria-label') === `Foto 1 de ${await track.locator('img').count()}`, 'Indicador no card começa na primeira foto');
+  check(await indicadorInstagram(dots), 'Até cinco bolinhas normais e pontas pequenas no card');
+  await card.getByRole('button', { name: 'Próxima foto' }).tap();
+  await counter.filter({ hasText: /^2\// }).waitFor();
+  check(!await page.locator('#product-dialog').isVisible(), 'Seta no celular navega sem abrir o modal');
+  await card.getByRole('button', { name: 'Foto anterior' }).tap();
+  await counter.filter({ hasText: /^1\// }).waitFor();
+  await swipeLeft(track);
+  await page.waitForFunction(() => {
+    const gallery = document.querySelector('[data-product="caneca-globo-biscoitos"] .product-photos');
+    return gallery.scrollLeft >= gallery.clientWidth * .99;
+  });
+  check(!await page.locator('#product-dialog').isVisible(), 'Arrastar foto no card não abre o modal');
+  const slide = await track.evaluate(gallery => Math.round(gallery.scrollLeft / gallery.clientWidth));
+  check((await dots.getAttribute('aria-label')).startsWith(`Foto ${slide + 1} de`), 'Indicador acompanha o toque');
+  const photo = await track.locator('img').nth(slide).getAttribute('src');
+  await track.tap();
+  check(await page.locator('#dialog-photo .photo-frame:not([aria-hidden]) img').getAttribute('src') === photo, 'Toque abre o modal na foto exibida');
+  const firstStatus = await status.textContent();
+  await swipeLeft(page.locator('#dialog-photo'));
+  check(await status.textContent() !== firstStatus, 'Arrastar também muda a foto no modal');
+  const enlargedPhoto = page.locator('#natal-photo-lightbox');
+  check(!await enlargedPhoto.isVisible(), 'Arrastar mantém a ampliação fechada');
+  const active = page.locator('#dialog-photo .photo-frame:not([aria-hidden]) img');
+  const activeSource = await active.getAttribute('src');
+  await active.tap();
+  check(await enlargedPhoto.isVisible() && (await enlargedPhoto.locator('img').getAttribute('src')).endsWith(activeSource), 'Toque amplia a foto atual');
+  await enlargedPhoto.getByRole('button', { name: 'Fechar foto' }).tap();
+  check(!await enlargedPhoto.isVisible() && await page.locator('#product-dialog').isVisible(), 'Fechar a foto mantém as opções abertas');
+  check(await indicadorInstagram(page.locator('#gallery-dots')), 'Modal mantém cinco bolinhas normais e pontas pequenas');
+  const option = product.variantes.at(-1);
+  await page.locator('#variant-select').selectOption(option.id);
+  const order = page.locator('#dialog-order');
+  const details = page.getByRole('link', { name: 'Ver detalhes', exact: true });
+  check(await order.isVisible() && await details.isVisible(), 'Pedido e página própria no modal da caneca');
+  check(await page.locator('#product-dialog details').count() === 0, 'Prévia mantém os detalhes na página própria');
+  check(new URL(await order.getAttribute('href')).searchParams.get('text').includes(option.referencia), 'WhatsApp leva o modelo escolhido');
+  check(await order.evaluate(el => getComputedStyle(el).backgroundColor) !== await details.evaluate(el => getComputedStyle(el).backgroundColor), 'Pedido em destaque no modal');
+  await details.click();
+  await page.waitForURL(`${origin}/natal/${product.id}/?modelo=${option.id}`);
+  check(await page.locator(`[data-kit-model="${option.id}"]`).isChecked(), 'Página própria abre com o modelo do modal');
+  await page.close();
+}
+
+async function paginasIndividuais(browser, origin) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(`${origin}/natal/`);
+  await page.waitForSelector('body.js-ready');
+  await page.locator('[data-privacy-reject]').click();
+  const capas = new Map(await page.locator('[data-product]').evaluateAll(cards =>
+    cards.map(card => [card.dataset.product, card.querySelector('.product-media img').getAttribute('src')])
+  ));
+  const produtos = registro.find(ctx => ctx.pagina.id === 'colecao').produtosPrincipais;
+  const track = page.locator('[data-cookie-track]');
+  const esperarFoto = index => page.waitForFunction(expected => {
+    const gallery = document.querySelector('[data-cookie-track]');
+    return Math.round(gallery.scrollLeft / gallery.clientWidth) === expected
+      && gallery.children[expected]?.getAttribute('aria-current') === 'true';
+  }, index);
+  const modeloAtual = () => page.locator('[data-cookie-option]:checked').getAttribute('data-cookie-option');
+  for (const produto of produtos) {
+    const rota = `${origin}/natal/${produto.id}/`;
+    check((await page.goto(rota, { waitUntil: 'domcontentloaded' })).ok(), `${produto.id}: rota acessível`);
+    await page.waitForSelector('body.js-ready');
+    const heading = page.locator('h1');
+    check(await heading.count() === 1 && await heading.textContent() === produto.nome, `${produto.id}: nome do produto`);
+    check(await page.locator('main a[href="/natal/#produto-' + produto.id + '"]').count() === 1, `${produto.id}: retorno ao catálogo`);
+    const fotoPrincipal = track.locator('img').first();
+    check(await fotoPrincipal.evaluate(async image => {
+      await image.decode();
+      return image.naturalWidth > 0 && image.alt.trim().length > 0;
+    }), `${produto.id}: foto principal carrega com descrição`);
+    check(await fotoPrincipal.getAttribute('src') === capas.get(produto.id), `${produto.id}: primeira foto igual à capa do cartão`);
+    const opcoes = await page.locator('[data-cookie-option]').evaluateAll(inputs => inputs.map(input => input.dataset.cookieOption));
+    const fotos = await track.locator('[data-cookie-photo-for]').evaluateAll(slides =>
+      slides.map(slide => slide.dataset.cookiePhotoFor.split(' '))
+    );
+    const ordemDasFotos = fotos.map(([modelo]) => modelo).filter((modelo, index, ids) => index === 0 || ids[index - 1] !== modelo);
+    check(ordemDasFotos[0] === opcoes[0]
+      && ordemDasFotos.every((modelo, index) => index === 0 || opcoes.indexOf(ordemDasFotos[index - 1]) < opcoes.indexOf(modelo)),
+      `${produto.id}: grupos de fotos e opções na mesma ordem`);
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${produto.id}: cabe em ${width}px`);
+      if (![390, 1440].includes(width)) continue;
+      for (const [index, modelos] of fotos.entries()) {
+        await track.evaluate((el, slide) => el.scrollTo({ left: el.clientWidth * slide, behavior: 'instant' }), index);
+        await esperarFoto(index);
+        check(modelos.includes(await modeloAtual()), `${produto.id}: foto ${index + 1} corresponde à opção selecionada a ${width}px`);
+      }
+      for (const modelo of opcoes) {
+        if (await modeloAtual() === modelo) continue;
+        await page.locator('label.cookie-option').filter({ has: page.locator(`[data-cookie-option="${modelo}"]`) }).click();
+        const propria = fotos.findIndex(([dono]) => dono === modelo);
+        const primeira = propria < 0 ? fotos.findIndex(modelos => modelos.includes(modelo)) : propria;
+        await esperarFoto(primeira);
+        check(await modeloAtual() === modelo, `${produto.id}: trocar opção abre a primeira foto correspondente a ${width}px`);
+      }
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${origin}/natal/`);
+  await page.locator('[data-product="caneca-mini-chocotone"] .product-open').click();
+  await page.locator('#variant-select').selectOption('kit-recheado-caneca-2');
+  await page.locator('#flavor-select').selectOption('recheado-prestigio-caneca-2');
+  await page.getByRole('link', { name: 'Ver detalhes', exact: true }).click();
+  await page.waitForURL(/caneca-mini-chocotone\/\?modelo=kit-recheado-caneca-2&sabor=recheado-prestigio-caneca-2/);
+  const recheioVisivel = page.locator('[data-cookie-flavors-for]:visible select');
+  const linkPedido = page.locator('[data-cookie-order-link]');
+  const textoDoPedido = async () => new URL(await linkPedido.getAttribute('href')).searchParams.get('text');
+  check(await recheioVisivel.inputValue() === 'recheado-prestigio-caneca-2', 'A página recebe modelo e recheio do catálogo');
+  await page.locator('label.cookie-option').filter({ has: page.locator('[data-cookie-option="kit-recheado-caneca-3"]') }).click();
+  const caneca = produtos.find(produto => produto.id === 'caneca-mini-chocotone');
+  const escolha = caneca.sabores.find(sabor => sabor.id === 'recheado-prestigio-caneca-3');
+  check(await recheioVisivel.inputValue() === escolha.id && (await textoDoPedido()).includes(escolha.referencia), 'Troca de caneca preserva recheio e atualiza pedido');
+  await page.getByRole('button', { name: 'Próxima foto' }).click();
+  const modeloDaFoto = await modeloAtual();
+  const recheioDaFoto = caneca.sabores.find(sabor => sabor.varianteId === modeloDaFoto && sabor.saborId === escolha.saborId);
+  check((await textoDoPedido()).includes(recheioDaFoto.referencia), 'Navegar pelas fotos sincroniza o pedido e preserva o recheio compatível');
+  const foto = page.locator('[data-cookie-photo-for][aria-current="true"]');
+  await foto.focus();
+  await page.keyboard.press('Enter');
+  const lightbox = page.locator('#natal-photo-lightbox');
+  check(await lightbox.isVisible(), 'Foto amplia pelo teclado');
+  await page.keyboard.press('Escape');
+  check(!(await lightbox.isVisible()) && await foto.evaluate(el => el === document.activeElement), 'Escape fecha a foto e devolve o foco');
+  await page.goto(`${origin}/natal/mini-chocotone-corporativo/?modelo=recheado`);
+  await esperarFoto(0);
+  await foto.click();
+  await page.keyboard.press('Escape');
+  check(await modeloAtual() === 'recheado', 'Ampliar uma foto compartilhada preserva o modelo escolhido');
+  await page.goto(`${origin}/natal/logo-carimbada/`);
+  check(await linkPedido.innerText() === 'Pedir orçamento' && (await textoDoPedido()).includes('orçamento'), 'Página corporativa oferece orçamento');
+  check(await page.locator('main .fee-note').filter({ hasText: 'R$ 35,00' }).isVisible(), 'Taxa de arte aparece separada do preço');
+  check(errors.length === 0, 'Páginas de produto sem erros de JavaScript');
+  await page.close();
+
+  const semJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const fallback = await semJs.newPage();
+  await fallback.goto(`${origin}/natal/${caneca.id}/`);
+  check(await fallback.locator('noscript a[href*="wa.me"]:visible').count() === caneca.sabores.length, 'Todos os recheios podem ser pedidos sem JavaScript');
+  await semJs.close();
+}
+
 (async () => {
   let browser;
   try {
-    const origin = process.env.NATAL_URL ? new URL(process.env.NATAL_URL).origin : await servir();
+    const soProdutos = process.argv.includes('--produtos');
+    const urlInformada = process.env.NATAL_URL ? new URL(process.env.NATAL_URL).origin : null;
+    const servirPrevia = () => servir(executarGerador(undefined, undefined, { preview: true }));
     browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
     const qa = {
       async newContext(options) { const context = await browser.newContext(options); await context.route('https://**', route => route.abort()); return context; },
       async newPage(options) { const context = await this.newContext(options); return context.newPage(); }
     };
+    if (soProdutos) {
+      await paginasIndividuais(qa, urlInformada || await servirPrevia());
+      console.log(`${checks} verificações DOM das páginas de produto aprovadas.`);
+      return;
+    }
     if (!process.argv.includes('--chamadas')) {
+      const origin = urlInformada || await servir(executarGerador());
       for (const ctx of registro) await pagina(qa, ctx, origin);
       await estados(qa);
+      await opcoesNoCelular(qa);
+      await paginasIndividuais(qa, await servirPrevia());
     }
     await chamadas(qa);
     console.log(`${checks} verificações DOM/fluxos aprovadas: ${process.argv.includes('--chamadas') ? 'home, 404 e divulgação sazonal' : `${registro.length} rotas, pedidos, relacionados, consentimento, encerramento e divulgação sazonal`}; teclado, responsividade e sem scripts.`);

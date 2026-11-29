@@ -22,6 +22,8 @@ module.exports = Object.freeze({
   arrow: "<path d=\"M5 12h14\" /><path d=\"m12 5 7 7-7 7\" />",
   // search
   search: "<circle cx=\"11\" cy=\"11\" r=\"8\" /><path d=\"m21 21-4.3-4.3\" />",
+  // list
+  list: "<path d=\"M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01\" />",
   // map-pin
   pin: "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" /><circle cx=\"12\" cy=\"10\" r=\"3\" />",
   // gift

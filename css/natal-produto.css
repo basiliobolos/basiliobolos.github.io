@@ -1,0 +1,257 @@
+.natal.natal-produto {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.item-page {
+  --item-accent: var(--pine);
+  --item-wash: var(--pine-light);
+  flex: 1;
+  width: min(1120px, calc(100% - 36px));
+  margin-inline: auto;
+  padding-block: 18px 48px;
+}
+
+.item-back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: .85rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.item-back:hover { text-decoration: underline; }
+.item-back svg { width: 17px; height: 17px; transform: scaleX(-1); }
+.item-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 18px; margin-top: 12px; }
+.item-layout > * { min-width: 0; }
+.item-intro { padding: clamp(14px, 2.3vw, 28px); border-inline-start: 3px solid var(--item-accent); background: var(--item-wash); }
+.item-intro h1 { color: var(--item-accent); font-size: clamp(1.9rem, 3.4vw, 2.8rem); line-height: 1.08; letter-spacing: -.035em; }
+.item-intro p { max-width: 52ch; margin-top: 10px; font-size: .95rem; }
+.item-photo { min-width: 0; margin: 0; }
+.item-photo a { display: block; overflow: hidden; background: var(--item-wash); border-radius: var(--item-radius, 8px); }
+.item-photo img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.item-capa .item-photo { width: min(100%, var(--item-cover, 410px)); margin-inline: auto; }
+.item-photo figcaption { padding-top: 7px; font-size: .8rem; line-height: 1.35; }
+.item-opcoes { padding: clamp(14px, 2.3vw, 24px); border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.item-page h2 { margin-bottom: 12px; color: var(--item-accent); font-size: clamp(1.35rem, 2.1vw, 1.75rem); line-height: 1.15; }
+.item-observacoes { margin-bottom: 12px; color: var(--wine); font-size: .87rem; font-weight: 800; }
+.item-modelos { display: grid; gap: 10px; }
+.item-modelo {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.item-modelo.is-selected { border-color: var(--pine); box-shadow: 0 0 0 1px var(--pine); }
+.item-modelo > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; }
+.item-modelo[open] > summary > svg { transform: rotate(180deg); }
+.item-modelo-resumo { display: flex; align-items: center; min-width: 0; gap: 10px; }
+.item-modelo-resumo img { width: 64px; height: 64px; flex: 0 0 auto; border-radius: 5px; object-fit: cover; }
+.item-modelo-titulo { display: block; font-size: .94rem; font-weight: 800; line-height: 1.25; }
+.item-modelo-resumo strong { color: var(--pine); white-space: nowrap; }
+.item-modelo-resumo small { font-size: .8rem; }
+.item-modelo-corpo { margin-top: 10px; font-size: .85rem; }
+.item-modelo-corpo > p { margin-bottom: 10px; }
+.item-modelo-corpo .item-pedir { width: 100%; padding-inline: 10px; }
+.item-sabores { min-width: 0; margin: 0 0 10px; padding: 0; border: 0; }
+.item-sabores legend { padding: 0; font-size: .84rem; font-weight: 800; }
+.item-sabores > div { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
+.item-sabores label span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.item-sabores input:checked + span { border-color: var(--pine); color: var(--pine); background: var(--pine-light); }
+.item-sabores input:focus-visible + span { outline: 2px solid var(--wine); outline-offset: 2px; }
+.item-regras { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--line); }
+.item-regras summary { min-height: 36px; padding-block: 6px; font-weight: 800; }
+.item-regras p + p { margin-top: 5px; }
+.item-notas { display: grid; gap: 10px; padding: 14px; border-top: 1px solid var(--line); font-size: .9rem; }
+.item-retirada summary { display: flex; align-items: center; gap: 6px; min-height: 44px; color: var(--pine); font-weight: 800; }
+.item-retirada svg { width: 18px; height: 18px; }
+.item-galeria-media { position: relative; }
+.item-galeria-track { display: grid; grid-template-columns: repeat(var(--item-photos, 2), minmax(0, 1fr)); gap: 10px; }
+.item-galeria-track > .item-photo:only-child { width: min(100%, var(--item-cover, 410px)); grid-column: 1 / -1; }
+.item-lightbox { width: min(800px, calc(100% - 28px), calc(100dvh - 28px)); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 10px; }
+.item-lightbox img { width: 100%; height: auto; }
+
+.item-page:is([data-product-page="biscoito-saquinho-decorado"], [data-product-page="cartao-biscoito-decorado"], [data-product-page="pao-mel-saquinho-grande"], [data-product-page="mini-chocotone-neve"], [data-product-page="logo-decorada"]) {
+  --item-accent: var(--wine);
+  --item-wash: #f3e4e4;
+}
+
+.item-page:is([data-product-page="cartao-meio-globo"], [data-product-page="livro-polaroid"], [data-product-page="caixa-biscoitos"], [data-product-page="caixa-pao-mel"], [data-product-page="globo-bites"]) {
+  --item-wash: #f1e6d6;
+  --item-accent: #654522;
+}
+
+.item-page:is([data-product-page="globo-mini-biscoitos"], [data-product-page="globo-bites"], [data-product-page="cartao-meio-globo"]) {
+  --item-radius: 28% 28% 8px 8px;
+}
+
+.item-page:is([data-product-page="cartao-meio-globo"], [data-product-page="globo-bites"]) .item-intro {
+  display: grid;
+  justify-items: center;
+  border-inline-start: 0;
+  border-bottom: 2px solid var(--item-accent);
+  text-align: center;
+}
+
+@media (max-width: 939px) {
+  .item-layout { grid-template-areas: var(--item-small-grid, "intro" "cover" "options" "gallery" "notes"); }
+  .item-intro { grid-area: intro; }
+  .item-capa { grid-area: cover; }
+  .item-opcoes { grid-area: options; }
+  .item-galeria { grid-area: gallery; }
+  .item-notas { grid-area: notes; }
+
+  /* Nas lembranças em que o desenho muda, as fotos antecedem a escolha. */
+  .item-page:is([data-product-page="biscoito-saquinho"], [data-product-page="cartao-biscoito-decorado"], [data-product-page="caixa-pao-mel"]) {
+    --item-small-grid: "intro" "cover" "gallery" "options" "notes";
+  }
+  .item-page:is([data-product-page="logo-impressa"], [data-product-page="caneca-biscoitos"], [data-product-page="caneca-mini-chocotone"], [data-product-page="biscoitos-logo-mini-tubo-kraft"]) {
+    --item-small-grid: "intro" "options" "cover" "gallery" "notes";
+  }
+  .item-page:is([data-product-page="globo-bites"], [data-product-page="tubo-lata"], [data-product-page="cartao-meio-globo"]) {
+    --item-cover: 340px;
+  }
+}
+
+@media (min-width: 380px) and (max-width: 939px) {
+  /* Colocar o detalhe ao lado do produto quando as duas fotos se completam. */
+  .item-page:is([data-product-page="livro-polaroid"], [data-product-page="caixa-biscoitos"], [data-product-page="pao-mel-saquinho"], [data-product-page="globo-mini-biscoitos"], [data-product-page="logo-carimbada"]) .item-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "intro intro" "cover gallery" "options options" "notes notes";
+    align-items: center;
+  }
+}
+
+@media (max-width: 759px) {
+  .natal.js-ready .item-galeria-track:has(> :nth-child(2)) {
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+  }
+  .natal.js-ready .item-galeria-track::-webkit-scrollbar { display: none; }
+  .natal.js-ready .item-galeria-track > .item-photo { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+}
+
+@media (min-width: 940px) {
+  .item-layout {
+    grid-template-columns: var(--item-tracks, minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr));
+    grid-template-areas: var(--item-grid, "intro cover options" "notes cover options" "gallery gallery options");
+    gap: 20px;
+  }
+  .item-intro { grid-area: intro; }
+  .item-capa { grid-area: cover; }
+  .item-opcoes { grid-area: options; }
+  .item-galeria { grid-area: gallery; }
+  .item-notas { grid-area: notes; }
+  .item-modelos { grid-template-columns: repeat(var(--item-models, 1), minmax(0, 1fr)); }
+  .item-page[data-product-page="biscoito-saquinho"] {
+    --item-grid: "intro intro options" "cover gallery options" "notes gallery options";
+    --item-tracks: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+  .item-page[data-product-page="biscoito-saquinho-decorado"] {
+    --item-grid: "cover intro intro" "cover gallery gallery" "options options notes";
+    --item-models: 2;
+    --item-photos: 3;
+  }
+  .item-page[data-product-page="cartao-biscoito"] {
+    --item-grid: "cover intro options" "cover notes options" "gallery gallery options";
+    --item-photos: 4;
+  }
+  .item-page[data-product-page="cartao-biscoito-decorado"] {
+    --item-grid: "intro intro intro" "cover gallery gallery" "notes options options";
+    --item-models: 2;
+    --item-photos: 3;
+  }
+  .item-page[data-product-page="cartao-meio-globo"] {
+    --item-grid: "intro intro intro" "notes cover options";
+    --item-tracks: minmax(0, .85fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .item-page[data-product-page="livro-polaroid"] {
+    --item-grid: "intro cover gallery" "notes cover gallery" "options cover gallery";
+  }
+  .item-page[data-product-page="globo-mini-biscoitos"] {
+    --item-grid: "gallery cover intro" "gallery cover options" "notes notes options";
+    --item-tracks: minmax(0, .8fr) minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+  .item-page[data-product-page="tubo-lata"] {
+    --item-grid: "cover cover intro" "cover cover options" "cover cover notes";
+    --item-cover: 445px;
+  }
+  .item-page[data-product-page="caixa-biscoitos"] {
+    --item-grid: "intro cover gallery" "notes options options";
+  }
+  .item-page[data-product-page="globo-bites"] {
+    --item-grid: "intro cover cover" "options cover cover" "notes cover cover";
+    --item-cover: 396px;
+  }
+  .item-page[data-product-page="mini-chocotone"] {
+    --item-grid: "cover intro options" "notes notes options" "gallery gallery options";
+    --item-tracks: minmax(0, 1fr) minmax(0, .85fr) minmax(0, 1.2fr);
+    --item-photos: 4;
+  }
+  .item-page[data-product-page="mini-chocotone-neve"] {
+    --item-grid: "intro cover options" "notes cover options" "notes gallery gallery";
+  }
+  .item-page[data-product-page="chocotone-trufado"] {
+    --item-grid: "intro intro cover" "options gallery cover" "notes notes notes";
+    --item-tracks: minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, 1fr);
+  }
+  .item-page[data-product-page="pao-mel-saquinho"] {
+    --item-grid: "cover intro intro" "gallery options notes";
+    --item-cover: 335px;
+  }
+  .item-page[data-product-page="pao-mel-saquinho-grande"] {
+    --item-grid: "intro options options" "cover cover gallery" "notes notes gallery";
+  }
+  .item-page[data-product-page="caixa-pao-mel"] {
+    --item-grid: "cover intro options" "gallery gallery options" "gallery gallery notes";
+  }
+  .item-page[data-product-page="caneca-biscoitos"] {
+    --item-grid: "intro cover cover" "notes cover cover" "options options options";
+    --item-models: 3;
+  }
+  .item-page[data-product-page="caneca-globo-bites"] {
+    --item-grid: "intro gallery gallery" "cover gallery gallery" "options options notes";
+    --item-models: 3;
+  }
+  .item-page[data-product-page="caneca-mini-chocotone"] {
+    --item-grid: "intro intro cover" "options options cover" "options options gallery" "notes notes gallery";
+  }
+  .item-page[data-product-page="logo-carimbada"] {
+    --item-grid: "cover gallery intro" "cover gallery notes" "options options notes";
+  }
+  .item-page[data-product-page="logo-decorada"] {
+    --item-grid: "gallery intro intro" "gallery cover options" "notes cover options";
+  }
+  .item-page[data-product-page="logo-impressa"] {
+    --item-grid: "intro options options" "cover options options" "cover notes notes";
+    --item-models: 3;
+  }
+  .item-page[data-product-page="cupcakes-logo-chantilly-quatro"] {
+    --item-grid: "intro intro options" "cover cover options" "cover cover notes";
+  }
+  .item-page[data-product-page="biscoitos-logo-mini-tubo-kraft"] {
+    --item-grid: "cover intro intro" "cover options options" "notes notes notes";
+    --item-models: 2;
+  }
+  .item-page[data-product-page="mini-chocotone-corporativo"] {
+    --item-grid: "intro cover options" "notes notes options";
+    --item-tracks: minmax(0, .9fr) minmax(0, 1.2fr) minmax(0, 1.1fr);
+  }
+}
