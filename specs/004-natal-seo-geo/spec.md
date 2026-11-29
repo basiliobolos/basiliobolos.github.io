@@ -348,27 +348,38 @@ conferir contagens derivadas, seleções corretas e exclusão de itens em rascun
 
 ### Grade do catálogo solicitada na revisão
 
-- Produtos de Natal usam quatro colunas em telas a partir de 1024px e duas
-  nas menores, incluindo celular. Aplicar também aos cards corporativos.
+- Produtos de Natal usam uma coluna abaixo de 760px, duas de 760px a
+  1023px e quatro a partir de 1024px. Aplicar também aos cards corporativos.
 - Preservar nomes completos, preços, taxas e ações sem cortes a partir de 320px;
   ajustar espaços internos e permitir quebra de texto nos botões.
+- No celular, arrastar a foto horizontalmente mostra as demais fotos do
+  produto. As bolinhas indicam a foto atual. Um toque abre as opções.
+- Em galerias com mais de uma foto, mostrar o contador no canto superior
+  direito e até cinco bolinhas normais. A ativa é maior e vermelha; as outras
+  normais têm o mesmo tamanho. Manter o grupo enquanto a foto ativa estiver
+  entre as bolinhas normais; mover só ao atingir uma ponta. Na volta, manter o
+  grupo até a foto ativa precisar entrar pela ponta anterior. Bolinhas pequenas
+  nas pontas indicam fotos fora do grupo.
 
-### Foto como ação e cards corporativos enxutos
+### Acesso aos detalhes e cards corporativos
 
-- Remover o link visível Ver fotos e detalhes/recheios. Somente a foto abre o
-  modal, com botão nativo sobre a imagem, nome acessível e uso por teclado.
-  Título, preço e restante do card não abrem o modal; pedidos e Detalhes mantêm
-  suas ações. Sem JavaScript, fotos continuam visíveis e os detalhes nativos funcionam.
+- Mostrar Ver opções com ícone de lista em cada card. Foto, título, preço,
+  botão e área livre abrem o modal. A ação também funciona por teclado.
+- Destacar o pedido pelo WhatsApp no modal. Incluir Ver mais detalhes quando
+  o produto tiver página própria, com o modelo escolhido. A página piloto
+  da Caneca & globo de biscoitos está disponível na prévia.
+- Sem JavaScript, oferecer opções e pedidos no card principal e manter o
+  link dos relacionados para o card completo.
 - Na coleção e na página corporativa, colocar os cupcakes com logo junto dos
   dois biscoitos com logo. Agrupar por público sem alterar o tipo físico, as
   seleções ou o estado rascunho do cupcake; manter as âncoras anteriores.
 - Nos cards, mostrar preço/unidade e a taxa curta + R$ 35,00 por arte. Técnica,
   mínimo e prazo ficam dentro de Detalhes, mantendo todas as condições e preços.
 
-### Detalhes dentro da janela da foto
+### Conteúdo da janela de detalhes
 
-- A foto usa cursor pointer. O card não mostra o menu de detalhes quando há
-  JavaScript; o menu fica dentro da janela aberta pela foto.
+- O card indica a área clicável com o cursor. Quando o produto ainda não
+  tem página própria, a janela mostra o menu de detalhes.
 - O conteúdo acompanha a versão selecionada, preserva todas as condições e
   começa recolhido ao abrir outro item. Sem scripts, manter detalhes HTML no card.
 
@@ -433,8 +444,9 @@ conferir contagens derivadas, seleções corretas e exclusão de itens em rascun
 - Títulos usam fonte menor que a anterior e maior que a do valor.
 - Reservar sempre duas linhas, limitando a exibição a duas, tanto para
   nomes curtos como longos. Manter o nome completo no HTML e no modal.
-- Preços e botões de uma mesma linha permanecem alinhados. Valores exibem
-  “A partir de” na primeira linha e o preço na segunda. Kits, caixas e tubos
+- Preços e botões de uma mesma linha permanecem alinhados. Nos cards do
+  catálogo e de produtos relacionados, “A partir de” fica junto ao valor,
+  na mesma linha, com ambos alinhados à direita. Kits, caixas e tubos
   identificam a embalagem junto ao rótulo. Preço indefinido aparece como “Sob consulta”.
 - Pedido mínimo confirmado e taxa de arte ficam junto ao preço na vitrine e
   no modal. O cupcake mostra o valor da caixa individual. Notas de rascunho

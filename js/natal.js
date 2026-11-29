@@ -1,10 +1,120 @@
 (() => {
   'use strict';
-  const data = JSON.parse(document.getElementById('natal-data').textContent);
+  // Menu nativo compartilhado pelas páginas de Natal.
+  const dropdown = document.querySelector('[data-natal-dropdown]');
+  const dropdownLinks = document.getElementById('product-links');
+  const setDropdown = open => {
+    dropdown.setAttribute('aria-expanded', String(open));
+    dropdownLinks.classList.toggle('show', open);
+  };
+  dropdown.addEventListener('click', () => setDropdown(dropdown.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('click', event => {
+    if (!dropdown.closest('.dropdown').contains(event.target)) setDropdown(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && dropdown.getAttribute('aria-expanded') === 'true') {
+      setDropdown(false); dropdown.focus(); event.stopImmediatePropagation();
+    }
+    if (event.key === 'Tab' && document.body.classList.contains('menu-open')) {
+      const controls = [...document.querySelectorAll('#mainNav a, #mainNav button')].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+      const first = controls[0]; const last = controls.at(-1);
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+  });
+  dropdownLinks.addEventListener('click', () => setDropdown(false));
+
+  const mobilePhotos = window.matchMedia('(max-width: 759px)');
+  const photoDotWindow = 5;
+  const cardPhotoIndex = track => track.clientWidth
+    ? Math.max(0, Math.min(Math.round(track.scrollLeft / track.clientWidth), track.children.length - 1))
+    : 0;
+
+  function indicatePhoto(dots, counter, index) {
+    const total = dots.children.length;
+    if (total < 2) return;
+    const lastFirst = Math.max(0, total - photoDotWindow);
+    const storedFirst = Number(dots.dataset.firstNormal);
+    let first = Number.isInteger(storedFirst)
+      ? Math.max(0, Math.min(storedFirst, lastFirst))
+      : 0;
+    if (index < first) first = index;
+    else if (index >= first + photoDotWindow) first = index - photoDotWindow + 1;
+    first = Math.max(0, Math.min(first, lastFirst));
+    dots.dataset.firstNormal = String(first);
+    const end = Math.min(first + photoDotWindow, total);
+    counter.textContent = `${index + 1}/${total}`;
+    dots.setAttribute('aria-label', `Foto ${index + 1} de ${total}`);
+    for (const [i, dot] of [...dots.children].entries()) {
+      const active = i === index;
+      const normal = i >= first && i < end;
+      const small = i === first - 1 || i === end;
+      dot.hidden = !normal && !small;
+      dot.classList.toggle('is-active', active);
+      dot.classList.toggle('is-small', small);
+      if (dot.matches('button')) dot.setAttribute('aria-pressed', String(active));
+    }
+  }
+
+  function observePhotoStrip(track, dots, counter) {
+    const refresh = () => {
+      const show = mobilePhotos.matches && track.children.length > 1;
+      dots.hidden = counter.hidden = !show;
+      if (show) indicatePhoto(dots, counter, cardPhotoIndex(track));
+    };
+    track.addEventListener('scroll', refresh, { passive: true });
+    mobilePhotos.addEventListener('change', refresh);
+    refresh();
+  }
+
+  const catalog = document.getElementById('natal-data');
+  if (!catalog) {
+    const selection = new URLSearchParams(window.location.search);
+    const modelo = selection.get('modelo');
+    const radio = [...document.querySelectorAll('[data-kit-model]')].find(input => input.dataset.kitModel === modelo);
+    if (radio) radio.checked = true;
+    const modelos = [...document.querySelectorAll('[data-page-model]')];
+    const selected = modelos.find(option => option.dataset.pageModel === modelo);
+    if (selected) {
+      selected.classList.add('is-selected');
+      for (const option of modelos.filter(option => option.matches('details'))) option.open = option === selected;
+      const sabor = [...selected.querySelectorAll('[data-page-flavor]')].find(input => input.dataset.pageFlavor === selection.get('sabor'));
+      if (sabor) sabor.checked = true;
+    }
+    for (const strip of document.querySelectorAll('[data-natal-strip]')) {
+      const track = strip.querySelector('[data-natal-track]');
+      const dots = strip.querySelector('[data-natal-dots]');
+      const counter = strip.querySelector('[data-natal-counter]');
+      dots.replaceChildren(...Array.from(track.children, () => document.createElement('span')));
+      observePhotoStrip(track, dots, counter);
+    }
+    const lightbox = document.getElementById('natal-photo-lightbox') || document.getElementById('kit-lightbox');
+    if (typeof lightbox?.showModal === 'function') {
+      const enlarged = lightbox.querySelector('img');
+      for (const link of document.querySelectorAll('[data-natal-lightbox], [data-kit-photo]')) {
+        link.setAttribute('aria-haspopup', 'dialog');
+        link.addEventListener('click', event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          enlarged.src = link.href;
+          enlarged.alt = link.querySelector('img').alt;
+          lightbox.showModal();
+        });
+      }
+      lightbox.addEventListener('click', event => {
+        if (event.target === lightbox) lightbox.close();
+      });
+    }
+    document.body.classList.add('js-ready');
+    return;
+  }
+
+  const data = JSON.parse(catalog.textContent);
   const products = new Map(data.produtos.map(product => [product.id, product]));
   const cards = [...document.querySelectorAll('[data-product]')];
   const search = document.getElementById('product-search');
   const dialog = document.getElementById('product-dialog');
+  const productPageLink = document.getElementById('dialog-product-page');
   const variant = document.getElementById('variant-select');
   const flavor = document.getElementById('flavor-select');
   const gallery = document.getElementById('dialog-image');
@@ -14,8 +124,13 @@
   const galleryStatus = document.getElementById('gallery-status');
   const galleryTrack = document.createElement('div');
   galleryTrack.className = 'gallery-track';
-  galleryPhoto.append(galleryTrack);
+  const galleryCounter = document.createElement('span');
+  galleryCounter.className = 'photo-counter';
+  galleryCounter.hidden = true;
+  galleryCounter.setAttribute('aria-hidden', 'true');
+  galleryPhoto.append(galleryTrack, galleryCounter);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const cardGalleries = new WeakMap();
   const money = value => value == null ? 'Sob consulta' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
   const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   let category = 'todos';
@@ -28,7 +143,7 @@
   let galleryAnimation;
   let touchStart;
   let anchoredCard;
-  const flavorsFor = option => (current.sabores || []).filter(s => !s.varianteId || s.varianteId === option.id);
+  const flavorsFor = (option, product = current) => (product.sabores || []).filter(s => !s.varianteId || s.varianteId === option.id);
 
   function filter() {
     const terms = normalize(search.value.trim()).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -63,30 +178,6 @@
   document.getElementById('clear-filters').addEventListener('click', resetFilters);
   document.querySelectorAll('[data-company-link]').forEach(link => link.addEventListener('click', resetFilters));
 
-  // Keep the shared navigation without loading Bootstrap on the Christmas page.
-  const dropdown = document.querySelector('[data-natal-dropdown]');
-  const dropdownLinks = document.getElementById('product-links');
-  const setDropdown = open => {
-    dropdown.setAttribute('aria-expanded', String(open));
-    dropdownLinks.classList.toggle('show', open);
-  };
-  dropdown.addEventListener('click', () => setDropdown(dropdown.getAttribute('aria-expanded') !== 'true'));
-  document.addEventListener('click', event => {
-    if (!dropdown.closest('.dropdown').contains(event.target)) setDropdown(false);
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && dropdown.getAttribute('aria-expanded') === 'true') {
-      setDropdown(false); dropdown.focus(); event.stopImmediatePropagation();
-    }
-    if (event.key === 'Tab' && document.body.classList.contains('menu-open')) {
-      const controls = [...document.querySelectorAll('#mainNav a, #mainNav button')].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
-      const first = controls[0]; const last = controls.at(-1);
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    }
-  });
-  dropdownLinks.addEventListener('click', () => setDropdown(false));
-
   function imageFallback(image) {
     image.addEventListener('error', () => {
       image.style.visibility = 'hidden';
@@ -100,6 +191,35 @@
     if (image.complete && !image.naturalWidth) image.dispatchEvent(new Event('error'));
   }
   document.querySelectorAll('img').forEach(imageFallback);
+
+  function renderCardGallery(card) {
+    const track = card.querySelector('.product-photos');
+    const dots = card.querySelector('.product-photo-dots');
+    const counter = card.querySelector('.photo-counter');
+    const cover = track.firstElementChild;
+    track.replaceChildren(cover);
+    track.scrollLeft = 0;
+    dots.replaceChildren();
+    dots.dataset.firstNormal = "0";
+    dots.hidden = counter.hidden = true;
+    cardGalleries.delete(track);
+    if (!mobilePhotos.matches) return;
+
+    const product = products.get(card.dataset.product);
+    const seen = new Set([cover.querySelector('img').getAttribute('src')]);
+    const photos = [];
+    for (const slide of buildSlides(product)) {
+      if (!slide.photo.imagem || seen.has(slide.photo.imagem)) continue;
+      seen.add(slide.photo.imagem);
+      photos.push(slide);
+    }
+    if (!photos.length) return;
+    track.append(...photos.map(({ photo, option }) => makePhotoFrame(photo, product, option, true)));
+    dots.replaceChildren(...Array.from(track.children, () => document.createElement('span')));
+    cardGalleries.set(track, photos);
+    indicatePhoto(dots, counter, 0);
+    dots.hidden = counter.hidden = false;
+  }
 
   function updateCard(card, option) {
     const product = products.get(card.dataset.product);
@@ -118,28 +238,17 @@
       imageFallback(image);
     }
     setPrice(card.querySelector('.product-price'), option ? variantPrice(option) : product.cardPrice);
-    if (data.encerrada) return;
-    const reference = option?.referencia || product.nome;
-    const order = card.querySelector('.product-order');
-    order.href = data.pedidos[reference];
-    order.dataset.orderReference = reference;
-    if (option) order.dataset.variantId = option.id; else delete order.dataset.variantId;
-    order.setAttribute('aria-label', `${data.corporativo ? 'Orçar' : 'Pedir'} ${reference} no WhatsApp`);
-  }
-
-  function defaultOption(card) {
-    const product = products.get(card.dataset.product);
-    return product.cardPrice.productOrder ? null : product.variantes[0];
+    renderCardGallery(card);
   }
 
   function syncAnchoredCard() {
     const anchor = document.getElementById(window.location.hash.slice(1));
     const card = anchor?.closest('.product-card');
-    if (anchoredCard && anchoredCard !== card) updateCard(anchoredCard, defaultOption(anchoredCard));
+    if (anchoredCard && anchoredCard !== card) updateCard(anchoredCard, null);
     anchoredCard = card;
     if (!card) return;
     const options = products.get(card.dataset.product).variantes;
-    updateCard(card, options.find(option => option.id === anchor.dataset.anchorVariant || (anchor === card && option.id === card.dataset.variantId)) || defaultOption(card));
+    updateCard(card, options.find(option => option.id === anchor.dataset.anchorVariant || (anchor === card && option.id === card.dataset.variantId)));
   }
 
   function selectOption(option, flavorIds) {
@@ -206,6 +315,13 @@
       ? 'Selecione uma versão para pedir no WhatsApp'
       : `${data.corporativo ? 'Orçar' : 'Pedir'} ${reference} no WhatsApp`;
     order.setAttribute('aria-label', orderLabel);
+    if (current.paginaProduto) {
+      const selection = new URLSearchParams();
+      if (option) selection.set('modelo', option.id);
+      if (selectedFlavor) selection.set('sabor', selectedFlavor.id);
+      const query = selection.toString();
+      productPageLink.href = current.paginaProduto + (query ? `?${query}` : '');
+    }
 
     const detailBody = document.getElementById('dialog-details-body');
     if (!option) {
@@ -214,16 +330,17 @@
       detailBody.replaceChildren(summary);
       return;
     }
-    const detailSource = lastTrigger.closest('.product-card').querySelector(`[data-details-variant="${option.id}"] .details-body`);
+    const source = lastTrigger.closest('.product-card') || lastTrigger.querySelector('template').content;
+    const detailSource = source.querySelector(`[data-details-variant="${option.id}"] .details-body`);
     const copy = detailSource.cloneNode(true);
     copy.querySelectorAll('.flavor-links, .fallback-order').forEach(node => node.remove());
     detailBody.replaceChildren(...copy.childNodes);
   }
 
-  function buildSlides() {
-    const versionSlides = current.variantes.flatMap(option => {
+  function buildSlides(product) {
+    const versionSlides = product.variantes.flatMap(option => {
       const photos = new Map();
-      const availableFlavors = flavorsFor(option);
+      const availableFlavors = flavorsFor(option, product);
       const addPhoto = (photo, flavorId) => {
         const key = photo.imagem || photo.foto || option.referencia;
         if (!photos.has(key)) photos.set(key, { option, photo, flavorIds: new Set() });
@@ -240,23 +357,22 @@
       }
       return [...photos.values()];
     });
-    return current.fotoGeral ? [{ photo: current.fotoGeral }, ...versionSlides] : versionSlides;
+    return product.fotoGeral ? [{ photo: product.fotoGeral }, ...versionSlides] : versionSlides;
   }
 
   const slideIndex = index => (index + slides.length) % slides.length;
   const slideOffset = distance => `translateX(${distance}px)`;
 
-  function getSlideFrame(index) {
-    if (slideFrames.has(index)) return slideFrames.get(index);
-    const { option, photo } = slides[index];
-    const color = photo.cor || option?.cor || current.cor || 'eee7d9';
-    const label = photo.alt || photo.foto || photo.referencia || option?.referencia || current.nome;
+  function makePhotoFrame(photo, product, option, lazy = false) {
+    const color = photo.cor || option?.cor || product.cor || 'eee7d9';
+    const label = photo.alt || photo.foto || photo.referencia || option?.referencia || product.nome;
     const image = document.createElement('img');
     image.src = photo.imagem || `https://placehold.co/800/${color}/25392e?text=${encodeURIComponent(label)}&font=roboto`;
     image.alt = photo.imagem ? label : `Foto em breve: ${label}`;
     image.width = photo.largura || 800;
     image.height = photo.altura || 800;
     image.decoding = 'async';
+    if (lazy) image.loading = 'lazy';
     const frame = document.createElement('div');
     frame.className = 'photo-frame';
     frame.style.backgroundColor = `#${color}`;
@@ -268,6 +384,13 @@
       frame.append(badge);
     }
     imageFallback(image);
+    return frame;
+  }
+
+  function getSlideFrame(index) {
+    if (slideFrames.has(index)) return slideFrames.get(index);
+    const { option, photo } = slides[index];
+    const frame = makePhotoFrame(photo, current, option);
     slideFrames.set(index, frame);
     return frame;
   }
@@ -341,7 +464,7 @@
         [following, getSlideFrame(following)]
       ]);
     }
-    [...galleryDots.children].forEach((button, i) => button.setAttribute('aria-pressed', String(i === activeSlide)));
+    indicatePhoto(galleryDots, galleryCounter, activeSlide);
     galleryStatus.textContent = `Foto ${activeSlide + 1} de ${slides.length}`;
   }
 
@@ -360,7 +483,11 @@
     current = products.get(id);
     lastTrigger = trigger;
     slideFrames.clear();
-    document.getElementById('dialog-details').open = false;
+    const facts = document.getElementById('dialog-details');
+    facts.open = false;
+    facts.hidden = Boolean(current.paginaProduto);
+    productPageLink.hidden = !current.paginaProduto;
+    productPageLink.removeAttribute('href');
     document.getElementById('dialog-title').textContent = current.nome;
     document.getElementById('dialog-description').textContent = current.descricao || '';
     document.getElementById('dialog-disclaimer').textContent = current.taxaArte ? `+ ${money(current.taxaArte)} ${current.taxaArteDescricao || 'por arte'}.` : '';
@@ -370,15 +497,16 @@
     document.getElementById('variant-field').hidden = options.length < 2;
     const card = trigger.closest('.product-card');
     const anchor = document.getElementById(window.location.hash.slice(1));
-    const anchoredId = anchor?.closest('.product-card') === card
+    const anchoredId = card && anchor?.closest('.product-card') === card
       ? anchor.dataset.anchorVariant || (anchor === card && card.dataset.variantId)
       : null;
     variant.value = anchoredId || (current.fotoGeral ? '' : chosenId);
     flavor.replaceChildren();
     delete flavor.dataset.variantKey;
-    slides = buildSlides();
+    slides = buildSlides(current);
     const multiplePhotos = slides.length > 1;
-    galleryArrows.hidden = galleryDots.hidden = galleryStatus.hidden = !multiplePhotos;
+    galleryArrows.hidden = galleryDots.hidden = galleryStatus.hidden = galleryCounter.hidden = !multiplePhotos;
+    galleryDots.dataset.firstNormal = "0";
     galleryDots.replaceChildren(...(multiplePhotos ? slides : []).map(({ option }, index) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -386,11 +514,40 @@
       button.addEventListener('click', () => showSlide(index));
       return button;
     }));
-    showSelection();
+    const track = card?.querySelector('.product-photos');
+    const cardSlide = track && cardGalleries.get(track)?.[cardPhotoIndex(track) - 1];
+    const photoIndex = cardSlide ? slides.findIndex(slide => slide.photo === cardSlide.photo && slide.option === cardSlide.option) : -1;
+    if (photoIndex >= 0) showSlide(photoIndex);
+    else showSelection();
     dialog.showModal();
     dialog.scrollTop = 0;
   }
-  document.querySelectorAll('[data-open-product]').forEach(button => button.addEventListener('click', () => openProduct(button.dataset.openProduct, button, button.dataset.variantId)));
+  for (const trigger of document.querySelectorAll('[data-open-product]')) {
+    const link = trigger.matches('a');
+    if (link) {
+      trigger.setAttribute('aria-haspopup', 'dialog');
+      trigger.setAttribute('aria-controls', 'product-dialog');
+    }
+    trigger.addEventListener('click', event => {
+      if (link && (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)) return;
+      if (link) event.preventDefault();
+      openProduct(trigger.dataset.openProduct, trigger, trigger.dataset.variantId);
+    });
+  }
+  for (const card of cards) {
+    const trigger = card.querySelector('.product-open');
+    const track = card.querySelector('.product-photos');
+    const dots = card.querySelector('.product-photo-dots');
+    const counter = card.querySelector('.photo-counter');
+    track.addEventListener('scroll', () => {
+      if (!dots.hidden) indicatePhoto(dots, counter, cardPhotoIndex(track));
+    }, { passive: true });
+    card.addEventListener('click', event => {
+      if (!event.target.closest('a, button, input, select, summary')) trigger.click();
+    });
+    renderCardGallery(card);
+  }
+  mobilePhotos.addEventListener('change', () => cards.forEach(renderCardGallery));
   variant.addEventListener('change', showSelection);
   flavor.addEventListener('change', showSelection);
   galleryArrows.querySelector('.gallery-prev').addEventListener('click', () => showSlide(activeSlide - 1));

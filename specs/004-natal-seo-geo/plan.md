@@ -323,18 +323,18 @@ HTML estático sem JavaScript exige rebuild para remoção definitiva.
 Nenhuma violação da constituição. O pequeno módulo e relatório de revisão
 reutilizam Node nativo; sem nova infraestrutura ou dependência de runtime.
 
-### Grade do catálogo: quatro colunas e duas no celular
+### Grade do catálogo e galeria no celular
 
-Alterar product-grid/company-grid no CSS existente: duas colunas como base,
-quatro a partir de 1024px. Em telas estreitas, reduzir espaçamentos e permitir
-quebras em nomes/ações, preservando conteúdo e alvos de toque. Validar as cinco
-rotas, valores e fluxos existentes; relacionados mantêm seu formato compacto.
+Usar uma, duas e quatro colunas a partir dos pontos de 760px e 1024px. No
+celular, usar rolagem horizontal nativa com encaixe por foto e bolinhas. Montar
+as fotos adicionais a partir das mesmas opções do modal, com carga adiada.
 
-### Foto e agrupamento corporativo
+### Ação do card e agrupamento corporativo
 
-Reutilizar data-open-product no botão transparente que cobre somente a foto.
-Preservar foco/modal sem criar listener no card ou mudar pedidos. Ocultar apenas
-o botão sem scripts, mantendo a foto abaixo dele e os detalhes HTML.
+Mostrar Ver opções e encaminhar o toque no card ao mesmo botão. A rolagem
+horizontal usa o gesto nativo sem abrir a janela. Sem scripts, Ver opções
+abre o painel com versões e pedidos. Os relacionados preservam o link de
+navegação e abrem a janela quando o JavaScript está disponível.
 Agrupamento visual da coleção/corporativo usa publicos:corporativo para reunir
 os três itens sem mudar tipoProduto, famílias ou gates de publicação. Preservar
 âncoras dos grupos movidos. Taxa curta vem de natal.json; condições completas
@@ -342,11 +342,13 @@ permanecem no cadastro e são renderizadas no details nativo.
 
 ### Detalhes da janela e cursor
 
-Usar pointer no botão sobre a foto. Com js-ready, ocultar os detalhes do card;
-sem scripts, preservá-los como alternativa nativa. Na janela, preencher um
-details a partir dos nós canônicos da versão do card, sem innerHTML novo,
+Com js-ready, ocultar o painel nativo que serve como alternativa no card.
+Na janela, preencher os detalhes a partir do HTML da versão do card ou do
+template do item relacionado, sem innerHTML novo,
 removendo apenas os links de recheios já cobertos pelo seletor. Atualizar o
-conteúdo ao trocar versão e recolher o menu ao abrir um item.
+conteúdo ao trocar versão e recolher o menu ao abrir um item. Exibir a ação
+secundária para a página própria quando o gerador emitir a rota, passando o
+modelo escolhido. O pedido no WhatsApp é a ação principal do modal.
 
 ### Hero das páginas de Natal
 

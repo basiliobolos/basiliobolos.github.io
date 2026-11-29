@@ -208,8 +208,15 @@ function testar() {
     }
     const primaryIds = new Set(ctx.produtosPrincipais.map(p => p.id));
     check(ctx.itensRelacionados.every(item => !primaryIds.has(item.produto.id)), 'Relacionado não repete principal');
-    const nav = html.match(/<nav class="selection-links"[^>]*>(.*?)<\/nav>/s)[1];
-    check((nav.match(/<a /g) || []).length === (ctx.pagina.linksIds || []).length, 'Somente links escolhidos na navegação');
+    check(!html.includes('class="selection-links"'), 'Abertura do catálogo sem atalhos de categorias');
+  }
+  const paginasDeProduto = executarGerador(vigente, site, { preview: true });
+  const itensDoHub = dataHtml(paginasDeProduto.get('natal/index.html')).produtos;
+  for (const { id, paginaProduto } of itensDoHub) {
+    const arquivo = `natal/${id}/index.html`;
+    const html = paginasDeProduto.get(arquivo);
+    check(paginaProduto === `/natal/${id}/` && html?.includes(`data-product-page="${id}"`), `${id}: página própria ligada ao botão do modal`);
+    check(html.includes('content="noindex, nofollow"') && !publicado.has(arquivo), 'Página individual só existe na prévia e fica fora da busca');
   }
   const badLinks = clone(real); badLinks.paginas[0].linksIds.push('pagina-ausente');
   rejects(() => executarGerador(badLinks, site), /linksIds/);
