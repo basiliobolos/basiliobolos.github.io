@@ -41,7 +41,7 @@ function conferirRevisao(revisao, esperado, ano, where, errors, now) {
   }
 }
 function normalizarProduto(p) {
-  const common = ['conservacao', 'validade', 'alergenicos', 'cobertura', 'opcoes', 'embalagem', 'conteudoEmbalagem', 'personalizacao', 'minimo', 'prazo'];
+  const common = ['conservacao', 'validade', 'consumoSugerido', 'alergenicos', 'cobertura', 'opcoes', 'embalagem', 'conteudoEmbalagem', 'personalizacao', 'minimo', 'prazo'];
   return { ...p, familias: p.familias || [p.tipoProduto], publicos: p.publicos || [],
     variantes: (p.variantes || []).map(v => ({ ...Object.fromEntries(common.filter(k => p[k] !== undefined).map(k => [k, p[k]])), nome: v.nome || v.referencia, ...v })),
     ...(p.sabores ? { sabores: p.sabores.map(s => ({ ...s })) } : {}) };

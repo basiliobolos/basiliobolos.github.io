@@ -218,7 +218,21 @@
   }
 
 
+  function setupPhotoLightbox(lightbox) {
+    if (typeof lightbox?.showModal !== 'function') return null;
+    const enlarged = lightbox.querySelector('img');
+    lightbox.addEventListener('click', event => {
+      if (event.target === lightbox) lightbox.close();
+    });
+    return (source, alt) => {
+      enlarged.src = source;
+      enlarged.alt = alt;
+      lightbox.showModal();
+    };
+  }
+
   const catalog = document.getElementById('natal-data');
+  const openPhotoLightbox = setupPhotoLightbox(document.getElementById('natal-photo-lightbox') || document.getElementById('kit-lightbox'));
   if (!catalog) {
     const selection = new URLSearchParams(window.location.search);
     const modelo = selection.get('modelo');
@@ -241,22 +255,15 @@
       dots.replaceChildren(...Array.from(track.children, () => document.createElement('span')));
       observePhotoStrip(track, dots, counter);
     }
-    const lightbox = document.getElementById('natal-photo-lightbox') || document.getElementById('kit-lightbox');
-    if (typeof lightbox?.showModal === 'function') {
-      const enlarged = lightbox.querySelector('img');
+    if (openPhotoLightbox) {
       for (const link of document.querySelectorAll('[data-natal-lightbox], [data-kit-photo]')) {
         link.setAttribute('aria-haspopup', 'dialog');
         link.addEventListener('click', event => {
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
-          enlarged.src = link.href;
-          enlarged.alt = link.querySelector('img').alt;
-          lightbox.showModal();
+          openPhotoLightbox(link.href, link.querySelector('img').alt);
         });
       }
-      lightbox.addEventListener('click', event => {
-        if (event.target === lightbox) lightbox.close();
-      });
     }
     document.body.classList.add('js-ready');
     return;
@@ -272,6 +279,7 @@
   const flavor = document.getElementById('flavor-select');
   const gallery = document.getElementById('dialog-image');
   const galleryPhoto = document.getElementById('dialog-photo');
+  const galleryZoom = document.getElementById('gallery-zoom');
   const galleryDots = document.getElementById('gallery-dots');
   const galleryArrows = document.getElementById('gallery-arrows');
   const galleryStatus = document.getElementById('gallery-status');
@@ -281,7 +289,7 @@
   galleryCounter.className = 'photo-counter';
   galleryCounter.hidden = true;
   galleryCounter.setAttribute('aria-hidden', 'true');
-  galleryPhoto.append(galleryTrack, galleryCounter);
+  galleryPhoto.prepend(galleryTrack, galleryCounter);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const cardGalleries = new WeakMap();
   const money = value => value == null ? 'Sob consulta' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
@@ -343,7 +351,7 @@
     }, { once: true });
     if (image.complete && !image.naturalWidth) image.dispatchEvent(new Event('error'));
   }
-  document.querySelectorAll('img').forEach(imageFallback);
+  document.querySelectorAll('img[src]').forEach(imageFallback);
 
   function renderCardGallery(card) {
     const track = card.querySelector('.product-photos');
@@ -441,7 +449,7 @@
     element.querySelector('strong').textContent = value;
   }
 
-  function updateDetails(option, selectedFlavor) {
+  function updateModalSelection(option, selectedFlavor) {
     const reference = selectedFlavor?.referencia || option?.referencia;
     const price = document.getElementById('dialog-price');
     setPrice(price.querySelector('.product-price'), option ? variantPrice(option) : current.cardPrice);
@@ -477,19 +485,6 @@
       const query = selection.toString();
       productPageLink.href = current.paginaProduto + (query ? `?${query}` : '');
     }
-
-    const detailBody = document.getElementById('dialog-details-body');
-    if (!option) {
-      const summary = document.createElement('p');
-      summary.textContent = current.detalhes || current.descricao || '';
-      detailBody.replaceChildren(summary);
-      return;
-    }
-    const source = lastTrigger.closest('.product-card') || lastTrigger.querySelector('template').content;
-    const detailSource = source.querySelector(`[data-details-variant="${option.id}"] .details-body`);
-    const copy = detailSource.cloneNode(true);
-    copy.querySelectorAll('.flavor-links, .fallback-order').forEach(node => node.remove());
-    detailBody.replaceChildren(...copy.childNodes);
   }
 
   function buildSlides(product) {
@@ -591,14 +586,15 @@
     settleGallery();
     touchStart = null;
     activeSlide = next;
-    const { option, flavorIds } = slides[activeSlide];
+    const { option, photo, flavorIds } = slides[activeSlide];
+    galleryZoom.hidden = !openPhotoLightbox || !photo.imagem;
     const selectedFlavor = option ? selectOption(option, flavorIds) : null;
     if (!option) {
       variant.value = '';
       flavor.value = '';
       document.getElementById('flavor-field').hidden = true;
     }
-    updateDetails(option, selectedFlavor);
+    updateModalSelection(option, selectedFlavor);
 
     if (shouldSlide) {
       const incoming = placeNeighbor(activeSlide, direction);
@@ -638,9 +634,6 @@
     current = products.get(id);
     lastTrigger = trigger;
     slideFrames.clear();
-    const facts = document.getElementById('dialog-details');
-    facts.open = false;
-    facts.hidden = Boolean(current.paginaProduto);
     productPageLink.hidden = !current.paginaProduto;
     productPageLink.removeAttribute('href');
     document.getElementById('dialog-title').textContent = current.nome;
@@ -718,6 +711,13 @@
     event.preventDefault();
     showSlide(activeSlide + (event.key === 'ArrowRight' ? 1 : -1));
     if (galleryDots.contains(event.target)) galleryDots.children[activeSlide].focus();
+  });
+  galleryPhoto.addEventListener('click', event => {
+    if (galleryZoom.hidden || (!activeFrame?.contains(event.target) && !galleryZoom.contains(event.target))) return;
+    const image = activeFrame.querySelector('img');
+    if (image.style.visibility === 'hidden') return;
+    galleryZoom.focus({ preventScroll: true });
+    openPhotoLightbox(image.currentSrc || image.src, image.alt);
   });
   galleryPhoto.addEventListener('touchstart', event => {
     settleGallery();

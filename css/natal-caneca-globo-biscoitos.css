@@ -57,7 +57,8 @@
 }
 
 .kit-description { max-width: 42ch; font-size: .96rem; line-height: 1.6; }
-.kit-pickup { grid-area: pickup; border-top: 1px solid var(--line); font-size: .88rem; }
+.kit-info { grid-area: pickup; }
+.kit-pickup { border-top: 1px solid var(--line); font-size: .88rem; }
 
 .kit-pickup summary {
   display: flex;

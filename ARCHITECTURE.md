@@ -138,9 +138,9 @@ rotas e contato geral, removendo pedidos da campanha; exige novo build e publica
 
 Coleções usam CollectionPage/ItemList sem ofertas. As famílias permanentes também
 usam CollectionPage: seus antigos AggregateOffer misturavam modelos ou unidades.
-As páginas individuais de produto usam o mesmo cadastro da coleção e ficam disponíveis
-com noindex em `NATAL_PREVIEW=1`. O build público não gera essas rotas nem as inclui
-no sitemap.
+As páginas individuais usam o mesmo cadastro da coleção. O build normal gera as rotas
+quando a coleção está pública. O modal liga cada item a sua página e preserva modelo
+e recheio selecionados. As rotas individuais usam noindex e ficam fora do sitemap.
 Coordenadas antigas foram centralizadas em site.json como pendentes e não são
 anunciadas até confirmação. Horários especiais vêm da mesma fonte oficial.
 

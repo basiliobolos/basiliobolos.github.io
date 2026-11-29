@@ -396,6 +396,32 @@
   box-shadow: 0 25px 90px #0b241a40;
 }
 .natal dialog::backdrop { background: #122d24a8; backdrop-filter: blur(4px); }
+.cookie-zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--pine);
+  background: var(--paper);
+  box-shadow: 0 2px 8px #173e3220;
+}
+
+.cookie-zoom svg { width: 17px; height: 17px; }
+
+.cookie-lightbox {
+  width: min(800px, calc(100% - 28px), calc(100dvh - 28px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+}
+
+.cookie-lightbox img { display: block; width: 100%; height: auto; }
 .natal .icon-button { width: 40px; height: 40px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 8px; border: 1px solid #d5dacd; border-radius: 3px; color: var(--pine); background: transparent; }
 .natal .icon-button:hover { background: var(--pine-light); }
 .natal .icon-button svg { width: 20px; height: 20px; }
@@ -405,6 +431,10 @@
 .natal .dialog-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 23px; }
 .natal .dialog-image { min-width: 0; }
 .natal #dialog-photo { position: relative; aspect-ratio: 1; margin-inline: auto; overflow: hidden; border-radius: 3px; }
+.natal #gallery-zoom { z-index: 1; width: 44px; height: 44px; padding: 0; border: 0; cursor: zoom-in; }
+.natal #gallery-zoom:hover { background: var(--pine-light); }
+.natal #dialog-photo:has(#gallery-zoom:not([hidden])) img { cursor: zoom-in; }
+.natal #dialog-photo:has(.photo-frame:not([aria-hidden]) .photo-fallback) #gallery-zoom { display: none; }
 .natal .gallery-track { position: absolute; inset: 0; }
 .natal .gallery-track > .photo-frame { position: absolute; inset: 0 auto 0 0; width: 100%; }
 .natal .dialog-image img { display: block; object-fit: contain; }
@@ -420,6 +450,8 @@
 .natal .gallery-dots button::before { content: ""; }
 .natal #product-options { min-width: 0; display: flex; flex-direction: column; gap: 17px; }
 .natal .dialog-actions { display: grid; gap: 8px; }
+.natal #dialog-product-page { min-height: 44px; justify-self: center; padding-inline: 8px; color: var(--pine); }
+.natal #dialog-product-page svg { width: 16px; height: 16px; }
 .natal .dialog-description { color: var(--muted); font-size: .85rem; line-height: 1.65; }
 .natal .dialog-price { padding-top: 8px; border-top: 1px solid var(--line); }
 .natal .dialog-price small { font-size: .8rem; }
@@ -465,13 +497,14 @@
   .natal .dialog-grid { gap: 10px; padding: 12px; }
   .natal .gallery-frame { display: grid; align-items: center; min-height: 132px; }
   .natal #dialog-photo { width: min(100%, 260px, 27dvh); }
+  .natal #gallery-zoom svg { width: 8px; height: 8px; }
+  .natal #gallery-zoom { right: 6px; bottom: 6px; width: 28px; height: 28px; }
   .natal #product-options { gap: 6px; }
   .natal .dialog-grid .field-group { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); align-items: center; gap: 6px; }
   .natal .dialog-grid .field-group label { margin: 0; }
   .natal .dialog-grid h2 { font-size: clamp(1.05rem, 4vw, 1.35rem); }
   .natal .dialog-description { font-size: .78rem; line-height: 1.4; }
   .natal .dialog-image .gallery-status { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .natal #dialog-details { margin-top: 0; }
   .natal .footer-bar { flex-direction: column; padding-right: 0; padding-bottom: 55px; gap: 16px; }
   .natal .footer-note { justify-content: center; text-align: center; }
   .natal .footer-legal-links { justify-content: center; }

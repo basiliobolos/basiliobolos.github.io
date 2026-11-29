@@ -78,11 +78,11 @@ const { renderProdutoNatal, renderProdutoNatalDetalhado, renderBiscoitoCarimbado
 // Validar antes de limpar/escrever dist: build rejeitado não produz artefato publicável.
 const natalRegistro = natalCatalogo.criarRegistro(natal, site);
 const natalPreview = process.env.NATAL_PREVIEW === '1';
-const natalProductLayouts = new Set((process.env.NATAL_PRODUCT_LAYOUTS || '').split(',').map(id => id.trim()).filter(Boolean));
+const natalProductLayouts = new Set((natalPreview ? process.env.NATAL_PRODUCT_LAYOUTS || '' : '').split(',').map(id => id.trim()).filter(Boolean));
 const natalPublico = natalPreview ? [] : natalRegistro.filter(ctx => ctx.publico);
 const colecao = natalRegistro.find(ctx => ctx.pagina.id === 'colecao');
-const produtosDaPrevia = natalPreview ? colecao?.produtosPrincipais || [] : [];
-const rotasDeProduto = new Map(produtosDaPrevia.map(produto => [produto.id, `/natal/${produto.id}/`]));
+const produtosComPagina = colecao && (natalPreview || colecao.publico) ? colecao.produtosPrincipais : [];
+const rotasDeProduto = new Map(produtosComPagina.map(produto => [produto.id, `/natal/${produto.id}/`]));
 const rotasDeColecao = new Set(natalRegistro.map(ctx => ctx.pagina.rota));
 for (const rota of rotasDeProduto.values()) {
   if (rotasDeColecao.has(rota)) throw new Error(`Rota de produto de Natal já em uso: ${rota}`);
@@ -1639,8 +1639,23 @@ function natalValorTexto(value) {
   return Object.entries(value).filter(([key]) => !['estado', 'refrigeracao', 'segueRecheio'].includes(key)).map(([key, field]) => `${labels[key] === '' ? '' : `${labels[key] || key}: `}${natalValorTexto(field)}`).join('; ');
 }
 
+function natalConsumoSugerido(variacao) {
+  const consumo = variacao.consumoSugerido;
+  if (consumo) return consumo.texto || (consumo.marcoInicial ? natalValorTexto(consumo) : consumo.dias + ' dias');
+  return variacao.validade?.tipo === 'consumo-sugerido' ? natalValorTexto(variacao.validade) : '';
+}
+
+function natalDetalhesConsumo(produto, classe = 'cookie-extra') {
+  const consumo = natalConsumoSugerido(produto);
+  if (!consumo) return '';
+  return `<details class="${classe}">
+          <summary>${natalIcon('list')} Detalhes ${natalIcon('chevron')}</summary>
+          <p><strong>Consumo sugerido:</strong> ${esc(consumo)}</p>
+        </details>`;
+}
+
 function natalCondicoes(produto, variacao, corporativo) {
-  const fields = [['Embalagem', variacao.embalagem], ['Conteúdo', variacao.conteudoEmbalagem], ['Opções', variacao.opcoes], ['Cobertura', variacao.cobertura], ['Personalização', variacao.personalizacao], ['Mínimo', variacao.minimo || (corporativo ? { mensagem: 'Quantidade mínima sob consulta.' } : null)], ['Prazo', variacao.prazo || (corporativo ? { mensagem: 'Prazo de produção sob consulta.' } : null)], ['Conservação', variacao.conservacao], [variacao.validade?.tipo === 'consumo-sugerido' ? 'Consumo sugerido' : 'Validade', variacao.validade], ['Alérgenos', variacao.alergenicos]];
+  const fields = [['Embalagem', variacao.embalagem], ['Conteúdo', variacao.conteudoEmbalagem], ['Opções', variacao.opcoes], ['Cobertura', variacao.cobertura], ['Personalização', variacao.personalizacao], ['Mínimo', variacao.minimo || (corporativo ? { mensagem: 'Quantidade mínima sob consulta.' } : null)], ['Prazo', variacao.prazo || (corporativo ? { mensagem: 'Prazo de produção sob consulta.' } : null)], ['Conservação', variacao.conservacao], ['Validade', variacao.validade?.tipo === 'consumo-sugerido' ? null : variacao.validade], ['Consumo sugerido', natalConsumoSugerido(variacao)], ['Alérgenos', variacao.alergenicos]];
   const composition = (produto.componentes || []).map(c => `${c.quantidade == null ? 'Quantidade sob consulta' : c.quantidade} ${c.unidade}: ${c.nome || natal.produtos.find(other => other.id === c.produtoId)?.nome || c.produtoId}`);
   return (composition.length ? `<p><strong>Composição:</strong> ${composition.map(esc).join('; ')}.</p>` : '') + fields.filter(([, value]) => value).map(([label, value]) => `<p><strong>${label}:</strong> ${esc(natalValorTexto(value))}</p>`).join('');
 }
@@ -1704,10 +1719,13 @@ function renderKitCanecaBiscoitos(ctx, produto) {
             </div>
           </${checkoutTag}>
         </section>
-        <details class="kit-pickup">
-          <summary>${icon('pin')} Retirada em ${esc(site.endereco.cidade)} ${icon('chevron')}</summary>
-          <p>${esc(site.politicas.retirada)}</p>
-        </details>
+        <div class="kit-info">
+          ${natalDetalhesConsumo(produto, 'kit-pickup')}
+          <details class="kit-pickup">
+            <summary>${icon('pin')} Retirada em ${esc(site.endereco.cidade)} ${icon('chevron')}</summary>
+            <p>${esc(site.politicas.retirada)}</p>
+          </details>
+        </div>
       </div>
       ${capa.imagem ? `<dialog class="kit-lightbox" id="kit-lightbox" aria-label="Foto do kit">
         <form method="dialog"><button class="icon-button dialog-close" aria-label="Fechar foto" autofocus>${icon('close')}</button></form>
@@ -1802,6 +1820,7 @@ function renderBiscoitoSaquinhoPiloto(ctx, produto) {
           </div>
           ${minimo ? `<p class="fee-note">${esc(minimo)}</p>` : ''}
         </${formTag}>
+        ${natalDetalhesConsumo(produto)}
         <details class="cookie-extra">
           <summary>${natalIcon('pin')} Retirada em ${esc(site.endereco.cidade)} ${natalIcon('chevron')}</summary>
           <p>${esc(site.politicas.retirada)}</p>
@@ -1907,7 +1926,7 @@ function renderNatal(ctx, paginasProduto) {
     const anchors = p.variantes.flatMap((option, index) => [
       ...(index === 0 ? [] : [cardIdFor(p, index)]), ...(option.ancorasLegadas || [])
     ].map(anchor => `<span class="catalog-anchor" id="${esc(anchor)}" data-anchor-variant="${esc(option.id)}"></span>`)).join('');
-    const details = p.variantes.map(option => `<details class="product-details" data-details-variant="${esc(option.id)}"${p.variantes.length === 1 ? ' open' : ''}><summary>${esc(option.nome)}</summary><div class="details-body">${detalhesVersao(p, option)}<p class="fallback-order">${priceMarkup(priceFor(option))} ${orderLink(p, option)}</p>${p.sabores ? `<ul class="flavor-links">${flavorsFor(p, option).map(flavor => `<li>${ctx.encerrada ? esc(flavor.nome) : orderLink(p, option, flavor)}</li>`).join('')}</ul>` : ''}</div></details>`).join('');
+    const details = p.variantes.map(option => `<details class="product-details"><summary>${p.variantes.length === 1 ? 'Detalhes' : `Detalhes · ${esc(option.nome)}`}</summary><div class="details-body">${detalhesVersao(p, option)}<p class="fallback-order">${priceMarkup(priceFor(option))} ${orderLink(p, option)}</p>${p.sabores ? `<ul class="flavor-links">${flavorsFor(p, option).map(flavor => `<li>${ctx.encerrada ? esc(flavor.nome) : orderLink(p, option, flavor)}</li>`).join('')}</ul>` : ''}</div></details>`).join('');
     return `<article class="product-card" id="${cardId}" data-product="${p.id}" data-variant-id="${v.id}" data-families="${p.familias.join(' ')}">
       <span class="catalog-anchor" id="${natalCatalogo.ancoraProduto(p)}"></span>${anchors}${media}
       <div class="product-content">
@@ -1961,7 +1980,6 @@ function renderNatal(ctx, paginasProduto) {
       ${p.variantes.slice(1).map(option => `<span class="catalog-anchor" id="${natalCatalogo.ancoraVersao(p, option)}"></span>`).join('')}
       ${photo(v.alt || v.foto || v.referencia, v.cor || p.cor, false, v.imagem, v.largura, v.altura)}
       <div class="related-copy"><h3>${esc(v.referencia)}</h3><p class="product-price">${priceMarkup(priceFor(v))}</p>${priceNotes(p)}<span class="related-action">${opcoesLabel}</span></div>
-      <template>${p.variantes.map(option => `<div data-details-variant="${esc(option.id)}"><div class="details-body">${detalhesVersao(p, option)}</div></div>`).join('')}</template>
     </a>`).join('')}</div></div></section>` : '';
   return `<!doctype html><html lang="pt-BR"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1995,7 +2013,11 @@ function renderNatal(ctx, paginasProduto) {
     ${privacyBanner()}
     <dialog class="product-dialog" id="product-dialog" aria-labelledby="dialog-title">
       <button class="icon-button dialog-close" type="button" data-close-dialog aria-label="Fechar detalhes" autofocus>${icon('close')}</button>
-      <div class="dialog-grid"><div class="dialog-image" id="dialog-image" role="group" aria-label="Fotos deste produto"><div class="gallery-frame"><div id="dialog-photo"></div><div class="gallery-arrows" id="gallery-arrows" hidden><button class="icon-button gallery-prev" type="button" aria-label="Foto anterior">${icon('chevron')}</button><button class="icon-button gallery-next" type="button" aria-label="Próxima foto">${icon('chevron')}</button></div></div><div class="gallery-dots" id="gallery-dots" hidden></div><p class="gallery-status" id="gallery-status" aria-live="polite" hidden></p></div><div id="product-options"><h2 id="dialog-title"></h2><p class="dialog-description" id="dialog-description"></p><div class="field-group" id="variant-field"><label for="variant-select">Versão</label><select id="variant-select"></select></div><div class="field-group" id="flavor-field" hidden><label for="flavor-select">Sabor</label><select id="flavor-select"></select></div><div class="dialog-price" id="dialog-price" aria-live="polite"><p class="product-price"><small></small> <strong></strong></p><p class="dialog-disclaimer" id="dialog-disclaimer"></p><p class="dialog-disclaimer" id="dialog-minimum" hidden></p></div><div class="dialog-actions"><a class="n-button" id="dialog-order" href="${defaultWa}" target="_blank" rel="noopener">${waIcon}<span>${fullOrderLabel}</span></a><a class="n-button secondary" id="dialog-product-page" hidden>Ver mais detalhes ${icon('arrow')}</a></div><details class="product-details" id="dialog-details"><summary>Detalhes</summary><div class="details-body" id="dialog-details-body"></div></details></div></div></dialog>
+      <div class="dialog-grid"><div class="dialog-image" id="dialog-image" role="group" aria-label="Fotos deste produto"><div class="gallery-frame"><div id="dialog-photo"><button class="cookie-zoom" id="gallery-zoom" type="button" aria-label="Ampliar foto" aria-haspopup="dialog" aria-controls="natal-photo-lightbox" hidden>${icon('search')}</button></div><div class="gallery-arrows" id="gallery-arrows" hidden><button class="icon-button gallery-prev" type="button" aria-label="Foto anterior">${icon('chevron')}</button><button class="icon-button gallery-next" type="button" aria-label="Próxima foto">${icon('chevron')}</button></div></div><div class="gallery-dots" id="gallery-dots" hidden></div><p class="gallery-status" id="gallery-status" aria-live="polite" hidden></p></div><div id="product-options"><h2 id="dialog-title"></h2><p class="dialog-description" id="dialog-description"></p><div class="field-group" id="variant-field"><label for="variant-select">Versão</label><select id="variant-select"></select></div><div class="field-group" id="flavor-field" hidden><label for="flavor-select">Sabor</label><select id="flavor-select"></select></div><div class="dialog-price" id="dialog-price" aria-live="polite"><p class="product-price"><small></small> <strong></strong></p><p class="dialog-disclaimer" id="dialog-disclaimer"></p><p class="dialog-disclaimer" id="dialog-minimum" hidden></p></div><div class="dialog-actions"><a class="n-button" id="dialog-order" href="${defaultWa}" target="_blank" rel="noopener">${waIcon}<span>${fullOrderLabel}</span></a><a class="text-link" id="dialog-product-page" hidden>Ver detalhes ${icon('arrow')}</a></div></div></div></dialog>
+    <dialog class="cookie-lightbox" id="natal-photo-lightbox" aria-label="Foto do produto">
+      <form method="dialog"><button class="icon-button dialog-close" aria-label="Fechar foto" autofocus>${icon('close')}</button></form>
+      <img alt="" width="800" height="800">
+    </dialog>
     </body></html>`;
 }
 
@@ -2178,7 +2200,7 @@ const rotasDeProdutoComConteudo = new Map([...rotasDeProduto].filter(([id]) =>
 const layoutLegado = natalProductLayouts.has('legacy');
 const renderDetalhesProduto = layoutLegado ? renderProdutoNatal : renderProdutoNatalDetalhado;
 for (const ctx of natalRegistro) writeFile(`${ctx.pagina.rota.slice(1)}index.html`, renderNatal(ctx, rotasDeProdutoComConteudo));
-for (const produto of produtosDaPrevia) {
+for (const produto of produtosComPagina) {
   const rota = rotasDeProduto.get(produto.id);
   if (!rotasDeProdutoComConteudo.has(produto.id)) {
     writeFile(`${rota.slice(1)}index.html`, paginaProdutoNatal(colecao, produto));
@@ -2195,7 +2217,8 @@ for (const produto of produtosDaPrevia) {
             conteudo: renderBiscoitoCarimbado(produto, {
               esc, site, waHref, waIcon, encerrada: colecao.encerrada,
               icon: natalIcon, preco: natalPrecoExato,
-              ancora: natalCatalogo.ancoraProduto(produto), pedido: mensagemPedidoNatal, ano: natal.ano
+              ancora: natalCatalogo.ancoraProduto(produto), pedido: mensagemPedidoNatal, ano: natal.ano,
+              detalhesConsumo: natalDetalhesConsumo
             })
           })
         : paginaProdutoNatal(colecao, produto, {

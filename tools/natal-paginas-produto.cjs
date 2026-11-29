@@ -70,7 +70,7 @@ function renderProdutoNatal(produto, { esc, site, waHref, waIcon, encerrada, ico
     const detalhamento = variante.detalhes && ![produto.detalhes, produto.descricao].includes(variante.detalhes)
       ? `<p>${esc(variante.detalhes)}</p>` : '';
     const corpo = `<div class="item-modelo-corpo">${detalhamento}${compra(variante, sabores)}
-      ${regras ? `<details class="item-regras"><summary>Condições desta opção</summary>${regras}</details>` : ''}
+      ${regras ? `<details class="item-regras"><summary>Detalhes</summary>${regras}</details>` : ''}
     </div>`;
     return escolherModelo && sabores.length
       ? `<details class="item-modelo" data-page-model="${esc(variante.id)}"${index === 0 ? ' open' : ''}><summary>${resumo}${icon('chevron')}</summary>${corpo}</details>`
@@ -221,8 +221,8 @@ function renderProdutoNatalDetalhado(produto, {
     const nota = notasDoModelo(modelo);
     if (!termos && !nota) return '';
     const copiarNota = `data-cookie-note="${esc(nota)}"`;
-    return `<div data-cookie-conditions-for="${esc(modelo.id)}" ${copiarNota}${index ? ' hidden' : ''}>${termos ? `<details class="cookie-extra" ${kit || corporativo ? 'open' : ''}>
-        <summary>${icon(kit ? 'gift' : 'list')} ${kit ? 'Conteúdo do kit' : 'Detalhes e condições'} ${icon('chevron')}</summary>
+    return `<div data-cookie-conditions-for="${esc(modelo.id)}" ${copiarNota}${index ? ' hidden' : ''}>${termos ? `<details class="cookie-extra">
+        <summary>${icon(kit ? 'gift' : 'list')} Detalhes ${icon('chevron')}</summary>
         ${termos}
       </details>` : ''}</div>`;
   }).join('');
@@ -277,7 +277,7 @@ function renderProdutoNatalDetalhado(produto, {
 }
 
 function renderBiscoitoCarimbado(produto, {
-  esc, site, waHref, waIcon, encerrada, icon, preco, ancora, pedido, ano
+  esc, site, waHref, waIcon, encerrada, icon, preco, ancora, pedido, ano, detalhesConsumo
 }) {
   const vistos = new Set();
   const fotos = [];
@@ -355,6 +355,7 @@ function renderBiscoitoCarimbado(produto, {
     '\n          </div>' +
     (min ? '\n          <p class="fee-note">' + esc(min) + '</p>' : '') +
     '\n        </' + formTag + '>' +
+    '\n        ' + detalhesConsumo(produto) +
     '\n        <details class="cookie-extra">' +
     '\n          <summary>' + icon('pin') + ' Retirada em ' + esc(site.endereco.cidade) + ' ' + icon('chevron') + '</summary>' +
     '\n          <p>' + esc(site.politicas.retirada) + '</p>' +

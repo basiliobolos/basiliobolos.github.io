@@ -79,6 +79,7 @@ function testar() {
   for (const ctx of registro.filter(c => c.publico)) {
     const html = publicado.get(`${ctx.pagina.rota.slice(1)}index.html`);
     check(html.includes('content="index, follow"') && html.includes(ctx.pagina.seo.imagemSocial), 'HTML público indexável com imagem aprovada');
+    check(html.includes('id="dialog-product-page" hidden>Ver detalhes') && !html.includes('id="dialog-details"'), 'Modal liga à página individual');
     check(publicado.get('sitemap.xml').includes(`<loc>${site.url}${ctx.pagina.rota}</loc>`), 'Página pública está no sitemap real');
     check(ctx.itens.every(({ variante }) => variante.imagemProvisoria !== true), 'Versões públicas com imagens definitivas');
     check(html.includes('class="agenda-note"') === ctx.encerrada, 'Aviso no topo somente quando a agenda encerrar');
@@ -216,6 +217,7 @@ function testar() {
   }
   const paginasDeProduto = executarGerador(vigente, site, { preview: true, legacyProductLayouts: true });
   const itensDoHub = dataHtml(local.get('natal/index.html')).produtos;
+  const itensPublicos = new Map(dataHtml(publicado.get('natal/index.html')).produtos.map(p => [p.id, p]));
   const itensComConteudo = new Map(dataHtml(paginasDeProduto.get('natal/index.html')).produtos.map(p => [p.id, p]));
   const pilotoId = 'biscoito-saquinho-decorado';
   const piloto = executarGerador(vigente, site, { preview: true, productLayout: pilotoId });
@@ -230,7 +232,9 @@ function testar() {
     const html = local.get(arquivo);
     check(paginaProduto === rota && html?.includes('<main class='), `${id}: página completa ligada ao catálogo`);
     check(html.includes('<nav id="mainNav"') && html.includes('<footer '), 'Prévia mantém navegação e rodapé');
-    check(html.includes('content="noindex, nofollow"') && !publicado.has(arquivo), 'Página individual só existe na prévia e fica fora da busca');
+    check(html.includes('content="noindex, nofollow"'), 'Página individual da prévia fica fora da busca');
+    check(itensPublicos.get(id)?.paginaProduto === rota && publicado.get(arquivo)?.includes('content="noindex, nofollow"'), `${id}: catálogo público abre a página individual com noindex`);
+    check(!publicado.get('sitemap.xml').includes(`${site.url}${rota}</loc>`) && !previewOutput.has(arquivo), `${id}: rota fora do sitemap e indisponível com a coleção privada`);
     const htmlComConteudo = paginasDeProduto.get(arquivo);
     check(itensComConteudo.get(id)?.paginaProduto === rota && htmlComConteudo?.includes('<main class='), `${id}: prévia anterior continua disponível`);
     check(id === pilotoId ? piloto.get(arquivo) === htmlComConteudo : piloto.get(arquivo).includes('<main id="conteudoPrincipal" tabindex="-1"></main>'), `${id}: seleção explícita só preenche o piloto`);

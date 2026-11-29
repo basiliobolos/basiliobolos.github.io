@@ -365,9 +365,8 @@ conferir contagens derivadas, seleções corretas e exclusão de itens em rascun
 
 - Mostrar Ver opções com ícone de lista em cada card. Foto, título, preço,
   botão e área livre abrem o modal. A ação também funciona por teclado.
-- Destacar o pedido pelo WhatsApp no modal. Incluir Ver mais detalhes quando
-  o produto tiver página própria, com o modelo escolhido. A página piloto
-  da Caneca & globo de biscoitos está disponível na prévia.
+- Destacar o pedido pelo WhatsApp no modal. Abaixo dele, mostrar **Ver detalhes**
+  quando o produto tiver página própria. O link preserva modelo e recheio.
 - Sem JavaScript, oferecer opções e pedidos no card principal e manter o
   link dos relacionados para o card completo.
 - Na coleção e na página corporativa, colocar os cupcakes com logo junto dos
@@ -378,10 +377,9 @@ conferir contagens derivadas, seleções corretas e exclusão de itens em rascun
 
 ### Conteúdo da janela de detalhes
 
-- O card indica a área clicável com o cursor. Quando o produto ainda não
-  tem página própria, a janela mostra o menu de detalhes.
-- O conteúdo acompanha a versão selecionada, preserva todas as condições e
-  começa recolhido ao abrir outro item. Sem scripts, manter detalhes HTML no card.
+- O card indica a área clicável com o cursor. A janela mostra o pedido e o
+  link discreto para a página do produto. As condições ficam na página individual.
+- Sem scripts, manter detalhes HTML no card.
 
 ### Cor do hero na hierarquia de Natal
 

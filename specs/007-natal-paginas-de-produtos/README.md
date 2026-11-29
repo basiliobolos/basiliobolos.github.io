@@ -1,6 +1,6 @@
 # Design das páginas do Natal 2026
 
-As 26 páginas estão disponíveis na prévia. O layout aprovado dos biscoitos no saquinho é a base para as demais páginas. Cada documento guarda o inventário de fotos e a proposta de referência para o produto.
+As 26 páginas estão ligadas ao catálogo pelo link **Ver detalhes** no modal. O layout aprovado dos biscoitos no saquinho é a base para as demais páginas. Cada documento guarda o inventário de fotos e a proposta de referência para o produto.
 
 - [Requisitos](spec.md)
 - [Plano comum](plan.md)

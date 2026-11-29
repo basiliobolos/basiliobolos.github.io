@@ -110,7 +110,9 @@ inferido; o preço informado do kit é sua própria condição comercial.
 
 Conservação/validade e consumo sugerido têm tipo, prazo, marco inicial e texto
 próprios. Podem existir em produto ou versão; versão explícita prevalece, sem
-misturar dados de irmãos. Kit exige regra própria aprovada ou orientação de
+misturar dados de irmãos. `consumoSugerido` aceita `dias`, `marcoInicial` opcional
+ou `texto` e pode coexistir com `validade`. O prazo sugerido aparece em Detalhes,
+fechado por padrão. Kit exige regra própria aprovada ou orientação de
 consulta explícita; não inferir prazo pelo menor componente nem copiar refrigeração.
 
 Os cupcakes de pasta americana e de chantilly são casos independentes:

@@ -178,6 +178,7 @@ async function pagina(browser, ctx, origin) {
     await page.keyboard.press('Escape');
   }
   const orderInModal = page.locator('#dialog-order');
+  const detailsInModal = page.getByRole('link', { name: 'Ver detalhes', exact: true });
   const openFirstProduct = async () => {
     await card.locator('.product-open').click();
     if (await orderInModal.getAttribute('aria-disabled') === 'true') await page.locator('#variant-select').selectOption(first.variante.id);
@@ -190,12 +191,12 @@ async function pagina(browser, ctx, origin) {
   await popup.waitForLoadState('domcontentloaded');
   check(popup.url() === await orderInModal.getAttribute('href'), 'Clique nativo no modal abre URL exata em aba simulada');
   await popup.close();
-  await page.locator('#dialog-details summary').click();
-  check(await page.locator('#dialog-details-body').isVisible(), 'Detalhes nativos dentro da janela da foto');
+  check(await detailsInModal.isVisible() && await page.locator('#product-dialog details').count() === 0, 'Modal usa link para a página do item');
+  check((await detailsInModal.boundingBox()).y >= (await orderInModal.boundingBox()).y + (await orderInModal.boundingBox()).height, 'Ver detalhes fica abaixo do pedido');
   await page.keyboard.press('Escape');
   await card.locator('.product-open').focus(); await page.keyboard.press('Enter');
   check(await page.locator('#product-dialog').isVisible(), 'Modal por teclado');
-  check(!await page.locator('#dialog-details').evaluate(el => el.open), 'Menu volta recolhido ao reabrir a janela');
+  check(await detailsInModal.isVisible(), 'Ver detalhes fica disponível ao abrir por teclado');
   await page.keyboard.press('Escape');
   await page.locator('#product-search').fill('zzzzzz');
   check(await page.locator('#empty-state').isVisible(), 'Busca vazia');
@@ -340,11 +341,22 @@ async function pagina(browser, ctx, origin) {
     check(await page.locator('#grupo-cupcakes').count() === 1, 'Âncora anterior do grupo de cupcakes preservada');
   }
   if (ctx.pagina.id === 'corporativo') {
+    const readProductDetails = async () => {
+      const itemPage = await page.context().newPage();
+      try {
+        const href = await detailsInModal.getAttribute('href');
+        check((await itemPage.goto(new URL(href, origin).href)).ok(), 'Página de detalhes responde');
+        const facts = itemPage.locator('[data-cookie-conditions-for]:visible');
+        await facts.locator('summary').click();
+        return await itemPage.locator('main').innerText();
+      } finally {
+        await itemPage.close();
+      }
+    };
     const text = await card.innerText();
     check(!text.includes('Quantidade mínima sob consulta.') && !text.includes('Prazo de produção sob consulta.') && !text.includes('Logo carimbada em relevo'), 'Card corporativo mostra só o essencial');
     await card.locator('.product-open').click();
-    await page.locator('#dialog-details summary').click();
-    const businessDetails = await page.locator('#dialog-details-body').innerText();
+    const businessDetails = await readProductDetails();
     check(businessDetails.includes('Pedido mínimo de 10 unidades.') && businessDetails.includes('Prazo de produção sob consulta.') && businessDetails.includes('Logo carimbada em relevo') && businessDetails.includes('cortador e carimbo'), 'Detalhes informam técnica, mínimo de 10, prazo e composição da taxa');
     check(new URL(await orderInModal.getAttribute('href')).searchParams.get('text').includes('quantidade desejada, data'), 'Orçamento com quantidade e data');
     await page.keyboard.press('Escape');
@@ -356,8 +368,7 @@ async function pagina(browser, ctx, origin) {
     await cupcake.locator('.product-open').click();
     const cupcakeOption = page.locator('#variant-select option');
     check(await cupcakeOption.count() === 1 && await cupcakeOption.getAttribute('value') === 'caixa-1' && !await page.locator('#variant-field').isVisible(), 'Cupcake avulso tem uma única opção');
-    await page.locator('#dialog-details summary').click();
-    const details = await page.locator('#dialog-details-body').innerText();
+    const details = await readProductDetails();
     const order = new URL(await page.locator('#dialog-order').getAttribute('href'));
     check(content.includes('12,00') && content.includes('Caixa a partir de') && !content.includes('por cupcake') && !content.includes('35,00'), 'Cupcake: preço da caixa individual');
     check(details.includes('Quantidade: 1;') && details.includes('topo de papel') && details.includes('Manter na geladeira.') && details.includes('3 dias; após o preparo'), 'Cupcake mantém conteúdo, cobertura e conservação');
@@ -370,8 +381,7 @@ async function pagina(browser, ctx, origin) {
     check(await page.locator('#variant-select').inputValue() === 'biscoitos-natalinos' && await page.locator('#dialog-price strong').textContent() === tubePrice, 'Tubolata abre com os biscoitos redondos e o preço de R$ 27');
     check(await activePhoto.evaluate(async image => { await image.decode(); return image.naturalWidth === 800; }), 'Imagem da tubolata carrega');
     await page.locator('#variant-select').selectOption('tubo');
-    await page.locator('#dialog-details summary').click();
-    const tubeDetails = await page.locator('#dialog-details-body').innerText();
+    const tubeDetails = await readProductDetails();
     check(tubeDetails.includes('papel arroz') && tubeDetails.includes('clientes') && tubeDetails.includes('Quantidade: 4;') && !tubeDetails.includes('35,00'), 'A outra versão mostra quatro biscoitos com logo em papel de arroz');
     check(await page.locator('#dialog-price strong').textContent() === tubePrice, 'Versão de quatro biscoitos também custa R$ 27');
     await page.keyboard.press('Escape');
@@ -425,8 +435,7 @@ async function pagina(browser, ctx, origin) {
     check((await link.locator('.related-action').textContent()).trim() === 'Ver opções', 'Recomendação indica a mesma ação');
     await link.focus(); await page.keyboard.press('Enter');
     check(await page.locator('#product-dialog').isVisible() && await page.locator('#dialog-title').textContent() === related.nome, 'Recomendação abre as opções por teclado');
-    await page.locator('#dialog-details summary').click();
-    check(await page.locator('#dialog-details-body').isVisible(), 'Recomendação traz os detalhes da versão');
+    check(await detailsInModal.isVisible() && (await detailsInModal.getAttribute('href')).startsWith(`/natal/${related.id}/`), 'Recomendação liga à página do produto');
     await page.keyboard.press('Escape');
   }
   if (ctx.pagina.id === 'colecao') {
@@ -625,7 +634,17 @@ async function opcoesNoCelular(browser) {
   check(!await desktop.locator('#product-dialog').isVisible(), 'Seta desktop navega sem abrir o modal');
   await desktopCard.getByRole('button', { name: 'Foto anterior' }).click();
   await desktopCounter.filter({ hasText: /^1\// }).waitFor();
-  check(!await desktop.locator('[data-product="globo-bites"] .product-photo-controls').isVisible(), 'Card de foto única não exibe setas');
+  const onePhoto = desktop.locator('[data-product="globo-bites"]');
+  check(!await onePhoto.locator('.product-photo-controls').isVisible(), 'Card de foto única não exibe setas');
+  await onePhoto.locator('.product-open').click();
+  const zoom = desktop.getByRole('button', { name: 'Ampliar foto' });
+  await zoom.focus();
+  await desktop.keyboard.press('Enter');
+  const enlarged = desktop.locator('#natal-photo-lightbox');
+  check(await enlarged.isVisible(), 'Lupa amplia a foto única por teclado');
+  await desktop.keyboard.press('Escape');
+  check(!await enlarged.isVisible() && await desktop.locator('#product-dialog').isVisible(), 'Escape fecha a ampliação e volta ao modal');
+  check(await zoom.evaluate(el => el === document.activeElement), 'Foco volta à lupa');
   await desktop.close();
 
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -694,12 +713,21 @@ async function opcoesNoCelular(browser) {
   const firstStatus = await status.textContent();
   await swipeLeft(page.locator('#dialog-photo'));
   check(await status.textContent() !== firstStatus, 'Arrastar também muda a foto no modal');
+  const enlargedPhoto = page.locator('#natal-photo-lightbox');
+  check(!await enlargedPhoto.isVisible(), 'Arrastar mantém a ampliação fechada');
+  const active = page.locator('#dialog-photo .photo-frame:not([aria-hidden]) img');
+  const activeSource = await active.getAttribute('src');
+  await active.tap();
+  check(await enlargedPhoto.isVisible() && (await enlargedPhoto.locator('img').getAttribute('src')).endsWith(activeSource), 'Toque amplia a foto atual');
+  await enlargedPhoto.getByRole('button', { name: 'Fechar foto' }).tap();
+  check(!await enlargedPhoto.isVisible() && await page.locator('#product-dialog').isVisible(), 'Fechar a foto mantém as opções abertas');
   check(await indicadorInstagram(page.locator('#gallery-dots')), 'Modal mantém cinco bolinhas normais e pontas pequenas');
   const option = product.variantes.at(-1);
   await page.locator('#variant-select').selectOption(option.id);
   const order = page.locator('#dialog-order');
-  const details = page.getByRole('link', { name: 'Ver mais detalhes' });
+  const details = page.getByRole('link', { name: 'Ver detalhes', exact: true });
   check(await order.isVisible() && await details.isVisible(), 'Pedido e página própria no modal da caneca');
+  check(await page.locator('#product-dialog details').count() === 0, 'Prévia mantém os detalhes na página própria');
   check(new URL(await order.getAttribute('href')).searchParams.get('text').includes(option.referencia), 'WhatsApp leva o modelo escolhido');
   check(await order.evaluate(el => getComputedStyle(el).backgroundColor) !== await details.evaluate(el => getComputedStyle(el).backgroundColor), 'Pedido em destaque no modal');
   await details.click();
@@ -771,7 +799,7 @@ async function paginasIndividuais(browser, origin) {
   await page.locator('[data-product="caneca-mini-chocotone"] .product-open').click();
   await page.locator('#variant-select').selectOption('kit-recheado-caneca-2');
   await page.locator('#flavor-select').selectOption('recheado-prestigio-caneca-2');
-  await page.getByRole('link', { name: 'Ver mais detalhes' }).click();
+  await page.getByRole('link', { name: 'Ver detalhes', exact: true }).click();
   await page.waitForURL(/caneca-mini-chocotone\/\?modelo=kit-recheado-caneca-2&sabor=recheado-prestigio-caneca-2/);
   const recheioVisivel = page.locator('[data-cookie-flavors-for]:visible select');
   const linkPedido = page.locator('[data-cookie-order-link]');

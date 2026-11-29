@@ -71,32 +71,6 @@
   object-position: center;
 }
 
-.cookie-zoom {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  color: var(--pine);
-  background: var(--paper);
-  box-shadow: 0 2px 8px #173e3220;
-}
-
-.cookie-zoom svg { width: 17px; height: 17px; }
-
-.cookie-lightbox {
-  width: min(800px, calc(100% - 28px), calc(100dvh - 28px));
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-}
-
-.cookie-lightbox img { display: block; width: 100%; height: auto; }
 .natal .cookie-gallery-arrows { inset-inline: 12px; }
 .cookie-gallery-counter {
   position: absolute;

@@ -29,8 +29,8 @@ Os valores em pixels de cada documento são larguras de referência do quadro da
 
 1. Esboçar as 26 composições e suas diferenças.
 2. Revisar os documentos em paralelo e consolidar ajustes antes do desenho final.
-3. Gerar todas as páginas e os links de detalhes com `NATAL_PREVIEW=1`. Para comparar com a prévia anterior, use também `NATAL_PRODUCT_LAYOUTS=legacy`. Uma lista de IDs separada por vírgulas permite revisar páginas isoladas.
-4. Manter o modal do catálogo e o consentimento de cookies. A prévia usa noindex e o build público continua sem as rotas individuais.
+3. Gerar as páginas individuais com a coleção pública ou com `NATAL_PREVIEW=1`. Para comparar com a prévia anterior, use também `NATAL_PRODUCT_LAYOUTS=legacy`. Uma lista de IDs separada por vírgulas permite revisar páginas isoladas.
+4. Colocar **Ver detalhes** abaixo do pedido no modal. Usar `noindex` nas páginas individuais e manter essas rotas fora do sitemap.
 5. Validar HTML, teclado, botão, fotos, ordem e ausência de overflow em 390 e 1440 px. Conferir também em 320, 768 e 1024 px, em zoom de 200% e com JavaScript desabilitado.
 
 A revisão dos documentos julga o desenho proposto. Aparência, contraste e fluxos reais serão medidos quando as telas forem implementadas.

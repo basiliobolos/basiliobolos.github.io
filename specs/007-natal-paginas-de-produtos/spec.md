@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Implementar as 26 páginas de produto da coleção na prévia local de Natal. Os [documentos por produto](paginas/) mantêm o inventário de fotos e as propostas de referência.
+Disponibilizar as 26 páginas de produto da coleção no catálogo de Natal e na prévia local. Os [documentos por produto](paginas/) mantêm o inventário de fotos e as propostas de referência.
 
 ## Requisitos
 
@@ -12,4 +12,5 @@ Implementar as 26 páginas de produto da coleção na prévia local de Natal. Os
 - Permitir acesso a todas as fotos sem depender de gesto. Oferecer ampliação e retorno ao controle de origem.
 - Validar a ligação entre opção, fotos, preço e referência de pedido.
 - Usar a capa do card como primeira foto. Manter a mesma ordem de modelos na galeria e nas opções, com seleção sincronizada nos dois sentidos.
-- Ativar as páginas e os links de detalhes do catálogo na prévia local. Manter as rotas de produto fora do build público e da indexação.
+- Gerar as páginas individuais quando a coleção estiver pública ou na prévia local. Manter as rotas fora da indexação e do sitemap.
+- No modal, exibir o link discreto **Ver detalhes** abaixo do pedido. O link abre a página do item com o modelo e o recheio selecionados.

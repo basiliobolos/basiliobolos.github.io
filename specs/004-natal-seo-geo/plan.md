@@ -343,12 +343,10 @@ permanecem no cadastro e são renderizadas no details nativo.
 ### Detalhes da janela e cursor
 
 Com js-ready, ocultar o painel nativo que serve como alternativa no card.
-Na janela, preencher os detalhes a partir do HTML da versão do card ou do
-template do item relacionado, sem innerHTML novo,
-removendo apenas os links de recheios já cobertos pelo seletor. Atualizar o
-conteúdo ao trocar versão e recolher o menu ao abrir um item. Exibir a ação
-secundária para a página própria quando o gerador emitir a rota, passando o
-modelo escolhido. O pedido no WhatsApp é a ação principal do modal.
+No modal, manter o pedido no WhatsApp como ação principal e exibir o link
+**Ver detalhes** abaixo. Gerar a rota individual quando a coleção estiver
+pública ou na prévia local. Passar modelo e recheio selecionados na URL.
+A página do produto exibe as condições e mantém noindex.
 
 ### Hero das páginas de Natal
 
