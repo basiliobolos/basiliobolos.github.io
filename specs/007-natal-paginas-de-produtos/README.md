@@ -1,6 +1,6 @@
 # Design das páginas do Natal 2026
 
-A revisão em paralelo cobriu os resumos das 26 propostas. Cada documento reúne os layouts de desktop e mobile, o inventário de fotos e os ajustes da revisão. A conferência dos arquivos verificou a ordem dos blocos, a descrição, as opções de pedido e as referências das fotos. A prévia desta etapa tem as rotas vazias e deixa os pedidos no catálogo.
+As 26 páginas estão disponíveis na prévia. O layout aprovado dos biscoitos no saquinho é a base para as demais páginas. Cada documento guarda o inventário de fotos e a proposta de referência para o produto.
 
 - [Requisitos](spec.md)
 - [Plano comum](plan.md)

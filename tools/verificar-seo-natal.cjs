@@ -223,15 +223,28 @@ function testar() {
   check(linksDoPiloto.length === 1 && linksDoPiloto[0].paginaProduto === `/natal/${pilotoId}/`, 'Somente o piloto escolhido recebe link no catálogo');
   const htmlPiloto = piloto.get(`natal/${pilotoId}/index.html`);
   check(htmlPiloto.includes('id="natal-photo-lightbox"') && htmlPiloto.includes(vigente.produtos.find(p => p.id === pilotoId).minimo.mensagem), 'Piloto tem ampliação de fotos e pedido mínimo');
-  for (const { id, paginaProduto } of itensDoHub) {
-    const arquivo = `natal/${id}/index.html`;
+  for (const produto of itensDoHub) {
+    const { id, paginaProduto } = produto;
+    const rota = `/natal/${id}/`;
+    const arquivo = `${rota.slice(1)}index.html`;
     const html = local.get(arquivo);
-    check(paginaProduto === null && html?.includes('<main id="conteudoPrincipal" tabindex="-1"></main>'), `${id}: página vazia acessível por rota direta`);
+    check(paginaProduto === rota && html?.includes('<main class='), `${id}: página completa ligada ao catálogo`);
     check(html.includes('<nav id="mainNav"') && html.includes('<footer '), 'Prévia mantém navegação e rodapé');
     check(html.includes('content="noindex, nofollow"') && !publicado.has(arquivo), 'Página individual só existe na prévia e fica fora da busca');
     const htmlComConteudo = paginasDeProduto.get(arquivo);
-    check(itensComConteudo.get(id)?.paginaProduto === `/natal/${id}/` && htmlComConteudo?.includes('<main class='), `${id}: prévia anterior continua disponível`);
-    check(piloto.get(arquivo) === (id === pilotoId ? htmlComConteudo : html), `${id}: só o piloto escolhido recebe conteúdo`);
+    check(itensComConteudo.get(id)?.paginaProduto === rota && htmlComConteudo?.includes('<main class='), `${id}: prévia anterior continua disponível`);
+    check(id === pilotoId ? piloto.get(arquivo) === htmlComConteudo : piloto.get(arquivo).includes('<main id="conteudoPrincipal" tabindex="-1"></main>'), `${id}: seleção explícita só preenche o piloto`);
+    const capa = produto.fotoGeral?.imagem || produto.variantes[0].imagem;
+    check(html.match(/<a class="cookie-photo" href="([^"]+)"/)?.[1] === capa, `${id}: primeira foto igual à capa do catálogo`);
+    if (!['biscoito-saquinho', pilotoId].includes(id)) {
+      const escolhas = [...produto.variantes, ...(produto.sabores || [])];
+      const fotos = new Set([produto.fotoGeral, ...escolhas.flatMap(modelo => [modelo, ...(modelo.galeria || [])])]
+        .map(foto => foto?.imagem).filter(Boolean));
+      check(html.includes('data-cookie-product') && (html.match(/data-cookie-photo-for=/g) || []).length === fotos.size, `${id}: galeria aprovada com todas as fotos únicas`);
+      check([...fotos].every(src => html.includes(`href="${src}" data-natal-lightbox`)), `${id}: todas as fotos podem ser ampliadas`);
+      check(produto.variantes.every(modelo => html.includes(`data-cookie-option="${modelo.id}"`)), `${id}: opções correspondem ao catálogo`);
+      check((produto.sabores || []).every(sabor => html.includes(`<option value="${sabor.id}"`)), `${id}: recheios correspondem ao catálogo`);
+    }
   }
   const multi = executarGerador(vigente, site, { preview: true, productLayout: pilotoId + ',biscoito-saquinho' });
   const multiProducts = dataHtml(multi.get('natal/index.html')).produtos.filter(p => p.paginaProduto);

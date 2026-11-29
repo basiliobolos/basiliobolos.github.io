@@ -708,19 +708,130 @@ async function opcoesNoCelular(browser) {
   await page.close();
 }
 
+async function paginasIndividuais(browser, origin) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(`${origin}/natal/`);
+  await page.waitForSelector('body.js-ready');
+  await page.locator('[data-privacy-reject]').click();
+  const capas = new Map(await page.locator('[data-product]').evaluateAll(cards =>
+    cards.map(card => [card.dataset.product, card.querySelector('.product-media img').getAttribute('src')])
+  ));
+  const produtos = registro.find(ctx => ctx.pagina.id === 'colecao').produtosPrincipais;
+  const track = page.locator('[data-cookie-track]');
+  const esperarFoto = index => page.waitForFunction(expected => {
+    const gallery = document.querySelector('[data-cookie-track]');
+    return Math.round(gallery.scrollLeft / gallery.clientWidth) === expected
+      && gallery.children[expected]?.getAttribute('aria-current') === 'true';
+  }, index);
+  const modeloAtual = () => page.locator('[data-cookie-option]:checked').getAttribute('data-cookie-option');
+  for (const produto of produtos) {
+    const rota = `${origin}/natal/${produto.id}/`;
+    check((await page.goto(rota, { waitUntil: 'domcontentloaded' })).ok(), `${produto.id}: rota acessível`);
+    await page.waitForSelector('body.js-ready');
+    const heading = page.locator('h1');
+    check(await heading.count() === 1 && await heading.textContent() === produto.nome, `${produto.id}: nome do produto`);
+    check(await page.locator('main a[href="/natal/#produto-' + produto.id + '"]').count() === 1, `${produto.id}: retorno ao catálogo`);
+    const fotoPrincipal = track.locator('img').first();
+    check(await fotoPrincipal.evaluate(async image => {
+      await image.decode();
+      return image.naturalWidth > 0 && image.alt.trim().length > 0;
+    }), `${produto.id}: foto principal carrega com descrição`);
+    check(await fotoPrincipal.getAttribute('src') === capas.get(produto.id), `${produto.id}: primeira foto igual à capa do cartão`);
+    const opcoes = await page.locator('[data-cookie-option]').evaluateAll(inputs => inputs.map(input => input.dataset.cookieOption));
+    const fotos = await track.locator('[data-cookie-photo-for]').evaluateAll(slides =>
+      slides.map(slide => slide.dataset.cookiePhotoFor.split(' '))
+    );
+    const ordemDasFotos = fotos.map(([modelo]) => modelo).filter((modelo, index, ids) => index === 0 || ids[index - 1] !== modelo);
+    check(ordemDasFotos[0] === opcoes[0]
+      && ordemDasFotos.every((modelo, index) => index === 0 || opcoes.indexOf(ordemDasFotos[index - 1]) < opcoes.indexOf(modelo)),
+      `${produto.id}: grupos de fotos e opções na mesma ordem`);
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${produto.id}: cabe em ${width}px`);
+      if (![390, 1440].includes(width)) continue;
+      for (const [index, modelos] of fotos.entries()) {
+        await track.evaluate((el, slide) => el.scrollTo({ left: el.clientWidth * slide, behavior: 'instant' }), index);
+        await esperarFoto(index);
+        check(modelos.includes(await modeloAtual()), `${produto.id}: foto ${index + 1} corresponde à opção selecionada a ${width}px`);
+      }
+      for (const modelo of opcoes) {
+        if (await modeloAtual() === modelo) continue;
+        await page.locator('label.cookie-option').filter({ has: page.locator(`[data-cookie-option="${modelo}"]`) }).click();
+        const propria = fotos.findIndex(([dono]) => dono === modelo);
+        const primeira = propria < 0 ? fotos.findIndex(modelos => modelos.includes(modelo)) : propria;
+        await esperarFoto(primeira);
+        check(await modeloAtual() === modelo, `${produto.id}: trocar opção abre a primeira foto correspondente a ${width}px`);
+      }
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${origin}/natal/`);
+  await page.locator('[data-product="caneca-mini-chocotone"] .product-open').click();
+  await page.locator('#variant-select').selectOption('kit-recheado-caneca-2');
+  await page.locator('#flavor-select').selectOption('recheado-prestigio-caneca-2');
+  await page.getByRole('link', { name: 'Ver mais detalhes' }).click();
+  await page.waitForURL(/caneca-mini-chocotone\/\?modelo=kit-recheado-caneca-2&sabor=recheado-prestigio-caneca-2/);
+  const recheioVisivel = page.locator('[data-cookie-flavors-for]:visible select');
+  const linkPedido = page.locator('[data-cookie-order-link]');
+  const textoDoPedido = async () => new URL(await linkPedido.getAttribute('href')).searchParams.get('text');
+  check(await recheioVisivel.inputValue() === 'recheado-prestigio-caneca-2', 'A página recebe modelo e recheio do catálogo');
+  await page.locator('label.cookie-option').filter({ has: page.locator('[data-cookie-option="kit-recheado-caneca-3"]') }).click();
+  const caneca = produtos.find(produto => produto.id === 'caneca-mini-chocotone');
+  const escolha = caneca.sabores.find(sabor => sabor.id === 'recheado-prestigio-caneca-3');
+  check(await recheioVisivel.inputValue() === escolha.id && (await textoDoPedido()).includes(escolha.referencia), 'Troca de caneca preserva recheio e atualiza pedido');
+  await page.getByRole('button', { name: 'Próxima foto' }).click();
+  const modeloDaFoto = await modeloAtual();
+  const recheioDaFoto = caneca.sabores.find(sabor => sabor.varianteId === modeloDaFoto && sabor.saborId === escolha.saborId);
+  check((await textoDoPedido()).includes(recheioDaFoto.referencia), 'Navegar pelas fotos sincroniza o pedido e preserva o recheio compatível');
+  const foto = page.locator('[data-cookie-photo-for][aria-current="true"]');
+  await foto.focus();
+  await page.keyboard.press('Enter');
+  const lightbox = page.locator('#natal-photo-lightbox');
+  check(await lightbox.isVisible(), 'Foto amplia pelo teclado');
+  await page.keyboard.press('Escape');
+  check(!(await lightbox.isVisible()) && await foto.evaluate(el => el === document.activeElement), 'Escape fecha a foto e devolve o foco');
+  await page.goto(`${origin}/natal/mini-chocotone-corporativo/?modelo=recheado`);
+  await esperarFoto(0);
+  await foto.click();
+  await page.keyboard.press('Escape');
+  check(await modeloAtual() === 'recheado', 'Ampliar uma foto compartilhada preserva o modelo escolhido');
+  await page.goto(`${origin}/natal/logo-carimbada/`);
+  check(await linkPedido.innerText() === 'Pedir orçamento' && (await textoDoPedido()).includes('orçamento'), 'Página corporativa oferece orçamento');
+  check(await page.locator('main .fee-note').filter({ hasText: 'R$ 35,00' }).isVisible(), 'Taxa de arte aparece separada do preço');
+  check(errors.length === 0, 'Páginas de produto sem erros de JavaScript');
+  await page.close();
+
+  const semJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const fallback = await semJs.newPage();
+  await fallback.goto(`${origin}/natal/${caneca.id}/`);
+  check(await fallback.locator('noscript a[href*="wa.me"]:visible').count() === caneca.sabores.length, 'Todos os recheios podem ser pedidos sem JavaScript');
+  await semJs.close();
+}
+
 (async () => {
   let browser;
   try {
-    const origin = process.env.NATAL_URL ? new URL(process.env.NATAL_URL).origin : await servir();
+    const soProdutos = process.argv.includes('--produtos');
+    const urlInformada = process.env.NATAL_URL ? new URL(process.env.NATAL_URL).origin : null;
+    const servirPrevia = () => servir(executarGerador(undefined, undefined, { preview: true }));
     browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
     const qa = {
       async newContext(options) { const context = await browser.newContext(options); await context.route('https://**', route => route.abort()); return context; },
       async newPage(options) { const context = await this.newContext(options); return context.newPage(); }
     };
+    if (soProdutos) {
+      await paginasIndividuais(qa, urlInformada || await servirPrevia());
+      console.log(`${checks} verificações DOM das páginas de produto aprovadas.`);
+      return;
+    }
     if (!process.argv.includes('--chamadas')) {
+      const origin = urlInformada || await servir(executarGerador());
       for (const ctx of registro) await pagina(qa, ctx, origin);
       await estados(qa);
       await opcoesNoCelular(qa);
+      await paginasIndividuais(qa, await servirPrevia());
     }
     await chamadas(qa);
     console.log(`${checks} verificações DOM/fluxos aprovadas: ${process.argv.includes('--chamadas') ? 'home, 404 e divulgação sazonal' : `${registro.length} rotas, pedidos, relacionados, consentimento, encerramento e divulgação sazonal`}; teclado, responsividade e sem scripts.`);

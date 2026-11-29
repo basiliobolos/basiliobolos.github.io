@@ -138,7 +138,9 @@ rotas e contato geral, removendo pedidos da campanha; exige novo build e publica
 
 Coleções usam CollectionPage/ItemList sem ofertas. As famílias permanentes também
 usam CollectionPage: seus antigos AggregateOffer misturavam modelos ou unidades.
-Pilotos de produto/Offer continuam fora do escopo implementado e sem rotas habilitadas.
+As páginas individuais de produto usam o mesmo cadastro da coleção e ficam disponíveis
+com noindex em `NATAL_PREVIEW=1`. O build público não gera essas rotas nem as inclui
+no sitemap.
 Coordenadas antigas foram centralizadas em site.json como pendentes e não são
 anunciadas até confirmação. Horários especiais vêm da mesma fonte oficial.
 

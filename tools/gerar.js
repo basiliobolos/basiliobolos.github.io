@@ -74,7 +74,7 @@ const campanha = readJSON('campanhas.json');
 const natal = readJSON('natal.json');
 const seoPages = readJSON('seo-pages.json');
 const natalCatalogo = require('./natal-catalogo.cjs');
-const { renderProdutoNatal, renderBiscoitoCarimbado } = require('./natal-paginas-produto.cjs');
+const { renderProdutoNatal, renderProdutoNatalDetalhado, renderBiscoitoCarimbado } = require('./natal-paginas-produto.cjs');
 // Validar antes de limpar/escrever dist: build rejeitado não produz artefato publicável.
 const natalRegistro = natalCatalogo.criarRegistro(natal, site);
 const natalPreview = process.env.NATAL_PREVIEW === '1';
@@ -2173,8 +2173,10 @@ for (const relPath of PUBLIC_FILES) copyPublicFile(relPath);
 
 writeFile('index.html', renderHome());
 const rotasDeProdutoComConteudo = new Map([...rotasDeProduto].filter(([id]) =>
-  natalProductLayouts.has('legacy') || natalProductLayouts.has(id)
+  !natalProductLayouts.size || natalProductLayouts.has('legacy') || natalProductLayouts.has(id)
 ));
+const layoutLegado = natalProductLayouts.has('legacy');
+const renderDetalhesProduto = layoutLegado ? renderProdutoNatal : renderProdutoNatalDetalhado;
 for (const ctx of natalRegistro) writeFile(`${ctx.pagina.rota.slice(1)}index.html`, renderNatal(ctx, rotasDeProdutoComConteudo));
 for (const produto of produtosDaPrevia) {
   const rota = rotasDeProduto.get(produto.id);
@@ -2182,7 +2184,7 @@ for (const produto of produtosDaPrevia) {
     writeFile(`${rota.slice(1)}index.html`, paginaProdutoNatal(colecao, produto));
     continue;
   }
-  const conteudo = produto.id === 'caneca-globo-biscoitos'
+  const conteudo = layoutLegado && produto.id === 'caneca-globo-biscoitos'
     ? renderKitCanecaBiscoitos(colecao, produto)
     : produto.id === 'biscoito-saquinho-decorado'
       ? renderBiscoitoSaquinhoPiloto(colecao, produto)
@@ -2197,11 +2199,11 @@ for (const produto of produtosDaPrevia) {
             })
           })
         : paginaProdutoNatal(colecao, produto, {
-            css: 'natal-produto.css',
-            classe: 'natal-produto',
-            conteudo: renderProdutoNatal(produto, {
+            css: layoutLegado ? 'natal-produto.css' : 'natal-biscoito-saquinho-decorado.css',
+            classe: layoutLegado ? 'natal-produto' : 'natal-cookie-pilot',
+            conteudo: renderDetalhesProduto(produto, {
               esc, site, waHref, waIcon, encerrada: colecao.encerrada,
-              icon: natalIcon, preco: natalPrecoExato, moeda: moneyCents,
+              icon: natalIcon, preco: natalPrecoExato, moeda: moneyCents, ano: natal.ano,
               condicoes: natalCondicoes, ancora: natalCatalogo.ancoraProduto(produto),
               pedido: mensagemPedidoNatal, orcamento: mensagemOrcamentoNatal
             })

@@ -372,3 +372,71 @@
 @media (prefers-reduced-motion: reduce) {
   .cookie-option-card, .cookie-photo { transition: none; }
 }
+
+.cookie-product .cookie-layout {
+  grid-template-areas: "heading" "photos" "info";
+}
+
+.cookie-product .cookie-heading { grid-area: heading; }
+.cookie-product .cookie-gallery { grid-area: photos; }
+.cookie-product .cookie-info { grid-area: info; }
+.cookie-product .cookie-heading h1 { max-width: 19ch; overflow-wrap: anywhere; }
+.cookie-product .cookie-description { max-width: 58ch; }
+.cookie-product .cookie-form { margin-block-start: 16px; }
+.cookie-product .cookie-info > .cookie-gift-note { margin-block-start: 0; }
+.cookie-product .cookie-option-card--text { grid-template-columns: minmax(0, 1fr) 18px; }
+.cookie-product .cookie-dots button { width: 24px; flex-basis: 24px; }
+.cookie-product .cookie-extra li { margin-block: 8px; }
+.cookie-gallery-empty { padding: 28px; border-radius: 12px; background: var(--cream); }
+
+.cookie-flavors {
+  display: grid;
+  gap: 8px;
+  color: var(--pine);
+  font-weight: 900;
+}
+
+.cookie-flavors select {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--pine);
+  background: var(--paper);
+  font: inherit;
+}
+
+.cookie-flavors select:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+.cookie-flavors[hidden], body:not(.js-ready) .cookie-product :is(.cookie-flavors, .cookie-interactive) { display: none; }
+.cookie-product--corporate .cookie-gift-note { background: var(--cream); }
+.cookie-product--corporate .cookie-photo { background: var(--paper); }
+
+@media (min-width: 940px) {
+  .cookie-product .cookie-gallery-stage { width: min(100%, 480px); height: auto; }
+  .cookie-product--kit .cookie-gallery-stage { width: min(100%, 540px); }
+  .cookie-product .cookie-photos { width: 100%; height: auto; }
+  .cookie-product .cookie-photo { flex-basis: 100%; width: 100%; height: auto; }
+  .cookie-product .cookie-photo img { width: 100%; height: 100%; }
+}
+
+@media (min-width: 960px) {
+  .cookie-product .cookie-layout {
+    grid-template-areas: "photos heading" "photos info";
+    grid-template-rows: auto 1fr;
+    row-gap: 18px;
+  }
+}
+
+@media (max-width: 759px) {
+  .cookie-product .cookie-heading { padding-inline: 18px; }
+  .cookie-product .cookie-option-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+    padding: 2px;
+  }
+  .cookie-product .cookie-option-card { min-height: 64px; }
+  .cookie-product .cookie-photo { aspect-ratio: 1.15; }
+  .cookie-product--kit .cookie-photo { aspect-ratio: 1; }
+}

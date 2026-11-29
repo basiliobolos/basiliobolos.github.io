@@ -114,8 +114,167 @@ function renderProdutoNatal(produto, { esc, site, waHref, waIcon, encerrada, ico
     </dialog>` : ''}
   </main>`;
 }
+function fotosComModelos(produto, saboresPorModelo) {
+  const fotos = new Map();
+  const incluir = (media, modelo, sabor) => {
+    if (!media?.imagem) return;
+    if (!fotos.has(media.imagem)) fotos.set(media.imagem, { ...media, modelos: new Set(), sabores: new Set() });
+    const foto = fotos.get(media.imagem);
+    foto.modelos.add(modelo);
+    if (sabor) foto.sabores.add(sabor);
+  };
+  const primeiro = produto.variantes[0];
+  incluir(produto.fotoGeral, primeiro.id);
+  for (const modelo of produto.variantes) {
+    const fotosDoModelo = [modelo, ...(modelo.galeria || [])];
+    const caminhosDoModelo = new Set(fotosDoModelo.map(foto => foto.imagem));
+    for (const foto of fotosDoModelo) incluir(foto, modelo.id);
+    for (const sabor of saboresPorModelo.get(modelo.id)) {
+      for (const foto of [sabor, ...(sabor.galeria || [])]) {
+        if (!caminhosDoModelo.has(foto.imagem)) incluir(foto, modelo.id, sabor.id);
+      }
+    }
+  }
+  return [...fotos.values()];
+}
 
+function renderGaleriaProduto(produto, fotos, { esc, icon }) {
+  if (!fotos.length) return '<div class="cookie-gallery cookie-gallery-empty">Foto em breve</div>';
+  const rotulo = foto => foto.alt || foto.foto || produto.nome;
+  const slides = fotos.map((foto, index) => `<a class="cookie-photo" href="${esc(foto.imagem)}" data-natal-lightbox
+          data-cookie-photo-for="${esc([...foto.modelos].join(' '))}"${foto.sabores.size ? ` data-cookie-photo-flavors="${esc([...foto.sabores].join(' '))}"` : ''} aria-label="Ampliar foto: ${esc(rotulo(foto))}">
+          <img src="${esc(foto.imagem)}" alt="${esc(rotulo(foto))}" width="${Number(foto.largura) || 800}" height="${Number(foto.altura) || 800}" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
+          <span class="cookie-zoom" aria-hidden="true">${icon('search')}</span>
+        </a>`).join('\n');
+  const pontos = fotos.map((foto, index) => `<button type="button" aria-label="Ver foto ${index + 1}: ${esc(rotulo(foto))}"></button>`).join('');
+  return `<section class="cookie-gallery" aria-label="Fotos do produto">
+      <div class="cookie-gallery-stage">
+        <div class="cookie-photos" data-cookie-track>${slides}</div>
+        <span class="cookie-gallery-counter" data-cookie-counter aria-hidden="true" hidden></span>
+        <div class="gallery-arrows cookie-gallery-arrows" role="group" aria-label="Navegar pelas fotos" hidden>
+          <button class="icon-button gallery-prev" type="button" data-cookie-step="-1" aria-label="Foto anterior">${icon('chevron')}</button>
+          <button class="icon-button gallery-next" type="button" data-cookie-step="1" aria-label="Próxima foto">${icon('chevron')}</button>
+        </div>
+      </div>
+      <div class="cookie-dots" data-cookie-dots role="group" aria-label="Escolher foto" hidden>${pontos}</div>
+    </section>`;
+}
 
+function renderProdutoNatalDetalhado(produto, {
+  esc, site, waHref, waIcon, encerrada, icon, preco, moeda, condicoes, ancora, pedido, orcamento, ano
+}) {
+  const { variantes } = produto;
+  const primeiro = variantes[0];
+  const multiplosModelos = variantes.length > 1;
+  const temSabores = Boolean(produto.sabores?.length);
+  const corporativo = produto.publicos.includes('corporativo');
+  const kit = produto.tipoProduto === 'kit';
+  const saboresPorModelo = new Map(variantes.map(modelo =>
+    [modelo.id, (produto.sabores || []).filter(sabor => !sabor.varianteId || sabor.varianteId === modelo.id)]
+  ));
+  const fotos = fotosComModelos(produto, saboresPorModelo);
+  const unidade = { unidade: 'Por unidade', caixa: 'Por caixa', kit: 'Por kit', tubo: 'Por tubo' };
+  const precoDoSabor = (modelo, sabor) => preco({ ...modelo, ...sabor });
+  const unidadeDoPreco = (modelo, sabor) => precoDoSabor(modelo, sabor) === 'Sob consulta' ? '' : unidade[sabor?.unidade || modelo.unidade] || '';
+  const link = escolha => waHref(encerrada ? '' : (corporativo ? orcamento : pedido)(escolha.referencia));
+  const acao = encerrada ? 'Contato geral' : corporativo ? 'Pedir orçamento' : 'Pedir pelo WhatsApp';
+  const mostraMiniaturas = new Set(variantes.map(modelo => modelo.imagem).filter(Boolean)).size > 1;
+  const rotuloModelos = produto.id.startsWith('caneca-') ? 'Escolha a caneca'
+    : produto.id === 'logo-impressa' ? 'Escolha o formato' : 'Escolha a opção';
+  const rotuloSabor = 'Escolha o recheio';
+  const detalhesModelo = modelo => modelo.detalhes && ![produto.detalhes, produto.descricao].includes(modelo.detalhes) ? modelo.detalhes : '';
+  const notasDoModelo = modelo => [modelo.minimo?.mensagem, modelo.prazo?.mensagem].filter(Boolean).join(' ');
+  const dadosDaEscolha = (modelo, sabor) => `data-cookie-price="${esc(precoDoSabor(modelo, sabor))}"
+          data-cookie-unit="${esc(unidadeDoPreco(modelo, sabor))}" data-cookie-order="${esc(link(sabor || modelo))}"`;
+
+  const modelos = variantes.map((modelo, index) => {
+    const input = `<input class="sr-only" type="radio" name="modelo" value="${esc(modelo.id)}" data-cookie-option="${esc(modelo.id)}"
+          data-cookie-name="${esc(modelo.nome)}" data-cookie-details="${esc(detalhesModelo(modelo))}" ${dadosDaEscolha(modelo)}${index === 0 ? ' checked' : ''}${multiplosModelos ? '' : ' hidden'}>`;
+    if (!multiplosModelos) return input;
+    const foto = mostraMiniaturas && modelo.imagem
+      ? `<img src="${esc(modelo.imagem)}" alt="" width="58" height="58" loading="lazy" decoding="async">` : '';
+    return `<label class="cookie-option">${input}
+        <span class="cookie-option-card${foto ? '' : ' cookie-option-card--text'}">
+          ${foto}<span class="cookie-option-copy"><strong>${esc(modelo.nome)}</strong><small>${temSabores && preco(modelo) !== 'Sob consulta' ? 'A partir de ' : ''}${esc(preco(modelo))}</small></span>
+          <span class="cookie-option-mark" aria-hidden="true"></span>
+        </span>
+      </label>`;
+  }).join('\n');
+
+  const seletoresDeRecheio = variantes.map((modelo, index) => {
+    const sabores = saboresPorModelo.get(modelo.id);
+    const fotosDoModelo = new Set([modelo, ...(modelo.galeria || [])].map(foto => foto.imagem));
+    const opcoes = sabores.map(sabor => {
+      const valor = precoDoSabor(modelo, sabor);
+      const rotulo = valor !== preco(modelo) ? `${sabor.nome} · ${valor}` : sabor.nome;
+      const imagem = [sabor, ...(sabor.galeria || [])].find(foto => foto.imagem && !fotosDoModelo.has(foto.imagem))?.imagem;
+      return `<option value="${esc(sabor.id)}" data-cookie-flavor-key="${esc(sabor.saborId || sabor.id)}"${imagem ? ` data-cookie-image="${esc(imagem)}"` : ''}
+          ${dadosDaEscolha(modelo, sabor)}>${esc(rotulo)}</option>`;
+    }).join('');
+    return sabores.length ? `<label class="cookie-flavors" data-cookie-flavors-for="${esc(modelo.id)}"${index ? ' hidden' : ''}>
+        <span>${rotuloSabor}</span><select${index ? ' disabled' : ''}>${opcoes}</select>
+      </label>` : '';
+  }).join('\n');
+
+  const regras = variantes.map((modelo, index) => {
+    const termos = condicoes(produto, modelo, corporativo);
+    const nota = notasDoModelo(modelo);
+    if (!termos && !nota) return '';
+    const copiarNota = `data-cookie-note="${esc(nota)}"`;
+    return `<div data-cookie-conditions-for="${esc(modelo.id)}" ${copiarNota}${index ? ' hidden' : ''}>${termos ? `<details class="cookie-extra" ${kit || corporativo ? 'open' : ''}>
+        <summary>${icon(kit ? 'gift' : 'list')} ${kit ? 'Conteúdo do kit' : 'Detalhes e condições'} ${icon('chevron')}</summary>
+        ${termos}
+      </details>` : ''}</div>`;
+  }).join('');
+  const taxa = produto.taxaArte ? `<p class="fee-note">Taxa de ${esc(moeda(produto.taxaArte))} ${esc(produto.taxaArteDescricao || 'por arte')}.</p>` : '';
+  const primeiraEscolha = saboresPorModelo.get(primeiro.id)[0];
+  const primeiraUnidade = unidadeDoPreco(primeiro, primeiraEscolha);
+  const avisoInicial = notasDoModelo(primeiro);
+  const fallback = !encerrada && (multiplosModelos || temSabores)
+    ? `<noscript><section class="cookie-extra"><h2>Opções para pedir</h2><ul>${variantes.flatMap(modelo => {
+        const sabores = saboresPorModelo.get(modelo.id);
+        return (sabores.length ? sabores : [modelo]).map(escolha => `<li><a class="text-link" href="${esc(link(escolha))}" target="_blank" rel="noopener">${esc(escolha === modelo ? modelo.nome : `${modelo.nome} · ${escolha.nome}`)} · ${esc(precoDoSabor(modelo, escolha))}</a></li>`);
+      }).join('')}</ul></section></noscript>` : '';
+  const classe = corporativo ? ' cookie-product--corporate' : kit ? ' cookie-product--kit' : '';
+  return `<main class="cookie-page cookie-product${classe}" data-cookie-product data-cookie-pilot id="conteudoPrincipal" tabindex="-1">
+    <a class="cookie-back" href="/natal/#${esc(ancora)}">${icon('arrow')} Voltar ao catálogo</a>
+    <div class="cookie-layout">
+      <header class="cookie-heading">
+        <p class="cookie-eyebrow">${icon(corporativo ? 'bag' : kit ? 'gift' : 'tree')} Natal ${ano}${corporativo ? ' <span>·</span> Empresas' : kit ? ' <span>·</span> Kits' : ''}</p>
+        <h1>${esc(produto.nome)}</h1>
+        <p class="cookie-description">${esc(produto.descricao)}</p>
+      </header>
+      ${renderGaleriaProduto(produto, fotos, { esc, icon })}
+      <div class="cookie-info">
+        ${produto.detalhes && produto.detalhes !== produto.descricao ? `<p class="cookie-gift-note">${icon('gift')} ${esc(produto.detalhes)}</p>` : ''}
+        <div class="cookie-form">
+          ${multiplosModelos ? `<fieldset class="cookie-options cookie-interactive"><legend>${rotuloModelos}</legend>
+            <div class="cookie-option-list">${modelos}</div></fieldset>` : modelos}
+          ${seletoresDeRecheio}
+          <div class="cookie-selected"${!multiplosModelos && !detalhesModelo(primeiro) ? ' hidden' : ''}>
+            <h2 data-cookie-current-name>${esc(primeiro.nome)}</h2>
+            <p data-cookie-current-details${detalhesModelo(primeiro) ? '' : ' hidden'}>${esc(detalhesModelo(primeiro))}</p>
+          </div>
+          <p class="fee-note" data-cookie-model-note${avisoInicial ? '' : ' hidden'}>${esc(avisoInicial)}</p>${taxa}
+          <div class="cookie-order">
+            <span class="cookie-order-price"><small data-cookie-current-unit${primeiraUnidade ? '' : ' hidden'}>${esc(primeiraUnidade)}</small>
+              <strong data-cookie-current-price aria-live="polite">${esc(precoDoSabor(primeiro, primeiraEscolha))}</strong></span>
+            <a class="n-button cookie-order-button" data-cookie-order-link href="${esc(link(primeiraEscolha || primeiro))}" target="_blank" rel="noopener">${waIcon}<span>${acao}</span></a>
+          </div>
+        </div>
+        ${fallback}${regras}
+        <details class="cookie-extra">
+          <summary>${icon('pin')} Retirada em ${esc(site.endereco.cidade)} ${icon('chevron')}</summary>
+          <p>${esc(site.politicas.retirada)}</p>
+        </details>
+      </div>
+    </div>
+    ${fotos.length ? `<dialog class="cookie-lightbox" id="natal-photo-lightbox" aria-label="Foto do produto">
+      <form method="dialog"><button class="icon-button dialog-close" aria-label="Fechar foto" autofocus>${icon('close')}</button></form>
+      <img alt="" width="800" height="800">
+    </dialog>` : ''}
+  </main>`;
+}
 
 function renderBiscoitoCarimbado(produto, {
   esc, site, waHref, waIcon, encerrada, icon, preco, ancora, pedido, ano
@@ -209,4 +368,4 @@ function renderBiscoitoCarimbado(produto, {
     '\n  </main>';
 }
 
-module.exports = { renderProdutoNatal, renderBiscoitoCarimbado };
+module.exports = { renderProdutoNatal, renderProdutoNatalDetalhado, renderBiscoitoCarimbado };

@@ -77,26 +77,92 @@
     const currentName = root.querySelector('[data-cookie-current-name]');
     const currentDetails = root.querySelector('[data-cookie-current-details]');
     const currentPrice = root.querySelector('[data-cookie-current-price]');
-    if (!options.length || !photos.length || !track || !dots || !counter || !arrows) return;
+    const product = root.hasAttribute('data-cookie-product');
+    const flavorGroups = [...root.querySelectorAll('[data-cookie-flavors-for]')];
+    const conditions = [...root.querySelectorAll('[data-cookie-conditions-for]')];
+    const currentUnit = root.querySelector('[data-cookie-current-unit]');
+    const order = root.querySelector('[data-cookie-order-link]');
+    const note = root.querySelector('[data-cookie-model-note]');
+    if (!options.length) return;
+    const photoModels = new Map(photos.map(photo => [photo, photo.dataset.cookiePhotoFor.split(' ')]));
+    let activeModel;
+    let activeFlavor;
+    let scrollTarget;
 
-    const select = (option, selectedPhoto, scroll = true) => {
-      if (!option) return;
-      currentName.textContent = option.dataset.cookieName;
-      currentDetails.textContent = option.dataset.cookieDetails;
-      currentPrice.textContent = option.dataset.cookiePrice;
-      const linkedPhotos = photos.filter(photo => photo.dataset.cookiePhotoFor === option.dataset.cookieOption);
-      const activePhoto = linkedPhotos.includes(selectedPhoto) ? selectedPhoto : linkedPhotos[0];
+    const showPhoto = (activePhoto, scroll) => {
       const index = photos.indexOf(activePhoto);
       if (index < 0) return;
       const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-      if (scroll && index !== cardPhotoIndex(track)) track.scrollTo({ left: index * track.clientWidth, behavior });
+      if (scroll && (index !== cardPhotoIndex(track) || scrollTarget)) {
+        scrollTarget = activePhoto;
+        track.scrollTo({ left: index * track.clientWidth, behavior });
+      }
       indicatePhoto(dots, counter, index);
       for (const photo of photos) {
         const active = photo === activePhoto;
         photo.classList.toggle('is-selected', active);
+        if (product) photo.tabIndex = active ? 0 : -1;
         if (active) photo.setAttribute('aria-current', 'true');
         else photo.removeAttribute('aria-current');
       }
+    };
+
+    const select = (option, selectedPhoto, scroll = true) => {
+      const model = option.dataset.cookieOption;
+      const linkedPhotos = photos.filter(photo => photoModels.get(photo).includes(model));
+      const firstPhoto = linkedPhotos.find(photo => photoModels.get(photo)[0] === model) || linkedPhotos[0];
+      let price = option.dataset.cookiePrice;
+      if (product) {
+        const details = option.dataset.cookieDetails;
+        currentDetails.hidden = !details;
+        currentDetails.closest('.cookie-selected').hidden = options.length === 1 && !details;
+        let flavor;
+        for (const group of flavorGroups) {
+          const field = group.querySelector('select');
+          const visible = group.dataset.cookieFlavorsFor === model;
+          group.hidden = field.disabled = !visible;
+          if (!visible) continue;
+          const choices = [...field.options];
+          const preferred = !activeModel
+            ? choices.find(choice => choice.value === selection.get('sabor'))
+            : activeModel !== model && choices.find(choice => choice.dataset.cookieFlavorKey === activeFlavor?.dataset.cookieFlavorKey);
+          const photoFlavors = selectedPhoto?.dataset.cookiePhotoFlavors?.split(' ') || [];
+          const fromPhoto = photoFlavors.includes((preferred || field.selectedOptions[0])?.value)
+            ? null : choices.find(choice => photoFlavors.includes(choice.value));
+          if (fromPhoto || preferred) field.value = (fromPhoto || preferred).value;
+          flavor = field.selectedOptions[0];
+        }
+        const choice = (flavor || option).dataset;
+        price = choice.cookiePrice;
+        currentUnit.textContent = choice.cookieUnit;
+        currentUnit.hidden = !choice.cookieUnit;
+        order.href = choice.cookieOrder;
+        for (const panel of conditions) panel.hidden = panel.dataset.cookieConditionsFor !== model;
+        const text = conditions.find(panel => !panel.hidden)?.dataset.cookieNote || '';
+        note.textContent = text;
+        note.hidden = !text;
+        const flavorChanged = activeModel === model && flavor !== activeFlavor;
+        const directFlavor = !activeModel && flavor?.value === selection.get('sabor');
+        if (!selectedPhoto && (flavorChanged || directFlavor)) {
+          selectedPhoto = linkedPhotos.find(photo => photo.getAttribute('href') === flavor?.dataset.cookieImage)
+            || (activeModel === model ? linkedPhotos.find(photo => photo.classList.contains('is-selected')) : undefined);
+        }
+        activeModel = model;
+        activeFlavor = flavor;
+      }
+      currentName.textContent = option.dataset.cookieName;
+      currentDetails.textContent = option.dataset.cookieDetails;
+      currentPrice.textContent = price;
+      showPhoto(linkedPhotos.includes(selectedPhoto) ? selectedPhoto : firstPhoto, scroll);
+    };
+
+    const navigate = (photo, scroll) => {
+      const models = photoModels.get(photo);
+      const option = options.find(item => item.checked && models.includes(item.dataset.cookieOption))
+        || options.find(item => item.dataset.cookieOption === models[0]);
+      if (!option) return;
+      option.checked = true;
+      select(option, photo, scroll);
     };
 
     for (const option of options) {
@@ -104,31 +170,28 @@
         if (option.checked) select(option);
       });
     }
+    for (const group of flavorGroups) {
+      group.querySelector('select').addEventListener('change', () => select(options.find(option => option.checked)));
+    }
+    const modelo = selection.get('modelo');
+    const legacyPhoto = photos.find(photo => photo.dataset.cookieLegacyModel === modelo);
+    const requestedModel = legacyPhoto?.dataset.cookiePhotoFor || modelo;
+    const requested = options.find(option => option.dataset.cookieOption === requestedModel);
+    const selected = requested || options.find(option => option.checked) || options[0];
+    selected.checked = true;
+    select(selected, legacyPhoto);
+    if (!photos.length) return;
+
     for (const photo of photos) {
-      photo.addEventListener('click', () => {
-        const option = options.find(item => item.dataset.cookieOption === photo.dataset.cookiePhotoFor);
-        if (!option) return;
-        option.checked = true;
-        select(option, photo, false);
-      });
+      photo.addEventListener('click', () => navigate(photo, false));
     }
     for (const [index, button] of [...dots.children].entries()) {
-      button.addEventListener('click', () => {
-        const photo = photos[index];
-        const option = options.find(item => item.dataset.cookieOption === photo.dataset.cookiePhotoFor);
-        if (!option) return;
-        option.checked = true;
-        select(option, photo);
-      });
+      button.addEventListener('click', () => navigate(photos[index], true));
     }
     for (const button of arrows.querySelectorAll('[data-cookie-step]')) {
       button.addEventListener('click', () => {
         const index = (cardPhotoIndex(track) + Number(button.dataset.cookieStep) + photos.length) % photos.length;
-        const photo = photos[index];
-        const option = options.find(item => item.dataset.cookieOption === photo.dataset.cookiePhotoFor);
-        if (!option) return;
-        option.checked = true;
-        select(option, photo);
+        navigate(photos[index], true);
       });
     }
     let scrollTimer;
@@ -137,21 +200,14 @@
       indicatePhoto(dots, counter, index);
       window.clearTimeout(scrollTimer);
       scrollTimer = window.setTimeout(() => {
-        const photo = photos[cardPhotoIndex(track)];
-        const option = options.find(item => item.dataset.cookieOption === photo.dataset.cookiePhotoFor);
-        if (!option) return;
-        option.checked = true;
-        select(option, photo, false);
+        const target = photos[cardPhotoIndex(track)];
+        const fromSelection = target === scrollTarget;
+        scrollTarget = undefined;
+        if (fromSelection) showPhoto(target, false);
+        else navigate(target, false);
       }, 120);
     }, { passive: true });
 
-    const modelo = selection.get('modelo');
-    const legacyPhoto = photos.find(photo => photo.dataset.cookieLegacyModel === modelo);
-    const requestedModel = legacyPhoto?.dataset.cookiePhotoFor || modelo;
-    const requested = options.find(option => option.dataset.cookieOption === requestedModel);
-    const selected = requested || options.find(option => option.checked) || options[0];
-    selected.checked = true;
-    select(selected, legacyPhoto);
     if (photos.length < 2) {
       arrows.hidden = true;
       dots.hidden = counter.hidden = true;
