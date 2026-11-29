@@ -161,6 +161,7 @@
     }
   }
 
+
   const catalog = document.getElementById('natal-data');
   if (!catalog) {
     const selection = new URLSearchParams(window.location.search);

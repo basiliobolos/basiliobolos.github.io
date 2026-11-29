@@ -115,4 +115,98 @@ function renderProdutoNatal(produto, { esc, site, waHref, waIcon, encerrada, ico
   </main>`;
 }
 
-module.exports = { renderProdutoNatal };
+
+
+function renderBiscoitoCarimbado(produto, {
+  esc, site, waHref, waIcon, encerrada, icon, preco, ancora, pedido, ano
+}) {
+  const vistos = new Set();
+  const fotos = [];
+  for (const variante of produto.variantes) {
+    for (const media of [variante, ...(variante.galeria || [])]) {
+      if (!media?.imagem || vistos.has(media.imagem)) continue;
+      vistos.add(media.imagem);
+      fotos.push({ ...media, varianteId: variante.id });
+    }
+  }
+  const rotulo = media => media.alt || media.foto || media.referencia || produto.nome;
+  const fotosMarkup = fotos.map((media, index) => {
+    const variante = produto.variantes.find(item => item.id === media.varianteId) || produto.variantes[0];
+    const alt = rotulo(media);
+    return '<a class="cookie-photo" href="' + esc(media.imagem) + '" data-natal-lightbox data-cookie-photo-for="' + esc(variante.id) + '" aria-label="Escolher ' + esc(variante.nome) + ' e ampliar foto: ' + esc(alt) + '">' +
+      '\n          <img src="' + esc(media.imagem) + '" alt="' + esc(alt) + '" width="' + (Number(media.largura) || 800) + '" height="' + (Number(media.altura) || 800) + '" ' + (index === 0 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async">' +
+      '\n          <span class="cookie-zoom" aria-hidden="true">' + icon('search') + '</span>\n        </a>';
+  }).join('\n');
+  const pontos = fotos.map((media, index) =>
+    '<button type="button" aria-label="Ver foto ' + (index + 1) + ': ' + esc(rotulo(media)) + '"></button>'
+  ).join('\n');
+  const opcoes = produto.variantes.map((variante, index) => {
+    const imagem = fotos.find(media => media.varianteId === variante.id);
+    const valor = encerrada ? variante.id : pedido(variante.referencia);
+    return '<label class="cookie-option">' +
+      '\n        <input class="sr-only" type="radio" name="' + (encerrada ? 'modelo' : 'text') + '" value="' + esc(valor) + '" data-cookie-option="' + esc(variante.id) + '" data-cookie-name="' + esc(variante.nome) + '" data-cookie-price="' + esc(preco(variante)) + '" data-cookie-details="' + esc(variante.detalhes || produto.detalhes) + '"' + (index === 0 ? ' checked' : '') + '>' +
+      '\n        <span class="cookie-option-card">' +
+      '\n          <img src="' + esc(imagem?.imagem || '') + '" alt="" width="72" height="72" loading="lazy" decoding="async">' +
+      '\n          <span class="cookie-option-copy"><strong>' + esc(variante.nome) + '</strong><small>' + esc(preco(variante)) + ' por unidade</small></span>' +
+      '\n          <span class="cookie-option-mark" aria-hidden="true"></span>' +
+      '\n        </span>\n      </label>';
+  }).join('\n');
+  const first = produto.variantes[0];
+  const min = produto.minimo?.estado === 'confirmado' ? produto.minimo.mensagem : '';
+  const formTag = encerrada ? 'div' : 'form';
+  const formAttrs = encerrada ? '' : ' action="' + esc(waHref().split('?')[0]) + '" method="get" target="_blank" rel="noopener"';
+  const order = encerrada
+    ? '<a class="n-button cookie-order-button" href="' + esc(waHref()) + '" target="_blank" rel="noopener">' + waIcon + '<span>Contato geral</span></a>'
+    : '<button class="n-button cookie-order-button" type="submit">' + waIcon + '<span>Pedir pelo WhatsApp</span></button>';
+  return '<main class="cookie-page" data-cookie-pilot id="conteudoPrincipal" tabindex="-1">' +
+    '\n    <a class="cookie-back" href="/natal/#' + esc(ancora) + '">' + icon('arrow') + ' Voltar ao catálogo</a>' +
+    '\n    <div class="cookie-layout">' +
+    '\n      <section class="cookie-gallery" aria-label="Fotos do produto">' +
+    '\n        <div class="cookie-gallery-stage">' +
+    '\n          <div class="cookie-photos" data-cookie-track>' + fotosMarkup + '</div>' +
+    '\n          <span class="cookie-gallery-counter" data-cookie-counter aria-hidden="true" hidden></span>' +
+    '\n          <div class="gallery-arrows cookie-gallery-arrows" role="group" aria-label="Navegar pelas fotos" hidden>' +
+    '\n            <button class="icon-button gallery-prev" type="button" data-cookie-step="-1" aria-label="Foto anterior">' + icon('chevron') + '</button>' +
+    '\n            <button class="icon-button gallery-next" type="button" data-cookie-step="1" aria-label="Próxima foto">' + icon('chevron') + '</button>' +
+    '\n          </div>' +
+    '\n        </div>' +
+    '\n        <div class="cookie-dots" data-cookie-dots role="group" aria-label="Escolher foto" hidden>' + pontos + '</div>' +
+    '\n        <p class="cookie-gallery-note">Deslize para ver cada desenho</p>' +
+    '\n      </section>' +
+    '\n      <section class="cookie-info">' +
+    '\n        <header class="cookie-heading">' +
+    '\n          <p class="cookie-eyebrow">' + icon('tree') + ' Natal ' + ano + ' <span>·</span> Biscoitos</p>' +
+    '\n          <h1>' + esc(produto.nome) + '</h1>' +
+    '\n          <p class="cookie-description">' + esc(produto.descricao) + '</p>' +
+    '\n          <p class="cookie-gift-note">' + icon('gift') + ' ' + esc(produto.detalhes) + '</p>' +
+    '\n        </header>' +
+    '\n        <' + formTag + ' class="cookie-form"' + formAttrs + '>' +
+    '\n          <fieldset class="cookie-options">' +
+    '\n            <legend>Escolha a opção</legend>' +
+    '\n            <div class="cookie-option-list">' + opcoes + '</div>' +
+    '\n          </fieldset>' +
+    '\n          <div class="cookie-selected">' +
+    '\n            <span>Sua opção</span>' +
+    '\n            <h2 data-cookie-current-name>' + esc(first.nome) + '</h2>' +
+    '\n            <p data-cookie-current-details>' + esc(first.detalhes || produto.detalhes) + '</p>' +
+    '\n          </div>' +
+    '\n          <div class="cookie-order">' +
+    '\n            <span class="cookie-order-price"><small>Por unidade</small><strong data-cookie-current-price>' + esc(preco(first)) + '</strong></span>' +
+    '\n            ' + order +
+    '\n          </div>' +
+    (min ? '\n          <p class="fee-note">' + esc(min) + '</p>' : '') +
+    '\n        </' + formTag + '>' +
+    '\n        <details class="cookie-extra">' +
+    '\n          <summary>' + icon('pin') + ' Retirada em ' + esc(site.endereco.cidade) + ' ' + icon('chevron') + '</summary>' +
+    '\n          <p>' + esc(site.politicas.retirada) + '</p>' +
+    '\n        </details>' +
+    '\n      </section>' +
+    '\n    </div>' +
+    (first.imagem ? '\n    <dialog class="cookie-lightbox" id="natal-photo-lightbox" aria-label="Foto do produto">' +
+      '\n      <form method="dialog"><button class="icon-button dialog-close" aria-label="Fechar foto" autofocus>' + icon('close') + '</button></form>' +
+      '\n      <img src="' + esc(first.imagem) + '" alt="" width="' + (Number(first.largura) || 800) + '" height="' + (Number(first.altura) || 800) + '" loading="lazy" decoding="async">' +
+      '\n    </dialog>' : '') +
+    '\n  </main>';
+}
+
+module.exports = { renderProdutoNatal, renderBiscoitoCarimbado };

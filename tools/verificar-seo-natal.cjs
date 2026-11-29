@@ -233,6 +233,13 @@ function testar() {
     check(itensComConteudo.get(id)?.paginaProduto === `/natal/${id}/` && htmlComConteudo?.includes('<main class='), `${id}: prévia anterior continua disponível`);
     check(piloto.get(arquivo) === (id === pilotoId ? htmlComConteudo : html), `${id}: só o piloto escolhido recebe conteúdo`);
   }
+  const multi = executarGerador(vigente, site, { preview: true, productLayout: pilotoId + ',biscoito-saquinho' });
+  const multiProducts = dataHtml(multi.get('natal/index.html')).produtos.filter(p => p.paginaProduto);
+  check(multiProducts.length === 2 && multiProducts.some(p => p.id === pilotoId) && multiProducts.some(p => p.id === 'biscoito-saquinho'), 'Duas páginas escolhidas recebem links na prévia');
+  const stamped = multi.get('natal/biscoito-saquinho/index.html');
+  check((stamped.match(/data-cookie-photo-for/g) || []).length === 7 && stamped.includes('data-cookie-pilot'), 'Biscoito carimbado usa a galeria da página aprovada');
+  check(stamped.includes('R$ 2,90') && stamped.includes('R$ 3,20') && stamped.includes('Pedir pelo WhatsApp'), 'Biscoito carimbado mostra preços e ação');
+  check(!multi.get('natal/cartao-biscoito/index.html').includes('data-stamp-page'), 'A seleção múltipla deixa as outras páginas vazias');
   const badLinks = clone(real); badLinks.paginas[0].linksIds.push('pagina-ausente');
   rejects(() => executarGerador(badLinks, site), /linksIds/);
   const hubData = dataHtml(active.get('natal/index.html'));

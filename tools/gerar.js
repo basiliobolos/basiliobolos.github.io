@@ -74,11 +74,11 @@ const campanha = readJSON('campanhas.json');
 const natal = readJSON('natal.json');
 const seoPages = readJSON('seo-pages.json');
 const natalCatalogo = require('./natal-catalogo.cjs');
-const { renderProdutoNatal } = require('./natal-paginas-produto.cjs');
+const { renderProdutoNatal, renderBiscoitoCarimbado } = require('./natal-paginas-produto.cjs');
 // Validar antes de limpar/escrever dist: build rejeitado não produz artefato publicável.
 const natalRegistro = natalCatalogo.criarRegistro(natal, site);
 const natalPreview = process.env.NATAL_PREVIEW === '1';
-const natalProductLayouts = process.env.NATAL_PRODUCT_LAYOUTS;
+const natalProductLayouts = new Set((process.env.NATAL_PRODUCT_LAYOUTS || '').split(',').map(id => id.trim()).filter(Boolean));
 const natalPublico = natalPreview ? [] : natalRegistro.filter(ctx => ctx.publico);
 const colecao = natalRegistro.find(ctx => ctx.pagina.id === 'colecao');
 const produtosDaPrevia = natalPreview ? colecao?.produtosPrincipais || [] : [];
@@ -2173,7 +2173,7 @@ for (const relPath of PUBLIC_FILES) copyPublicFile(relPath);
 
 writeFile('index.html', renderHome());
 const rotasDeProdutoComConteudo = new Map([...rotasDeProduto].filter(([id]) =>
-  natalProductLayouts === 'legacy' || natalProductLayouts === id
+  natalProductLayouts.has('legacy') || natalProductLayouts.has(id)
 ));
 for (const ctx of natalRegistro) writeFile(`${ctx.pagina.rota.slice(1)}index.html`, renderNatal(ctx, rotasDeProdutoComConteudo));
 for (const produto of produtosDaPrevia) {
@@ -2186,16 +2186,26 @@ for (const produto of produtosDaPrevia) {
     ? renderKitCanecaBiscoitos(colecao, produto)
     : produto.id === 'biscoito-saquinho-decorado'
       ? renderBiscoitoSaquinhoPiloto(colecao, produto)
-      : paginaProdutoNatal(colecao, produto, {
-          css: 'natal-produto.css',
-          classe: 'natal-produto',
-          conteudo: renderProdutoNatal(produto, {
-            esc, site, waHref, waIcon, encerrada: colecao.encerrada,
-            icon: natalIcon, preco: natalPrecoExato, moeda: moneyCents,
-            condicoes: natalCondicoes, ancora: natalCatalogo.ancoraProduto(produto),
-            pedido: mensagemPedidoNatal, orcamento: mensagemOrcamentoNatal
+      : produto.id === 'biscoito-saquinho'
+        ? paginaProdutoNatal(colecao, produto, {
+            css: 'natal-biscoito-saquinho-decorado.css',
+            classe: 'natal-cookie-pilot',
+            conteudo: renderBiscoitoCarimbado(produto, {
+              esc, site, waHref, waIcon, encerrada: colecao.encerrada,
+              icon: natalIcon, preco: natalPrecoExato,
+              ancora: natalCatalogo.ancoraProduto(produto), pedido: mensagemPedidoNatal, ano: natal.ano
+            })
           })
-        });
+        : paginaProdutoNatal(colecao, produto, {
+            css: 'natal-produto.css',
+            classe: 'natal-produto',
+            conteudo: renderProdutoNatal(produto, {
+              esc, site, waHref, waIcon, encerrada: colecao.encerrada,
+              icon: natalIcon, preco: natalPrecoExato, moeda: moneyCents,
+              condicoes: natalCondicoes, ancora: natalCatalogo.ancoraProduto(produto),
+              pedido: mensagemPedidoNatal, orcamento: mensagemOrcamentoNatal
+            })
+          });
   writeFile(`${rota.slice(1)}index.html`, conteudo);
 }
 writeFile('bolos/index.html', renderBolos('redondo'));
