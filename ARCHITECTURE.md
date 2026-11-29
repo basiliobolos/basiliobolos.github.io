@@ -141,6 +141,8 @@ usam CollectionPage: seus antigos AggregateOffer misturavam modelos ou unidades.
 As páginas individuais usam o mesmo cadastro da coleção. O build normal gera as rotas
 quando a coleção está pública. O modal liga cada item a sua página e preserva modelo
 e recheio selecionados. As rotas individuais usam noindex e ficam fora do sitemap.
+O build copia as fotos do catálogo e dos destaques da home. Pedidos levam a referência
+escolhida ao WhatsApp da loja.
 Coordenadas antigas foram centralizadas em site.json como pendentes e não são
 anunciadas até confirmação. Horários especiais vêm da mesma fonte oficial.
 

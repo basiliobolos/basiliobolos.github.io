@@ -10,8 +10,10 @@ Site: https://basiliobolos.com.br/
 - [Arquitetura e publicação](ARCHITECTURE.md)
 - [Constituição do projeto](.specify/memory/constitution.md)
 - [Instruções operacionais para agentes](AGENTS.md)
+- [Fontes de SEO e busca com IA](docs/seo-geo/fontes-e-diretrizes.md)
 - [Pesquisa de SEO/GEO e estratégia do Natal](docs/seo-geo/README.md)
 - [SDD de SEO/GEO do Natal: requisitos, plano e tarefas](specs/004-natal-seo-geo/spec.md)
+- [Regras de publicação do catálogo de Natal](specs/004-natal-seo-geo/contracts/publicacao-e-paginas.md)
 - [Design das páginas individuais do Natal](specs/007-natal-paginas-de-produtos/README.md)
 
 ## Quick Start

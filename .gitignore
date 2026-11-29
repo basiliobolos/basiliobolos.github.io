@@ -68,3 +68,7 @@ test/
 tests/
 *.test.js
 *.spec.js
+
+# Materiais privados de revisão do catálogo
+/data/natal-rascunhos.json
+/docs/seo-geo/fotos-natal-2026-revisao.json
