@@ -68,16 +68,33 @@ const readJSON = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', fi
 const site = readJSON('site.json');
 const produtosData = readJSON('produtos.json');
 const produtos = produtosData.produtos;
+const produtosNoSitemap = produtos.filter(produto => !produto.url.includes('#'));
 const recomendacoes = produtosData.recomendacoes || {};
 const produtoPorSlug = new Map(produtos.map((p) => [p.slug, p]));
 const campanha = readJSON('campanhas.json');
+const natalPreview = process.env.NATAL_PREVIEW === '1';
 const natal = readJSON('natal.json');
+if (natalPreview) {
+  for (const { produtoId, varianteId, substituicoesGaleria = {}, ...capa } of natal.capasPrevia || []) {
+    const produto = natal.produtos.find(item => item.id === produtoId);
+    const variante = produto?.variantes.find(item => item.id === varianteId);
+    if (!variante) throw new Error(`Capa de prévia sem variante: ${produtoId}/${varianteId}`);
+    const { imagem, alt, largura, altura, imagemProvisoria, galeria = [] } = variante;
+    Object.assign(variante, capa, {
+      foto: capa.alt,
+      imagemProvisoria: true,
+      galeria: [{ imagem, alt, largura, altura, imagemProvisoria }, ...galeria.map(foto => {
+        const substituta = substituicoesGaleria[foto.imagem];
+        return substituta ? { ...foto, imagem: substituta, imagemProvisoria: true } : foto;
+      })]
+    });
+  }
+}
 const seoPages = readJSON('seo-pages.json');
 const natalCatalogo = require('./natal-catalogo.cjs');
 const { renderProdutoNatal, renderProdutoNatalDetalhado, renderBiscoitoCarimbado } = require('./natal-paginas-produto.cjs');
 // Validar antes de limpar/escrever dist: build rejeitado não produz artefato publicável.
-const natalRegistro = natalCatalogo.criarRegistro(natal, site);
-const natalPreview = process.env.NATAL_PREVIEW === '1';
+const natalRegistro = natalCatalogo.criarRegistro(natalPreview ? { ...natal, publicado: false } : natal, site);
 const natalProductLayouts = new Set((natalPreview ? process.env.NATAL_PRODUCT_LAYOUTS || '' : '').split(',').map(id => id.trim()).filter(Boolean));
 const natalPublico = natalPreview ? [] : natalRegistro.filter(ctx => ctx.publico);
 const colecao = natalRegistro.find(ctx => ctx.pagina.id === 'colecao');
@@ -88,6 +105,7 @@ for (const rota of rotasDeProduto.values()) {
   if (rotasDeColecao.has(rota)) throw new Error(`Rota de produto de Natal já em uso: ${rota}`);
 }
 const divulgarNatal = natalCatalogo.divulgacaoAtiva(natal, natalRegistro, { preview: natalPreview });
+const estilosDestaquesNatal = divulgarNatal ? '<link rel="stylesheet" href="/css/natal-destaques.css">' : '';
 const fotosNatal = new Set();
 function registrarFotos(valor) {
   if (typeof valor === 'string' && /^\/?assets\/images\/natal\//.test(valor)) {
@@ -347,7 +365,7 @@ const SEO = {
 };
 
 // ---------- Componentes de layout ----------
-function head({ seo, canonical, jsonLd, ogType = 'website', robots = 'index, follow', usaSwiper = false, ogImage, ogImageAlt, ogImageType, ogImageWidth, ogImageHeight }) {
+function head({ seo, canonical, jsonLd, ogType = 'website', robots = 'index, follow', usaSwiper = false, comEstilosDestaques = false, ogImage, ogImageAlt, ogImageType, ogImageWidth, ogImageHeight }) {
   const socialImage = ogImage
     ? { ogImage, ogImageAlt, ogImageType, ogImageWidth, ogImageHeight }
     : imagemSocialPadrao;
@@ -406,6 +424,7 @@ ${socialImage.ogImageAlt ? `  <meta name="twitter:image:alt" content="${esc(soci
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />${swiperCss}
   <link rel="stylesheet" href="/css/styles.css">
+  ${comEstilosDestaques ? estilosDestaquesNatal : ''}
 ${ldScripts}
 </head>`;
 }
@@ -504,7 +523,7 @@ function privacyBanner() {
 function layout({ seo, canonical, active, jsonLd, body, usaSwiper = false, ogType = active === 'home' ? 'website' : 'product', robots = 'index, follow', minimal = false, ogImage, ogImageAlt, ogImageType, ogImageWidth, ogImageHeight }) {
   return `<!doctype html>
 <html lang="pt-BR">
-${head({ seo, canonical, jsonLd, ogType, robots: natalPreview ? 'noindex, nofollow' : robots, usaSwiper, ogImage, ogImageAlt, ogImageType, ogImageWidth, ogImageHeight })}
+${head({ seo, canonical, jsonLd, ogType, robots: natalPreview ? 'noindex, nofollow' : robots, usaSwiper, comEstilosDestaques: active === 'home' || minimal, ogImage, ogImageAlt, ogImageType, ogImageWidth, ogImageHeight })}
 <body>
   <a class="skip-link" href="#conteudoPrincipal">Pular para o conteúdo principal</a>
 ${navbar(active)}
@@ -797,12 +816,10 @@ function productLd(data, url, lowPrice, highPrice, extra = {}) {
 function natalGiftIcon(size = 24) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${require('./lucide-icons').gift}</svg>`;
 }
-function chamadaNatal() {
-  if (!divulgarNatal) return '';
+function chamadaNatal(titulo = 'Veja outros itens de Natal') {
   const info = natal.divulgacao;
-  const hub = natalRegistro.find(ctx => ctx.pagina.id === 'colecao');
   const cards = (info.destaques || []).map(ref => {
-    const item = hub?.itensPrincipais.find(({ produto, variante }) => produto.id === ref.produtoId && variante.id === ref.varianteId);
+    const item = colecao.itensPrincipais.find(({ produto, variante }) => produto.id === ref.produtoId && variante.id === ref.varianteId);
     if (!item) return '';
     const { produto: p, variante: v } = item;
     const url = `/natal/#${natalCatalogo.ancoraVersao(p, v)}`;
@@ -815,7 +832,7 @@ function chamadaNatal() {
   return `<section class="natal-callout" id="natal-em-destaque" data-natal-promotion data-natal-until="${esc(info.fimExclusivo)}" aria-labelledby="natal-callout-title">
     <div class="container"><div class="natal-callout-card">
       <div class="natal-callout-copy"><div><p class="natal-callout-eyebrow">${esc(info.eyebrow)}</p>
-        <h2 id="natal-callout-title">${esc(info.titulo)}</h2><p class="natal-callout-description">${esc(info.descricao)}</p></div>
+        <h2 id="natal-callout-title">${esc(titulo)}</h2><p class="natal-callout-description">${esc(info.descricao)}</p></div>
         <a class="natal-callout-button" href="/natal/">${esc(info.botao)} <span aria-hidden="true">→</span></a>
       </div><div class="natal-feature-grid">${cards}</div>
     </div></div>
@@ -897,7 +914,7 @@ function renderHome() {
       </div>
       <div class="hero-decoration"></div>
     </header>
-${chamadaNatal()}
+${divulgarNatal ? chamadaNatal(natal.divulgacao.titulo) : ''}
 ${campanhaSection}
     <section id="produtos" class="py-5 ${surface(campanhaAtiva ? 'dark' : 'light')}">
       <div class="container">
@@ -1837,6 +1854,9 @@ function renderBiscoitoSaquinhoPiloto(ctx, produto) {
 
 function renderNatal(ctx, paginasProduto) {
   const page = ctx.pagina;
+  const comDestaques = divulgarNatal
+    && ['biscoitos', 'corporativo', 'chocotones', 'kits', 'pao-de-mel'].includes(page.id)
+    && (ctx.publico || (natalPreview && page.publicada === true));
   const hero = ctx.hero;
   const selected = ctx.produtos;
   const mainSelected = ctx.produtosPrincipais;
@@ -1941,10 +1961,17 @@ function renderNatal(ctx, paginasProduto) {
   };
   const cardCount = ctx.produtosPrincipais.length;
   const data = { produtos: selected.map(p => ({ ...natalCatalogo.produtoPublico(p), cardPrice: prices.get(p.id), paginaProduto: paginasProduto.get(p.id) || null })), pedidos, pagina: page.id, ano: natal.ano, encerrada: ctx.encerrada, corporativo: corporate, contatoGeral: defaultWa };
+  const retiradaEPagamento = [
+    site.politicas.retirada,
+    site.politicas.antecedencia,
+    !ctx.encerrada && natal.agenda.avisoAntecedencia,
+    site.politicas.confirmacao,
+    site.politicas.pagamento
+  ].filter(Boolean).join(' ');
   const faq = [...ctx.faq.filter(f => f.id !== 'previa').filter(f => !ctx.encerrada || !['agenda', 'como-pedir'].includes(f.id)), {
     pergunta: natal.seo.faqLocal.pergunta,
     resposta: `${natal.seo.faqLocal.resposta} Endereço: ${site.endereco.rua}, ${site.endereco.bairro}, ${site.endereco.cidade}/${site.endereco.uf}. Atendemos ${site.bairrosAtendidos.join(', ')}. ${site.politicas.retirada}`
-  }, { pergunta: 'Como funcionam retirada e pagamento?', resposta: `${site.politicas.retirada} ${site.politicas.antecedencia} ${site.politicas.confirmacao} ${site.politicas.pagamento}` }];
+  }, { pergunta: 'Como funcionam retirada e pagamento?', resposta: retiradaEPagamento }];
   const catalogueItems = selected.flatMap(p => p.variantes.map(v => {
     const url = `${site.url}/natal/#${natalCatalogo.ancoraVersao(p, v)}`;
     const image = ctx.publico && natalCatalogo.fotoLocal(v.imagem);
@@ -1974,7 +2001,15 @@ function renderNatal(ctx, paginasProduto) {
   const visualGroupId = p => p.publicos.includes('corporativo') ? 'empresas' : p.categoria || p.tipoProduto;
   const visualGroups = page.id === 'colecao' || corporate ? [...new Set(mainSelected.map(visualGroupId))].map(id => ({ id, titulo: corporate ? ctx.grupos.find(g => g.id === id)?.titulo || natal.empresas.titulo : id === 'empresas' ? natal.empresas.titulo : natal.categorias.find(c => c.id === id)?.titulo || natal.categorias.find(c => c.id === id)?.nome || id, icone: natal.categorias.find(c => c.id === id)?.icone || 'gift', funcao: 'principal', produtos: mainSelected.filter(p => visualGroupId(p) === id) })) : ctx.grupos.filter(g => g.funcao === 'principal');
   const groupAliases = group => page.id === 'colecao' || corporate ? [...new Set(group.produtos.map(p => p.categoria))].filter(id => id && id !== group.id && !visualGroups.some(g => g.id === id)).map(id => `<span class="catalog-anchor" id="grupo-${esc(id)}"></span>`).join('') : '';
-  const renderGroup = group => `<section class="${group.id === 'empresas' ? 'company-section' : 'catalog-group'}" id="${group.id === 'empresas' ? 'empresas' : `grupo-${esc(group.id)}`}" data-group="${esc(group.id)}" data-group-role="${group.funcao}" aria-labelledby="heading-${esc(group.id)}">${groupAliases(group)}<div class="n-wrap"><div class="group-heading"><span class="group-symbol">${icon(group.icone || 'gift')}</span><h3 id="heading-${esc(group.id)}">${esc(group.titulo)}</h3></div><div class="${group.id === 'empresas' ? 'company-grid' : 'product-grid'}">${group.produtos.map(product).join('')}</div></div></section>`;
+  const linkedCategories = new Map(natalRegistro
+    .filter(({ pagina, publico }) => page.linksIds?.includes(pagina.id) && pagina.tipo === 'categoria' && (!ctx.publico || publico))
+    .map(({ pagina }) => [pagina.id, pagina.rota]));
+  const renderGroup = group => {
+    const url = linkedCategories.get(group.id);
+    const titulo = esc(group.titulo);
+    const heading = url ? `<a href="${esc(url)}">${titulo}</a>` : titulo;
+    return `<section class="${group.id === 'empresas' ? 'company-section' : 'catalog-group'}" id="${group.id === 'empresas' ? 'empresas' : `grupo-${esc(group.id)}`}" data-group="${esc(group.id)}" data-group-role="${group.funcao}" aria-labelledby="heading-${esc(group.id)}">${groupAliases(group)}<div class="n-wrap"><div class="group-heading"><span class="group-symbol">${icon(group.icone || 'gift')}</span><h3 id="heading-${esc(group.id)}">${heading}</h3></div><div class="${group.id === 'empresas' ? 'company-grid' : 'product-grid'}">${group.produtos.map(product).join('')}</div></div></section>`;
+  };
   const filterCategories = [...new Set(mainSelected.flatMap(p => p.familias))].map(id => natal.categorias.find(c => c.id === id) || { id, nome: id, icone: 'gift' });
   const renderRelated = () => ctx.itensRelacionados.length ? `<section class="related-section" aria-labelledby="related-title"><div class="n-wrap"><h2 id="related-title">Ver também</h2><div class="related-grid">${ctx.itensRelacionados.filter(({ produto, variante }) => variante === produto.variantes[0]).map(({ produto: p, variante: v }) => `<a class="related-card" id="${natalCatalogo.ancoraVersao(p, v)}" data-related-product="${esc(p.id)}" data-related-variant="${esc(v.id)}" href="${esc(itemUrl(p, v))}" data-open-product="${esc(p.id)}" data-variant-id="${esc(v.id)}" aria-label="Ver opções de ${esc(p.nome)}">
       ${p.variantes.slice(1).map(option => `<span class="catalog-anchor" id="${natalCatalogo.ancoraVersao(p, option)}"></span>`).join('')}
@@ -1991,7 +2026,7 @@ function renderNatal(ctx, paginasProduto) {
     <link rel="icon" href="/favicon-v2.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400,20,1;9..144,500,20,1&family=Nunito+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="/css/natal.css?v=${natalAssetsVersion}"><script src="/js/app.js" defer></script><script src="/js/natal.js?v=${natalAssetsVersion}" defer></script>
+    <link rel="stylesheet" href="/css/natal.css?v=${natalAssetsVersion}">${comDestaques ? estilosDestaquesNatal : ''}<script src="/js/app.js" defer></script><script src="/js/natal.js?v=${natalAssetsVersion}" defer></script>
     ${jsonLd.map(value => `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`).join('')}
     <script id="natal-data" type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
     </head><body class="natal" data-catalog-page="${page.id}" data-campaign-year="${natal.ano}">
@@ -2007,7 +2042,7 @@ function renderNatal(ctx, paginasProduto) {
     </section>
     ${visualGroups.filter(g => g.id === 'empresas').map(renderGroup).join('')}
     <section class="faq-section"><div class="n-wrap faq-grid"><div class="section-heading"><h2>Dúvidas frequentes</h2></div><div class="faq-list">${faq.map(f => `<details><summary>${esc(f.pergunta)}</summary><p>${esc(f.resposta)}</p></details>`).join('')}</div></div></section>
-    <section class="visit-section" id="retirada"><div class="n-wrap visit-grid"><div><h2>Retirada em Santo André</h2><p>${esc(site.endereco.rua)}<br>${esc(site.endereco.bairro)} · ${esc(site.endereco.cidade)}/${esc(site.endereco.uf)}</p><a class="n-button" href="${esc(site.endereco.mapsUrl)}" target="_blank" rel="noopener">${icon('pin')} Ver no mapa</a></div><div><h3>Horários de retirada</h3><p>${esc(site.horario)}.</p>${horariosNatal().map(texto => `<p>${esc(texto)}</p>`).join('')}<details class="product-details"><summary>Retirada e pagamento</summary><div class="details-body"><p>${esc(site.politicas.retirada)} ${esc(site.politicas.antecedencia)} ${esc(site.politicas.confirmacao)} ${esc(site.politicas.pagamento)}</p></div></details></div></div></section>${renderRelated()}</main>
+    <section class="visit-section" id="retirada"><div class="n-wrap visit-grid"><div><h2>Retirada em Santo André</h2><p>${esc(site.endereco.rua)}<br>${esc(site.endereco.bairro)} · ${esc(site.endereco.cidade)}/${esc(site.endereco.uf)}</p><a class="n-button" href="${esc(site.endereco.mapsUrl)}" target="_blank" rel="noopener">${icon('pin')} Ver no mapa</a></div><div><h3>Horários de retirada</h3><p>${esc(site.horario)}.</p>${horariosNatal().map(texto => `<p>${esc(texto)}</p>`).join('')}<details class="product-details"><summary>Retirada e pagamento</summary><div class="details-body"><p>${esc(retiradaEPagamento)}</p></div></details></div></div></section>${renderRelated()}${comDestaques ? chamadaNatal() : ''}</main>
     ${footer({ pinIcon: icon('pin') })}
     ${waFloat(ctx.encerrada ? site.mensagemPadrao : corporate ? 'Olá! Quero um orçamento para minha empresa.' : 'Olá! Quero saber mais sobre os presentes de Natal.')}
     ${privacyBanner()}
@@ -2031,7 +2066,7 @@ function renderSitemap() {
         { loc: '/assets/images/brand/logo.jpeg', title: 'Logo Basilio Bolos' }
       ]
     },
-    ...produtos.filter((p) => !p.url.includes('#')).map((p) => ({
+    ...produtosNoSitemap.map((p) => ({
       loc: `/${p.url}`, priority: '0.9', changefreq: 'weekly',
       images: [{ loc: `/${p.imagem}`, title: `${p.titulo} - ${site.nome}` }]
     }))

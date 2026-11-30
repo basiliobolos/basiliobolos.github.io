@@ -79,6 +79,10 @@ function testar() {
   for (const ctx of registro.filter(c => c.publico)) {
     const html = publicado.get(`${ctx.pagina.rota.slice(1)}index.html`);
     check(html.includes('content="index, follow"') && html.includes(ctx.pagina.seo.imagemSocial), 'HTML público indexável com imagem aprovada');
+    if (!ctx.encerrada && vigente.agenda.avisoAntecedencia) {
+      const prazo = site.politicas.antecedencia + ' ' + vigente.agenda.avisoAntecedencia;
+      check(html.split(prazo).length === 3, 'Aviso de Natal acompanha a antecedência nos dois pontos de retirada e pagamento');
+    }
     check(html.includes('id="dialog-product-page" hidden>Ver detalhes') && !html.includes('id="dialog-details"'), 'Modal liga à página individual');
     check(publicado.get('sitemap.xml').includes(`<loc>${site.url}${ctx.pagina.rota}</loc>`), 'Página pública está no sitemap real');
     check(ctx.itens.every(({ variante }) => variante.imagemProvisoria !== true), 'Versões públicas com imagens definitivas');
@@ -184,7 +188,25 @@ function testar() {
   check(!lib.divulgacaoAtiva(disabledPromotion, contexts), 'Flag permite desligar divulgação antecipadamente');
   const closedPromotion = contexts.map(ctx => ({ ...ctx, encerrada: true }));
   check(!lib.divulgacaoAtiva(approved.catalogo, closedPromotion, { preview: true }), 'Agenda encerrada não recebe chamada de pedidos nem em prévia');
-  check(active.get('index.html').includes('id="natal-em-destaque"') && active.get('404.html').includes('class="not-found-natal"'), 'Coleção pública ativa recebe divulgação na home e no 404');
+  const paginasComDestaques = ['biscoitos', 'corporativo', 'chocotones', 'kits', 'pao-de-mel']
+    .map(slug => `natal/${slug}/index.html`);
+  for (const output of [active, executarGerador(vigente, site, { preview: true })]) {
+    check(paginasComDestaques.every(file => output.has(file)), 'As cinco páginas de Natal foram geradas');
+    for (const [file, html] of output) {
+      if (!file.endsWith('.html')) continue;
+      const destaques = html.match(/id="natal-em-destaque"/g) || [];
+      const inicio = file === 'index.html';
+      const esperado = inicio || paginasComDestaques.includes(file);
+      check(destaques.length === Number(esperado), `${file}: destaques só na home e nas cinco categorias de Natal`);
+      check(html.includes('href="/css/natal-destaques.css"') === (esperado || file === '404.html'), `${file}: estilos da chamada`);
+      if (inicio) {
+        check(/<header id="hero"[\s\S]*?<\/header>\s*<section[^>]+id="natal-em-destaque"/.test(html), 'Destaques logo abaixo do hero da home');
+      } else if (esperado) {
+        check(/id="natal-callout-title">Veja outros itens de Natal<\/h2>/.test(html)
+          && html.indexOf('id="natal-em-destaque"') < html.indexOf('<footer '), `${file}: título e posição dos destaques`);
+      }
+    }
+  }
   for (const ctx of contexts) {
     const html = active.get(`${ctx.pagina.rota.slice(1)}index.html`);
     check(html.includes('content="index, follow"') && !html.includes('preview-note'), `${ctx.pagina.id}: publicação revisada`);

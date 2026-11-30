@@ -20,7 +20,10 @@
   "publicado": true,
   "seo": {"title":"Presentes de Natal 2026 em Santo André | Basilio Bolos","description":"Biscoitos decorados, chocotones, kits e lembrancinhas para empresas. Encomende pelo WhatsApp e retire com hora marcada no Parque das Nações, em Santo André.","faqLocal":{"pergunta":"Onde retirar presentes de Natal em Santo André?","resposta":"Encomende pelo WhatsApp e retire no ateliê, com horário marcado."}},
   "preview": "Prévia da coleção de Natal.",
-  "hero": {"eyebrow":"Basilio Bolos · Natal 2026","titulo":"Presentes de Natal","destaque":"em Santo André.","descricao":"Lembrancinhas, biscoitos e chocotones feitos para presentear.","nota":"Retirada em Santo André","foto":"Tubo lata com globo","fotoMenor":"Papai Noel decorado no saquinho","selo":"Feito para presentear","imagem":"/assets/images/natal/colecao-2026/tubolata-globo-v3.webp","imagemMenor":"/assets/images/natal/colecao-2026/saquinho-papai-noel.webp","alt":"Tubo lata com globo","altMenor":"Papai Noel decorado no saquinho","largura":800,"altura":800,"larguraMenor":800,"alturaMenor":800,"imagemProvisoria":false,"imagemMenorProvisoria":false},
+  "capasPrevia": [
+    {"produtoId":"cartao-biscoito-decorado","varianteId":"decorado","imagem":"/assets/images/natal/colecao-2026/carta-decorada-capa-bola-v2.webp","alt":"Carta Feliz Natal com a bola decorada Jesus Cristo nosso Natal","largura":800,"altura":800,"substituicoesGaleria":{"/assets/images/natal/revisao-fotos-reais/cartao-papainoel-v1.webp":"/assets/images/natal/colecao-2026/carta-decorada-capa-noel.webp"}}
+  ],
+  "hero": {"eyebrow":"Basilio Bolos · Natal 2026","titulo":"Presentes de Natal","destaque":"em Santo André.","descricao":"Lembrancinhas, biscoitos e chocotones feitos para presentear.","nota":"Retirada em Santo André","foto":"Tubolata com globo","fotoMenor":"Papai Noel decorado no saquinho","selo":"Feito para presentear","imagem":"/assets/images/natal/colecao-2026/tubolata-globo-v3.webp","imagemMenor":"/assets/images/natal/colecao-2026/saquinho-papai-noel.webp","alt":"Tubolata com globo","altMenor":"Papai Noel decorado no saquinho","largura":800,"altura":800,"larguraMenor":800,"alturaMenor":800,"imagemProvisoria":false,"imagemMenorProvisoria":false},
   "catalogo": {"eyebrow":"Escolha pelo que você ama","titulo":"Presentes de Natal","descricao":""},
   "categorias": [{"id":"biscoitos","nome":"Biscoitos de Natal","icone":"cookie","descricao":"Do mimo no saquinho à caixa para compartilhar."},{"id":"chocotones","nome":"Chocotones e bites","icone":"popcorn","descricao":"Recheados, em miniatura ou em pequenos pedaços.","titulo":"Chocotones e bites"},{"id":"pao-de-mel","nome":"Pão de mel","icone":"heart","descricao":"Um clássico aconchegante, em dois tamanhos ou em dupla."},{"id":"canecas","nome":"Canecas com doces","icone":"cup","descricao":"Um presente para saborear. Uma caneca para guardar."},{"id":"cupcakes","nome":"Cupcakes com logo","icone":"cake","descricao":"Chantilly e topo de papel com logo, em caixa individual."}],
   "produtos": [
@@ -36,10 +39,10 @@
       {"id":"papai-noel","nome":"Papai Noel · 6,5 cm","referencia":"Biscoito decorado no saquinho · Papai Noel · 6,5 cm","preco":6,"precoStatus":"confirmado","unidade":"unidade","detalhes":"Biscoito amanteigado de 6,5 cm, decorado com glacê real. Vai em saquinho com laço.","foto":"Papai Noel decorado no saquinho","imagem":"/assets/images/natal/colecao-2026/saquinho-papai-noel.webp","cor":"eee7d9","alt":"Papai Noel decorado no saquinho","largura":800,"altura":800,"imagemProvisoria":false}
     ],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"],"minimo":{"estado":"confirmado","quantidade":10,"unidade":"unidades","mensagem":"Pedido mínimo de 10 unidades."},"revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"e5bec27337d7625f870a5d3ae616c16ace9e5d1833fbd033ac98e199d3256811"}},
     {"id":"cartao-biscoito","consumoSugerido":{"dias":20},"nome":"Cartão com biscoito carimbado","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Uma mensagem doce","descricao":"Cartão de Natal com um biscoito amanteigado carimbado.","detalhes":"Cada cartão vem com um biscoito amanteigado embalado individualmente. Consulte a opção de mensagem personalizada.","cor":"eee7d9","variantes":[
-      {"nome":"Carta de Natal","preco":5.5,"foto":"Carta de Natal com Papai Noel carimbado","imagem":"/assets/images/natal/colecao-2026/carta-carimbada-noel.webp","cor":"eee7d9","referencia":"Cartão com biscoito carimbado · Carta de Natal","id":"carimbado","ancorasLegadas":["cartao-biscoito-0"],"precoStatus":"confirmado","unidade":"unidade","alt":"Carta de Natal com Papai Noel carimbado","largura":800,"altura":800,"imagemProvisoria":false,"galeria":[{"imagem":"/assets/images/natal/colecao-2026/carta-carimbada-arvore-v2.webp","alt":"Carta de Natal com árvore carimbada","largura":800,"altura":800,"imagemProvisoria":false},{"imagem":"/assets/images/natal/colecao-2026/carta-carimbada-gengibre.webp","alt":"Carta de Natal com gengibre carimbado","largura":800,"altura":800,"imagemProvisoria":false},{"imagem":"/assets/images/natal/colecao-2026/carta-carimbada-casinha.webp","alt":"Carta de Natal com casinha carimbada","largura":800,"altura":800,"imagemProvisoria":false},{"imagem":"/assets/images/natal/colecao-2026/carta-carimbada-neve.webp","alt":"Carta de Natal com boneco de neve carimbado","largura":800,"altura":800,"imagemProvisoria":false}],"detalhes":"A Carta de Natal leva um biscoito de 5 a 5,5 cm. Escolha entre Papai Noel, árvore, boneco de gengibre, casinha e boneco de neve."},
+      {"nome":"Carta de Natal","preco":5.5,"foto":"Carta de Natal com gengibre carimbado","imagem":"/assets/images/natal/colecao-2026/carta-carimbada-gengibre.webp","cor":"eee7d9","referencia":"Cartão com biscoito carimbado · Carta de Natal","id":"carimbado","ancorasLegadas":["cartao-biscoito-0"],"precoStatus":"confirmado","unidade":"unidade","alt":"Carta de Natal com gengibre carimbado","largura":800,"altura":800,"imagemProvisoria":false,"galeria":[{"imagem":"/assets/images/natal/colecao-2026/carta-carimbada-noel.webp","alt":"Carta de Natal com Papai Noel carimbado","largura":800,"altura":800,"imagemProvisoria":false},{"imagem":"/assets/images/natal/colecao-2026/carta-carimbada-arvore-v2.webp","alt":"Carta de Natal com árvore carimbada","largura":800,"altura":800,"imagemProvisoria":false},{"imagem":"/assets/images/natal/colecao-2026/carta-carimbada-casinha.webp","alt":"Carta de Natal com casinha carimbada","largura":800,"altura":800,"imagemProvisoria":false},{"imagem":"/assets/images/natal/colecao-2026/carta-carimbada-neve.webp","alt":"Carta de Natal com boneco de neve carimbado","largura":800,"altura":800,"imagemProvisoria":false}],"detalhes":"A Carta de Natal leva um biscoito de 5 a 5,5 cm. Escolha entre Papai Noel, árvore, boneco de gengibre, casinha e boneco de neve."},
       {"id":"bola-jesus-meu-natal","nome":"Cartão Sagrada Família · Bola Jesus, meu Natal","referencia":"Cartão com biscoito carimbado · Cartão Sagrada Família · Bola Jesus, meu Natal","preco":6,"precoStatus":"confirmado","unidade":"unidade","detalhes":"Biscoito amanteigado carimbado de 6,5 cm. Vai embalado no cartão da Sagrada Família.","foto":"Cartão Sagrada Família com bola carimbada","imagem":"/assets/images/natal/colecao-2026/sagrada-cartao-bola-carimbada.webp","imagemProvisoria":false,"alt":"Cartão Sagrada Família com bola carimbada","largura":800,"altura":800},
       {"id":"sagrada-familia","nome":"Cartão Sagrada Família · Sagrada Família","referencia":"Cartão com biscoito carimbado · Cartão Sagrada Família · Sagrada Família","preco":6,"precoStatus":"confirmado","unidade":"unidade","detalhes":"Biscoito amanteigado carimbado de 7 cm. Vai embalado no cartão da Sagrada Família.","foto":"Cartão com biscoito Sagrada Família","imagem":"/assets/images/natal/colecao-2026/sagrada-cartao-carimbado.webp","imagemProvisoria":false,"alt":"Cartão com biscoito Sagrada Família","largura":800,"altura":800}
-    ],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"],"minimo":{"estado":"confirmado","quantidade":5,"unidade":"unidades","mensagem":"Pedido mínimo de 5 unidades."},"revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"dd1fc941745265f091e5011c6bb6bcf19b6945e03d744831f44d0d1dbfb94542"}},
+    ],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"],"minimo":{"estado":"confirmado","quantidade":5,"unidade":"unidades","mensagem":"Pedido mínimo de 5 unidades."},"revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"8fe27c4be0c0e28d2c47303bc5112763d94c229285bcadd925170360d27523a7"}},
     {"id":"cartao-biscoito-decorado","consumoSugerido":{"dias":10},"nome":"Cartão com biscoito decorado","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Uma mensagem doce","descricao":"Cartão de Natal com um biscoito amanteigado decorado com glacê real.","detalhes":"Cada cartão vem com um biscoito amanteigado embalado individualmente. Consulte a opção de mensagem personalizada.","cor":"eee7d9","variantes":[
       {"nome":"Carta de Natal","preco":8,"foto":"Carta de Natal com árvore decorada","imagem":"/assets/images/natal/colecao-2026/carta-decorada-arvore.webp","cor":"eee7d9","referencia":"Cartão com biscoito decorado · Carta de Natal","id":"decorado","ancorasLegadas":["cartao-biscoito-1"],"precoStatus":"confirmado","unidade":"unidade","alt":"Carta de Natal com árvore decorada","largura":800,"altura":800,"imagemProvisoria":false,"galeria":[{"imagem":"/assets/images/natal/colecao-2026/carta-decorada-casinha.webp","alt":"Carta de Natal com casinha decorada","largura":800,"altura":800,"imagemProvisoria":false},{"imagem":"/assets/images/natal/colecao-2026/carta-decorada-gengibre.webp","alt":"Carta de Natal com gengibre decorado","largura":800,"altura":800,"imagemProvisoria":false},{"imagem":"/assets/images/natal/revisao-fotos-reais/cartao-papainoel-v1.webp","alt":"Carta de Natal com Papai Noel decorado de 5 cm","largura":800,"altura":800,"imagemProvisoria":false}],"detalhes":"Escolha entre Papai Noel, boneco de gengibre, árvore, casinha, boneco de neve e saco de presentes. O Papai Noel mede 5 cm. Os demais biscoitos medem de 5 a 5,5 cm."},
       {"id":"bola-jesus-meu-natal","nome":"Cartão Sagrada Família · Bola Jesus, meu Natal","referencia":"Cartão com biscoito decorado · Cartão Sagrada Família · Bola Jesus, meu Natal","preco":8,"precoStatus":"confirmado","unidade":"unidade","detalhes":"Biscoito amanteigado decorado com glacê real de 6,5 cm. Vai embalado no cartão da Sagrada Família.","foto":"Cartão Sagrada Família com bola decorada","imagem":"/assets/images/natal/colecao-2026/sagrada-cartao-bola-decorada.webp","imagemProvisoria":false,"alt":"Cartão Sagrada Família com bola decorada","largura":800,"altura":800}
@@ -47,8 +50,13 @@
     {"id":"cartao-meio-globo","consumoSugerido":{"texto":"10 dias para o biscoito decorado e 20 dias para o carimbado."},"nome":"Cartão com meio-globo","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Um Natal delicado","descricao":"Cartão natalino com meio-globo transparente e dois biscoitos amanteigados.","detalhes":"Na frente vai um boneco de gengibre decorado com glacê real, sobre flocos de arroz. Atrás vai um boneco carimbado do mesmo formato, sem decoração.","cor":"eee7d9","variantes":[{"nome":"Unidade","preco":13,"foto":"Cartão com meio-globo e dois biscoitos","imagem":"/assets/images/natal/colecao-2026/cartao-meio-globo-gengibre-v2.webp","cor":"eee7d9","referencia":"Cartão com meio-globo","id":"unidade","ancorasLegadas":["cartao-meio-globo"],"precoStatus":"confirmado","unidade":"unidade","alt":"Cartão com meio-globo e dois biscoitos","largura":800,"altura":800,"imagemProvisoria":false}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"],"revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"30fb198a87b1524588643c614d54a0221bacd41daebd976b420e812486c7df45"}},
     {"id":"livro-polaroid","consumoSugerido":{"dias":10},"nome":"Livro com biscoito Polaroid","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Sua foto, seu presente","descricao":"Caixa em formato de livro com um biscoito amanteigado Polaroid com sua foto.","detalhes":"A caixa tem um encaixe para um biscoito amanteigado em formato Polaroid de 7,5 × 10,5 cm. Envie sua foto pelo WhatsApp para combinar o enquadramento e a arte.","cor":"eee7d9","personalizavel":true,"etiqueta":"Com sua foto","variantes":[{"nome":"Unidade personalizada","preco":27,"foto":"Caixa livro aberta com biscoito Polaroid","imagem":"/assets/images/natal/colecao-2026/livro-polaroid-aberto-v2.webp","cor":"eee7d9","referencia":"Livro com biscoito Polaroid","id":"unidade-personalizada","ancorasLegadas":["livro-polaroid"],"precoStatus":"confirmado","unidade":"unidade","alt":"Caixa livro aberta com biscoito Polaroid","largura":800,"altura":800,"imagemProvisoria":false,"galeria":[{"imagem":"/assets/images/natal/colecao-2026/livro-polaroid-fechado.webp","alt":"Caixa livro fechada","largura":800,"altura":800,"imagemProvisoria":false}]}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"],"revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"45210082b638d41bf29a398863adcee7587a42fb10a8e588b0ebb849000a9a87"}},
     {"id":"globo-mini-biscoitos","consumoSugerido":{"dias":10},"nome":"Globo com mini biscoitos","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Pequenos encantos","descricao":"Globo transparente com oito mini biscoitos amanteigados decorados com glacê real.","detalhes":"O globo vem com oito mini biscoitos de 4 cm de diâmetro, decorados com glacê real. Combine os desenhos natalinos no atendimento.","cor":"eee7d9","variantes":[{"nome":"Globo","preco":29,"foto":"Globo com mini biscoitos","imagem":"/assets/images/natal/colecao-2026/globo-mini-biscoitos-v2.webp","cor":"eee7d9","referencia":"Globo com mini biscoitos","id":"globo","ancorasLegadas":["globo-mini-biscoitos"],"precoStatus":"confirmado","unidade":"unidade","alt":"Globo com mini biscoitos","largura":800,"altura":800,"imagemProvisoria":false,"galeria":[{"imagem":"/assets/images/natal/colecao-2026/globo-mini-biscoitos-detalhe-v2.webp","alt":"Globo e mini biscoitos redondos de 4 cm","largura":800,"altura":800,"imagemProvisoria":false}]}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"],"revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"ddd3346b30d910e6c0ab2043d8f8a8e9026851fa48a83d303236ce20167a74e7"}},
-    {"id":"tubo-lata","consumoSugerido":{"dias":10},"nome":"Tubo lata com globo","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Presente com surpresa","descricao":"Tubo lata com globo transparente e seis biscoitos amanteigados decorados.","detalhes":"Os seis biscoitos vão no globo do topo, sobre palha. Cada um mede cerca de 5 a 5,5 cm e leva glacê real.","cor":"eee7d9","variantes":[{"nome":"Tubo com globo","preco":39,"foto":"Tubo lata com globo","imagem":"/assets/images/natal/colecao-2026/tubolata-globo-v3.webp","cor":"eee7d9","referencia":"Tubo lata com globo","id":"tubo-com-globo","ancorasLegadas":["tubo-lata"],"precoStatus":"confirmado","unidade":"unidade","alt":"Tubo lata com globo","largura":800,"altura":800,"imagemProvisoria":false,"galeria":[]}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"],"revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"2aad8cd9a243e9aa9834aab214021d1f93009665c07d521327d8630c6a36683e"}},
-    {"id":"caixa-biscoitos","consumoSugerido":{"dias":20},"nome":"Caixa de biscoitos & doce de leite","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Para dividir à mesa","descricao":"Caixa com 12 biscoitos de três sabores e um pote de doce de leite Havanna Original.","detalhes":"São quatro biscoitos por divisória: amanteigados, sabor panetone com frutas cristalizadas e sabor chocotone com gotas de chocolate. A quarta divisória leva um pote de doce de leite Havanna Original (60 g).","cor":"eee7d9","etiqueta":"Para compartilhar","variantes":[{"nome":"Caixa","preco":54,"foto":"Caixa de biscoitos e doce de leite aberta","imagem":"/assets/images/natal/colecao-2026/caixa-biscoitos-aberta.webp","cor":"eee7d9","referencia":"Caixa de biscoitos & doce de leite","id":"caixa","ancorasLegadas":["caixa-biscoitos"],"precoStatus":"confirmado","unidade":"caixa","alt":"Caixa de biscoitos e doce de leite aberta","largura":800,"altura":800,"imagemProvisoria":false,"galeria":[{"imagem":"/assets/images/natal/colecao-2026/caixa-biscoitos-fechada.webp","alt":"Caixa de biscoitos fechada com laço","largura":800,"altura":800,"imagemProvisoria":false}]}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"],"revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"ba6ec4d521c38e75305670c59bdf0188b76a299aaf1a3087d3fe2560e6ec497b"}},
+    {"id":"tubo-lata","consumoSugerido":{"dias":10},"nome":"Tubolata com globo","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Presente com surpresa","descricao":"Tubolata kraft com globo transparente e seis biscoitos amanteigados decorados.","detalhes":"Os seis biscoitos vão no globo do topo, sobre palha. Cada um mede cerca de 5 a 5,5 cm e leva glacê real.","cor":"eee7d9","variantes":[{"nome":"Tubolata com globo","preco":39,"foto":"Tubolata com globo","imagem":"/assets/images/natal/colecao-2026/tubolata-globo-v3.webp","cor":"eee7d9","referencia":"Tubolata com globo","id":"tubo-com-globo","ancorasLegadas":["tubo-lata"],"precoStatus":"confirmado","unidade":"unidade","alt":"Tubolata com globo","largura":800,"altura":800,"imagemProvisoria":false,"galeria":[]}],"statusCatalogo":"pronto","tipoProduto":"biscoitos","publicos":["presentes"],"revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"fd1c217a783d7bfd982cc31c9973b273db6df0bb1bffcd665ecca4f15a56c31c"}},
+    {"id":"caixa-biscoitos","consumoSugerido":{"dias":20},"nome":"Caixa de biscoitos & doce de leite","categoria":"biscoitos","familias":["biscoitos"],"tipo":"Para dividir à mesa","descricao":"Caixa com 12 biscoitos de três sabores e um pote de doce de leite Havanna Original.","detalhes":"São quatro biscoitos por divisória: amanteigados, sabor panetone com frutas cristalizadas e sabor chocotone com gotas de chocolate. A quarta divisória leva um pote de doce de leite Havanna Original (60 g).","cor":"eee7d9","etiqueta":"Para compartilhar","variantes":[{"nome":"Caixa","preco":54,"foto":"Caixa de biscoitos e doce de leite aberta","imagem":"/assets/images/natal/colecao-2026/caixa-biscoitos-aberta.webp","cor":"eee7d9","referencia":"Caixa de biscoitos & doce de leite","id":"caixa","ancorasLegadas":["caixa-biscoitos"],"precoStatus":"confirmado","unidade":"caixa","alt":"Caixa de biscoitos e doce de leite aberta","largura":800,"altura":800,"imagemProvisoria":false,"galeria":[{"imagem":"/assets/images/natal/colecao-2026/caixa-biscoitos-fechada.webp","alt":"Caixa de biscoitos fechada com laço","largura":800,"altura":800,"imagemProvisoria":false}]}],"statusCatalogo":"pronto","tipoProduto":"kit","conservacao":{"texto":"Conservação do kit sob consulta."},"validade":{"texto":"Validade do kit sob consulta."},"componentes":[
+      {"nome":"Amanteigados","quantidade":4,"unidade":"biscoitos"},
+      {"nome":"Sabor panetone com frutas cristalizadas","quantidade":4,"unidade":"biscoitos"},
+      {"nome":"Sabor chocotone com gotas de chocolate","quantidade":4,"unidade":"biscoitos"},
+      {"nome":"Doce de leite Havanna Original (60 g)","quantidade":1,"unidade":"pote"}
+    ],"publicos":["presentes"],"revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"d86bacad57f5a3fc8e4a6c3def36dc0e3efa5cc46c03a687e0b5b4e709b97d33"}},
     {"id":"globo-bites","consumoSugerido":{"dias":5},"nome":"Globo com bites de chocotone","categoria":"chocotones","familias":["chocotones"],"tipo":"Um pedacinho de Natal","descricao":"Pequenos pedaços de chocotone em um globo transparente.","detalhes":"O globo leva cerca de 80 g de bites de chocotone cobertos de chocolate. A decoração é fixa.","cor":"dee7da","variantes":[{"nome":"Globo","preco":19,"foto":"Globo com bites de chocotone","imagem":"/assets/images/natal/colecao-2026/globo-bites-chocotone.webp","cor":"dee7da","referencia":"Globo com bites de chocotone","id":"globo","ancorasLegadas":["globo-bites"],"precoStatus":"confirmado","unidade":"unidade","alt":"Globo com bites de chocotone","largura":800,"altura":800,"imagemProvisoria":false,"galeria":[]}],"statusCatalogo":"pronto","tipoProduto":"chocotones","publicos":["presentes"],"revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"72c8539fb1783796027ce9d698eb66e610457ab8a69b0a3e6247625536e2b116"}},
     {"id":"mini-chocotone","consumoSugerido":{"dias":5},"nome":"Mini chocotone com cobertura","categoria":"chocotones","familias":["chocotones"],"tipo":"Todo seu","descricao":"Mini chocotone recheado com cobertura de chocolate, em caixa individual.","detalhes":"Mini chocotone de aproximadamente 180 g. Escolha seu recheio. O doce ou bombom do topo é combinado no atendimento. Vai em caixa individual transparente.","cor":"dee7da","sabores":[
       {"id":"recheado-brigadeiro","nome":"Brigadeiro","referencia":"Mini chocotone com cobertura e recheio · Cobertura de chocolate na caixa · Brigadeiro","varianteId":"recheado","saborId":"brigadeiro","imagem":"/assets/images/natal/colecao-2026/mini-chocotone-inteiro.webp","alt":"Mini chocotone com cobertura inteiro","largura":800,"altura":800,"imagemProvisoria":false,"galeria":[]},
@@ -223,7 +231,7 @@
         "biscoitos"
       ],
       "tipo": "Sua marca para presentear",
-      "descricao": "Tubolata de Natal com rótulo personalizado e biscoitos amanteigados.",
+      "descricao": "Tubolata kraft de Natal com rótulo personalizado e biscoitos amanteigados.",
       "detalhes": "Cada tubolata de 7 × 6 cm leva quatro biscoitos. Escolha biscoitos decorados de Natal ou biscoitos com logo em papel de arroz.",
       "cor": "dee7da",
       "personalizavel": true,
@@ -236,7 +244,7 @@
         "mensagem": "Prazo de produção sob consulta."
       },
       "origem": "Orçamentos da Basilio Bolos de 12/11/2026, fornecidos pelo usuário em 14/11/2026.",
-      "revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"314cc6949ae4a30a53d6bd8ba721a3746bdca66a4c5d06081b760092ae6d4f75"}
+      "revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"63a82a140b6d99bbd214a74b10a455e9010606557df33e92ec0547356a2a2ccd"}
     },
     {
       "id": "mini-chocotone-corporativo","consumoSugerido":{"dias":5},
@@ -352,18 +360,18 @@
       "id": "lembrancinhas"
     }
   ],
-  "agenda": {"estado":"aberta","mensagem":"A agenda de Natal está aberta. Consulte a disponibilidade para sua data pelo WhatsApp."},
+  "agenda": {"estado":"aberta","mensagem":"A agenda de Natal está aberta. Consulte a disponibilidade para sua data pelo WhatsApp.","avisoAntecedencia":"A agenda de Natal é concorrida. Peça o quanto antes e confirme sua data pelo WhatsApp."},
   "paginas": [
     {
       "habilitada": true,
       "publicada": true,
-      "updatedAt": "2026-11-27",
+      "updatedAt": "2026-11-29",
       "id": "colecao",
       "hero": {
         "foto": "Coleção de Natal da Basilio Bolos",
         "imagem": "/assets/images/natal/colecao-2026/hero-colecao-composicao.webp",
         "imagemMenor": null,
-        "alt": "Tubo lata com meio globo, mini chocotone com cobertura, pão de mel grande, caneca de boneco de neve com biscoitos e livro aberto com biscoito Polaroid.",
+        "alt": "Tubolata com meio globo, mini chocotone com cobertura, pão de mel grande, caneca de boneco de neve com biscoitos e livro aberto com biscoito Polaroid.",
         "largura": 800,
         "altura": 800,
         "imagemProvisoria": false
@@ -382,7 +390,7 @@
           "resposta": "Encomende pelo WhatsApp e retire no ateliê, com horário marcado."
         },
         "imagemSocial": "/assets/images/natal/colecao-2026/hero-colecao-composicao.webp",
-        "imagemSocialAlt": "Tubo lata com meio globo, mini chocotone com cobertura, pão de mel grande, caneca de boneco de neve com biscoitos e livro aberto com biscoito Polaroid."
+        "imagemSocialAlt": "Tubolata com meio globo, mini chocotone com cobertura, pão de mel grande, caneca de boneco de neve com biscoitos e livro aberto com biscoito Polaroid."
       },
       "breadcrumb": [],
       "grupos": [
@@ -408,15 +416,16 @@
       "linksIds": [
         "biscoitos",
         "chocotones",
+        "pao-de-mel",
         "kits",
         "corporativo"
       ],
-      "revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"3b36db171c451ec43c220932a66ddebc4a973e90ce1f37920232e575c0aa6dcf"}
+      "revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"a7eea3da109d786237329c36a170d822a66d7cd4c606bbaeda6443d6f2bf8884"}
     },
     {
       "habilitada": true,
       "publicada": true,
-      "updatedAt": "2026-11-27",
+      "updatedAt": "2026-11-29",
       "id": "biscoitos",
       "hero": {
         "foto": "Globo com mini biscoitos",
@@ -464,14 +473,29 @@
           }
         },
         {
-          "id": "relacionados",
-          "titulo": "Ver também",
-          "funcao": "relacionados",
+          "id": "canecas",
+          "titulo": "Canecas e kits com biscoitos",
+          "funcao": "principal",
           "selecao": {
             "modo": "ids",
             "ids": [
               "caneca-biscoitos",
-              "logo-carimbada"
+              "caneca-globo-biscoitos",
+              "caixa-biscoitos"
+            ]
+          }
+        },
+        {
+          "id": "personalizados",
+          "titulo": "Biscoitos para empresas",
+          "funcao": "principal",
+          "selecao": {
+            "modo": "ids",
+            "ids": [
+              "logo-carimbada",
+              "logo-decorada",
+              "logo-impressa",
+              "biscoitos-logo-mini-tubo-kraft"
             ]
           }
         }
@@ -493,13 +517,13 @@
         }
       ],
       "linksIds": [],
-      "revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"d037fee66125c8b8db2ed048c4ec6b2d6c1e0e415db32a3d4957feac3f2cc95d"},
-      "revisaoEditorial": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"d037fee66125c8b8db2ed048c4ec6b2d6c1e0e415db32a3d4957feac3f2cc95d","aprovada":true,"diferencaUtil":"Comparar biscoitos e cartões pela decoração e embalagem."}
+      "revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"cef1d5ac3098a8cc1d89fc8db891745108a0c1a02a2683181d60221747753d13"},
+      "revisaoEditorial": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"cef1d5ac3098a8cc1d89fc8db891745108a0c1a02a2683181d60221747753d13","aprovada":true,"diferencaUtil":"Comparar biscoitos e cartões pela decoração e embalagem."}
     },
     {
       "habilitada": true,
       "publicada": true,
-      "updatedAt": "2026-11-27",
+      "updatedAt": "2026-11-29",
       "id": "corporativo",
       "hero": {
         "foto": "Bola de Natal com logo impressa",
@@ -539,19 +563,6 @@
             "modo": "publico",
             "publico": "corporativo"
           }
-        },
-        {
-          "id": "relacionados",
-          "titulo": "Ver também",
-          "funcao": "relacionados",
-          "selecao": {
-            "modo": "ids",
-            "ids": [
-              "cartao-biscoito",
-              "cartao-biscoito-decorado",
-              "caneca-biscoitos"
-            ]
-          }
         }
       ],
       "faqIds": [
@@ -583,8 +594,8 @@
         }
       ],
       "linksIds": [],
-      "revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"f94828cf0dedf6557965142184a2fc23c38fa4799488f8da62734fae3bd7d399"},
-      "revisaoEditorial": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"f94828cf0dedf6557965142184a2fc23c38fa4799488f8da62734fae3bd7d399","aprovada":true,"diferencaUtil":"Pedir orçamento de presentes personalizados para uma empresa."}
+      "revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"b34b6eabff21e782816fb3e94a5fc39d9bb01177ba0b10bf270b476ea3d9756d"},
+      "revisaoEditorial": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"b34b6eabff21e782816fb3e94a5fc39d9bb01177ba0b10bf270b476ea3d9756d","aprovada":true,"diferencaUtil":"Pedir orçamento de presentes personalizados para uma empresa."}
     },
     {
       "id": "chocotones",
@@ -618,13 +629,16 @@
           "funcao": "principal",
           "selecao": {
             "modo": "tipo",
-            "tipoProduto": "chocotones"
+            "tipoProduto": "chocotones",
+            "excluirIds": [
+              "mini-chocotone-corporativo"
+            ]
           }
         },
         {
-          "id": "relacionados",
-          "titulo": "Ver também",
-          "funcao": "relacionados",
+          "id": "kits",
+          "titulo": "Kits com chocotone e bites",
+          "funcao": "principal",
           "selecao": {
             "modo": "ids",
             "ids": [
@@ -632,10 +646,21 @@
               "caneca-globo-bites"
             ]
           }
+        },
+        {
+          "id": "personalizados",
+          "titulo": "Chocotones para empresas",
+          "funcao": "principal",
+          "selecao": {
+            "modo": "ids",
+            "ids": [
+              "mini-chocotone-corporativo"
+            ]
+          }
         }
       ],
       "linksIds": [],
-      "updatedAt": "2026-11-27",
+      "updatedAt": "2026-11-29",
       "h1": "Chocotones e bites de Natal",
       "introducao": "Escolha entre chocotones recheados, minis e bites para presentear.",
       "seo": {
@@ -665,8 +690,8 @@
           "resposta": "Os minis avulsos e o kit com caneca têm cobertura e recheio. Veja os sabores nos detalhes de cada produto. O mini corporativo com cinta personalizada também tem uma versão só com cobertura."
         }
       ],
-      "revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"e97374ded4b0368454f8586f53e891e7ad38b9c93967884d5b4f36877621cdf0"},
-      "revisaoEditorial": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"e97374ded4b0368454f8586f53e891e7ad38b9c93967884d5b4f36877621cdf0","aprovada":true,"diferencaUtil":"Comparar chocotones, mini chocotones e bites pelas versões e recheios."}
+      "revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"b7477cbcc06973c8612dbd32bd7d4cf8d725e6ad387fe041f8e4c6835b018fe5"},
+      "revisaoEditorial": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"b7477cbcc06973c8612dbd32bd7d4cf8d725e6ad387fe041f8e4c6835b018fe5","aprovada":true,"diferencaUtil":"Comparar chocotones, mini chocotones e bites pelas versões e recheios."}
     },
     {
       "id": "kits",
@@ -689,7 +714,7 @@
       "tipo": "categoria",
       "habilitada": true,
       "publicada": true,
-      "updatedAt": "2026-11-27",
+      "updatedAt": "2026-11-29",
       "linksIds": [],
       "intencao": "Escolher um kit pela composição, embalagem e opções de doces.",
       "h1": "Kits de Natal para presentear",
@@ -712,19 +737,6 @@
             "modo": "tipo",
             "tipoProduto": "kit"
           }
-        },
-        {
-          "id": "relacionados",
-          "titulo": "Ver também",
-          "funcao": "relacionados",
-          "selecao": {
-            "modo": "ids",
-            "ids": [
-              "caixa-biscoitos",
-              "mini-chocotone",
-              "mini-chocotone-neve"
-            ]
-          }
         }
       ],
       "faqIds": [
@@ -736,7 +748,7 @@
       "faqProprias": [
         {
           "pergunta": "O que acompanha cada kit?",
-          "resposta": "Cada kit inclui a caneca escolhida e os doces descritos nos detalhes. O preço depende do kit. Os três modelos de caneca têm o mesmo preço dentro de cada kit."
+          "resposta": "Confira o conteúdo nos detalhes de cada kit. A caixa vem com 12 biscoitos e um pote de doce de leite. Nos kits com caneca, os três modelos têm o mesmo preço."
         },
         {
           "pergunta": "O preço é por kit?",
@@ -747,22 +759,80 @@
           "resposta": "A conservação e a validade são próprias de cada kit. Consulte as condições nos detalhes e confirme no atendimento."
         }
       ],
-      "revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"d8541afd64913d75ada891f2822e6fea68cfcd08f0d701399975cf9ffc5840bb"},
-      "revisaoEditorial": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"d8541afd64913d75ada891f2822e6fea68cfcd08f0d701399975cf9ffc5840bb","aprovada":true,"diferencaUtil":"Escolher um kit pela composição, embalagem e opções de doces."}
+      "revisao": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"8ec13b9cebc590bf64cae262dc858dacd0db4859bd36528ff94d178f32de423a"},
+      "revisaoEditorial": {"ano":2026,"responsavel":"Basilio Bolos","revisadoEm":"2026-11-29","assinatura":"8ec13b9cebc590bf64cae262dc858dacd0db4859bd36528ff94d178f32de423a","aprovada":true,"diferencaUtil":"Escolher um kit pela composição, embalagem e opções de doces."}
     },
     {
       "id": "pao-de-mel",
       "nome": "Pão de mel",
       "rota": "/natal/pao-de-mel/",
       "tipo": "categoria",
-      "habilitada": false,
-      "publicada": false,
-      "intencao": "Pendente de conteúdo e revisão próprios.",
+      "habilitada": true,
+      "publicada": true,
+      "intencao": "Comparar o pão de mel pequeno, o grande e a caixa com dois pelo peso e pela embalagem.",
       "breadcrumb": [
         "colecao"
       ],
-      "grupos": [],
-      "linksIds": []
+      "grupos": [
+        {
+          "id": "pao-de-mel",
+          "titulo": "Pão de mel de Natal",
+          "funcao": "principal",
+          "selecao": {
+            "modo": "tipo",
+            "tipoProduto": "pao-de-mel"
+          }
+        }
+      ],
+      "linksIds": [],
+      "updatedAt": "2026-11-29",
+      "h1": "Pão de mel de Natal em Santo André",
+      "introducao": "Pão de mel recheado com doce de leite. Escolha o saquinho pequeno, o grande ou a caixa com dois para presentear.",
+      "hero": {
+        "foto": "Caixa aberta com dois pães de mel",
+        "fotoMenor": "Pão de mel grande cortado ao meio com recheio de doce de leite",
+        "imagem": "/assets/images/natal/colecao-2026/pao-mel-caixa-aberta.webp",
+        "imagemMenor": "/assets/images/natal/colecao-2026/pao-mel-grande-corte.webp",
+        "alt": "Caixa aberta com dois pães de mel",
+        "altMenor": "Pão de mel grande cortado ao meio com recheio de doce de leite",
+        "largura": 800,
+        "altura": 800,
+        "larguraMenor": 800,
+        "alturaMenor": 800,
+        "imagemProvisoria": false,
+        "imagemMenorProvisoria": false
+      },
+      "seo": {
+        "title": "Pão de mel de Natal 2026 em Santo André | Basilio Bolos",
+        "description": "Pão de mel recheado com doce de leite no saquinho ou em caixa com dois. Encomende pelo WhatsApp e retire com hora marcada em Santo André.",
+        "imagemSocial": "/assets/images/natal/colecao-2026/pao-mel-caixa-aberta.webp",
+        "imagemSocialAlt": "Caixa aberta com dois pães de mel"
+      },
+      "faqIds": [
+        "como-pedir",
+        "agenda",
+        "alergias"
+      ],
+      "faqProprias": [
+        {
+          "pergunta": "Quais tamanhos de pão de mel posso pedir?",
+          "resposta": "O pão de mel pequeno tem cerca de 36 g e o grande tem cerca de 82 g. Os dois vêm em saquinhos individuais. A caixinha leva dois pães de mel grandes."
+        }
+      ],
+      "revisao": {
+        "ano": 2026,
+        "responsavel": "Basilio Bolos",
+        "revisadoEm": "2026-11-29",
+        "assinatura": "2e956cdcba268d03efd2ace6123cd7cdeceba1c56f89b83d6e0b23dada328422"
+      },
+      "revisaoEditorial": {
+        "ano": 2026,
+        "responsavel": "Basilio Bolos",
+        "revisadoEm": "2026-11-29",
+        "assinatura": "2e956cdcba268d03efd2ace6123cd7cdeceba1c56f89b83d6e0b23dada328422",
+        "aprovada": true,
+        "diferencaUtil": "Comparar o pão de mel pequeno, o grande e a caixa com dois pelo peso e pela embalagem."
+      }
     },
     {
       "id": "canecas",

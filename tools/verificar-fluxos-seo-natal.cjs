@@ -481,7 +481,10 @@ async function estados(browser) {
   check(await page.locator('#mainNav a[href="/natal/"]').count() === 1, 'Natal público na home');
   await page.locator('#mainNav a[href="/natal/"]').click(); check(page.url() === `${origin}/natal/`, 'Coleção em um link');
   check((await page.goto(`${origin}/natal/biscoitos/`)).status() === 200, 'Endereço direto da categoria continua válido');
-  check((await page.request.get(`${origin}/natal/pao-de-mel/`)).status() === 404, 'Desabilitada: HTTP 404 real');
+  await page.goto(`${origin}/natal/`);
+  await page.locator('#grupo-pao-de-mel h3 a').click();
+  check(page.url() === `${origin}/natal/pao-de-mel/`, 'Pão de mel tem link direto na coleção');
+  check((await page.request.get(`${origin}/natal/canecas/`)).status() === 404, 'Desabilitada: HTTP 404 real');
   const closed = fixtureAprovada('encerrada');
   const closedOrigin = await servir(executarGerador(closed.catalogo, closed.site));
   for (const ctx of criarRegistro(closed.catalogo, closed.site)) {
@@ -502,7 +505,9 @@ async function chamadas(browser) {
     items: [...nav.querySelectorAll('.navbar-nav > li')].map(item => item.querySelector(':scope > a, :scope > button').textContent.replace(/\s+/g, ' ').trim()),
     products: [...nav.querySelectorAll('.dropdown-item')].map(link => ({ label: link.textContent.trim(), href: link.getAttribute('href') }))
   });
-  for (const route of ['/', '/404.html']) {
+  const rotasComDestaques = ['/natal/biscoitos/', '/natal/corporativo/', '/natal/chocotones/', '/natal/kits/', '/natal/pao-de-mel/'];
+  const rotas = ['/', '/404.html', ...rotasComDestaques];
+  for (const route of rotas) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -516,12 +521,18 @@ async function chamadas(browser) {
     }, { now: end - 5000 });
     await page.goto(`${origin}${route}`, { waitUntil: 'domcontentloaded' });
     if (await page.locator('[data-privacy-reject]').isVisible()) await page.locator('[data-privacy-reject]').click();
-    const promotion = page.locator(route === '/' ? '#natal-em-destaque' : '.not-found-natal');
-    const link = promotion.locator('a[href="/natal/"]');
+    const inicio = route === '/';
+    const destaque = rotasComDestaques.includes(route);
+    const promotion = page.locator(inicio ? '.hero-natal-cta' : destaque ? '#natal-em-destaque' : '.not-found-natal');
+    const link = inicio ? promotion : promotion.locator('a[href="/natal/"]');
     check(await promotion.isVisible() && await link.isVisible(), `${route}: chamada sazonal visível até 31/12`);
-    check(await page.locator('meta[name="robots"]').getAttribute('content') === 'noindex, nofollow', 'Home/404 locais continuam noindex');
-    if (route === '/') {
-      check(!/pr[eé]via/iu.test(await page.locator('#natal-em-destaque').innerText()), 'Chamada da home sem rótulo de prévia');
+    check(await page.locator('meta[name="robots"]').getAttribute('content') === 'noindex, nofollow', `${route}: prévia continua noindex`);
+    const blocoDestaques = page.locator('#natal-em-destaque');
+    check(await blocoDestaques.count() === Number(inicio || destaque), `${route}: escopo do bloco de produtos`);
+    if (inicio) {
+      check(await page.locator('#hero + #natal-em-destaque').isVisible(), 'Destaques logo abaixo do hero da home');
+      check(await blocoDestaques.locator('h2').textContent() === data.divulgacao.titulo, 'Título da divulgação na home');
+      check(await blocoDestaques.locator('[data-feature-product]').count() === data.divulgacao.destaques.length, 'Home exibe a seleção de produtos de Natal');
       const commonNavigation = await page.locator('#mainNav').evaluate(readNavigation);
       check(commonNavigation.items.includes('Natal'), 'Prévia tem o item Natal também fora da coleção');
       for (const ctx of registro) {
@@ -531,40 +542,13 @@ async function chamadas(browser) {
         check(await page.locator('.preview-note').count() === 0 && !/pr[eé]via/iu.test(await page.locator('body').innerText()), `${ctx.pagina.id}: faixa de prévia removida`);
       }
       await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
-      check(await promotion.evaluate(el => el.previousElementSibling.id === 'hero'), 'Chamada fica logo após a abertura da home');
-      await page.mouse.move(0, 0);
-      const colors = await page.locator('.natal-callout-card').evaluate(el => ({ light: getComputedStyle(el).backgroundColor, red: getComputedStyle(el.querySelector('.natal-callout-button')).backgroundColor, text: getComputedStyle(el).color, buttonText: getComputedStyle(el.querySelector('.natal-callout-button')).color }));
-      check(colors.light === 'rgb(255, 251, 245)' && colors.red === 'rgb(112, 42, 53)', 'Destaques em creme com ação em vermelho escuro');
-      const luminance = rgb => rgb.match(/\d+/g).slice(0, 3).map(Number).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
-      const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
-      check(contrast(colors.light, colors.text) >= 4.5 && contrast(colors.red, colors.buttonText) >= 4.5, 'Texto e ação preservam contraste legível');
-      const highlights = page.locator('[data-feature-product]');
-      check(await page.locator('#natal-callout-title').textContent() === 'Um doce presente', 'Título da coleção na home');
-      check(await highlights.count() === data.divulgacao.destaques.length, 'Destaques usam a curadoria de dados');
-      for (const ref of data.divulgacao.destaques) {
-        const feature = page.locator(`[data-feature-product="${ref.produtoId}"][data-feature-variant="${ref.varianteId}"]`);
-        const product = registro.find(ctx => ctx.pagina.id === 'colecao').produtosPrincipais.find(p => p.id === ref.produtoId);
-        const variant = product.variantes.find(v => v.id === ref.varianteId);
-        check(await feature.locator('h3').textContent() === ref.titulo, 'Destaque usa título curto');
-        check(await feature.locator('img').getAttribute('src') === (ref.imagem || variant.imagem), 'Destaque usa a foto escolhida no cadastro');
-        const target = await feature.getAttribute('href');
-        await page.goto(`${origin}${target}`);
-        check(await page.locator(`[id="${target.split('#')[1]}"]`).count() === 1, 'Destaque chega ao produto exato');
-        await page.goto(`${origin}/`);
-      }
       const logo = page.locator('.hero-natal-logo');
       await logo.evaluate(el => el.decode());
       check(await logo.isVisible() && await logo.evaluate(el => el.naturalWidth === Number(el.getAttribute('width')) && el.naturalHeight === Number(el.getAttribute('height'))), 'PNG com gorro carrega nas dimensões aparadas');
       check(!await page.locator('.hero-default-logo').isVisible(), 'Só um logo visível no hero sazonal');
       for (const width of [320, 390, 768, 991, 992, 1024, 1440]) {
         await page.setViewportSize({ width, height: 900 });
-        check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Home com destaques sem overflow a ${width}`);
-        check(await highlights.locator('img').evaluateAll(images => images.every(image => {
-          const frame = image.parentElement.getBoundingClientRect();
-          const box = image.getBoundingClientRect();
-          return getComputedStyle(image).objectFit === 'contain'
-            && ['left', 'right', 'top', 'bottom'].every(edge => Math.abs(frame[edge] - box[edge]) <= 1);
-        })), `Fotos dos destaques usam toda a área sem corte a ${width}`);
+        check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Home sem overflow a ${width}`);
         const visual = await logo.evaluate(el => {
           const image = getComputedStyle(el), wrapper = getComputedStyle(el.closest('.hero-visual-wrapper'));
           const hero = el.closest('#hero').getBoundingClientRect(), bounds = el.getBoundingClientRect();
@@ -583,7 +567,39 @@ async function chamadas(browser) {
           return hit?.closest('a') === link;
         })), `Logo não cobre nem intercepta os botões a ${width}`);
       }
-    } else check(await promotion.evaluate(el => el.previousElementSibling.matches('a[href="/"]')), '404: Natal logo abaixo do link de início');
+    } else if (destaque) {
+      check(await promotion.evaluate(el => el.parentElement.matches('main') && !el.nextElementSibling), 'Chamada fecha o conteúdo da categoria');
+      await page.mouse.move(0, 0);
+      const colors = await page.locator('.natal-callout-card').evaluate(el => ({ light: getComputedStyle(el).backgroundColor, red: getComputedStyle(el.querySelector('.natal-callout-button')).backgroundColor, text: getComputedStyle(el).color, buttonText: getComputedStyle(el.querySelector('.natal-callout-button')).color }));
+      check(colors.light === 'rgb(255, 251, 245)' && colors.red === 'rgb(112, 42, 53)', 'Destaques em creme com ação em vermelho escuro');
+      const luminance = rgb => rgb.match(/\d+/g).slice(0, 3).map(Number).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+      const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
+      check(contrast(colors.light, colors.text) >= 4.5 && contrast(colors.red, colors.buttonText) >= 4.5, 'Texto e ação preservam contraste legível');
+      const highlights = page.locator('[data-feature-product]');
+      check(await page.locator('#natal-callout-title').textContent() === 'Veja outros itens de Natal', 'Título do bloco na categoria');
+      check(await highlights.count() === data.divulgacao.destaques.length, 'Destaques usam a curadoria de dados');
+      for (const ref of data.divulgacao.destaques) {
+        const feature = page.locator(`[data-feature-product="${ref.produtoId}"][data-feature-variant="${ref.varianteId}"]`);
+        const product = registro.find(ctx => ctx.pagina.id === 'colecao').produtosPrincipais.find(p => p.id === ref.produtoId);
+        const variant = product.variantes.find(v => v.id === ref.varianteId);
+        check(await feature.locator('h3').textContent() === ref.titulo, 'Destaque usa título curto');
+        const capaPrevia = data.capasPrevia?.find(capa => capa.produtoId === ref.produtoId && capa.varianteId === ref.varianteId);
+        check(await feature.locator('img').getAttribute('src') === (ref.imagem || capaPrevia?.imagem || variant.imagem), 'Destaque usa a foto escolhida no cadastro da prévia');
+        const target = await feature.getAttribute('href');
+        await page.goto(`${origin}${target}`);
+        check(await page.locator(`[id="${target.split('#')[1]}"]`).count() === 1, 'Destaque chega ao produto exato');
+        await page.goto(`${origin}${route}`);
+      }
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        check(await highlights.locator('img').evaluateAll(images => images.every(image => {
+          const frame = image.parentElement.getBoundingClientRect();
+          const box = image.getBoundingClientRect();
+          return getComputedStyle(image).objectFit === 'contain'
+            && ['left', 'right', 'top', 'bottom'].every(edge => Math.abs(frame[edge] - box[edge]) <= 1);
+        })), `Fotos dos destaques usam toda a área sem corte a ${width}`);
+      }
+    }
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route}: sem overflow a ${width}`);
@@ -592,7 +608,8 @@ async function chamadas(browser) {
     }
     await page.evaluate(now => { window.qaNow = now; document.dispatchEvent(new Event('visibilitychange')); }, end);
     check(!await promotion.isVisible(), `${route}: some em 01/01, inclusive em aba aberta`);
-    if (route === '/') {
+    if (inicio) {
+      check(!await blocoDestaques.isVisible(), 'Ano novo oculta os destaques da home');
       check(!await page.locator('.hero-natal-logo').isVisible() && await page.locator('.hero-default-logo').isVisible(), 'Ano novo restaura logo original em aba aberta');
       check(!await page.locator('.hero-natal-eyebrow').isVisible(), 'Ano novo remove chamada natalina do hero');
       check(await page.locator('.hero-title').evaluate(el => getComputedStyle(el).color === 'rgb(56, 34, 27)'), 'Ano novo restaura cor original do hero');
@@ -606,10 +623,11 @@ async function chamadas(browser) {
   }
   const noJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const page = await noJs.newPage();
-  for (const route of ['/', '/404.html']) {
+  for (const route of rotas) {
     await page.goto(`${origin}${route}`);
-    check(await page.locator('[data-natal-promotion] a[href="/natal/"]').isVisible(), 'Divulgação ativa também é link HTML sem JavaScript');
-    if (route === '/') {
+    const link = route === '/' ? '.hero-natal-cta[href="/natal/"]' : '[data-natal-promotion] a[href="/natal/"]';
+    check(await page.locator(link).isVisible(), 'Divulgação ativa também é link HTML sem JavaScript');
+    if (route === '/' || rotasComDestaques.includes(route)) {
       const feature = page.locator('[data-feature-product]').first();
       const target = await feature.getAttribute('href');
       await feature.click();
