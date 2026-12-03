@@ -1609,6 +1609,58 @@ function natalIcon(name) {
 const mensagemPedidoNatal = referencia => `Olá! Quero pedir para o Natal:\n${referencia}.\nPodemos combinar a quantidade e a retirada?`;
 const mensagemOrcamentoNatal = referencia => `Olá! Quero um orçamento para minha empresa:\n${referencia}.\nPodemos combinar quantidade desejada, data e personalização?`;
 
+const scriptsNatalLd = itens => itens.map(value => `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`).join('');
+
+function criarSnippetsNatal() {
+  const snippets = new Map();
+  const { disponiveisAte, ids = [] } = natal.snippetsProdutos || {};
+  if (!colecao?.publico || colecao.encerrada || !ids.length) return snippets;
+
+  const fim = new Date(`${disponiveisAte}T23:59:59.999-03:00`);
+  if (!natalCatalogo.dataValida(disponiveisAte, fim) || !disponiveisAte.startsWith(`${natal.ano}-`)) {
+    throw new Error('snippetsProdutos.disponiveisAte: informe uma data válida no ano da coleção');
+  }
+  if (new Date() > fim) return snippets;
+
+  for (const produto of produtosComPagina.filter(p => ids.includes(p.id))) {
+    const { preco, unidade } = produto.variantes[0];
+    const escolhas = produto.variantes.flatMap(modelo => [modelo, ...(produto.sabores || [])
+      .filter(sabor => !sabor.varianteId || sabor.varianteId === modelo.id)
+      .map(sabor => ({ ...modelo, ...sabor }))]);
+    if (!Number.isFinite(preco) || preco <= 0 || !escolhas.every(escolha =>
+      escolha.precoStatus === 'confirmado' && escolha.preco === preco && escolha.unidade === unidade)) continue;
+
+    const capa = produto.fotoGeral || produto.variantes[0];
+    const imagem = !capa.imagemProvisoria && natalCatalogo.fotoLocal(capa.imagem);
+    if (!imagem) continue;
+
+    const rota = rotasDeProduto.get(produto.id);
+    const url = `${site.url}${rota}`;
+    const dados = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      '@id': `${url}#produto`,
+      url,
+      name: produto.nome,
+      description: produto.descricao,
+      image: `${site.url}${imagem.url}`,
+      offers: {
+        '@type': 'Offer',
+        url,
+        price: preco,
+        priceCurrency: 'BRL',
+        availability: 'https://schema.org/LimitedAvailability',
+        availableDeliveryMethod: 'https://schema.org/OnSitePickup',
+        seller: { '@id': `${site.url}/#organization` }
+      }
+    };
+    snippets.set(produto.id, { rota, imagem: imagem.url, dados });
+  }
+  return snippets;
+}
+
+const snippetsNatal = criarSnippetsNatal();
+
 function paginaProdutoNatal(ctx, produto, {
   css, classe = 'natal-product-shell',
   conteudo = '<main id="conteudoPrincipal" tabindex="-1"></main>'
@@ -1616,13 +1668,18 @@ function paginaProdutoNatal(ctx, produto, {
   const cssVersion = css
     ? require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'css', css))).digest('hex').slice(0, 12)
     : '';
+  const snippet = snippetsNatal.get(produto.id)?.dados;
+  const titulo = snippet ? `${produto.nome} em ${site.endereco.cidade} | ${site.nome}`
+    : `${produto.nome} | Natal ${natal.ano} · ${site.nome}`;
   return `<!doctype html>
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>${esc(produto.nome)} | Natal ${natal.ano} · ${esc(site.nome)}</title>
-    <meta name="description" content="${esc(produto.descricao)}">
-    <meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#173e32">
+    <title>${esc(titulo)}</title>
+    <meta name="description" content="${esc(snippet?.description || produto.descricao)}">
+    <meta name="robots" content="${snippet ? 'index, follow' : 'noindex, nofollow'}"><meta name="theme-color" content="#173e32">${snippet ? `
+    <link rel="canonical" href="${esc(snippet.url)}">
+    ${scriptsNatalLd([localBusinessLd(), snippet])}` : ''}
     <link rel="icon" href="/favicon-v2.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400,20,1;9..144,500,20,1&family=Nunito+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1947,6 +2004,7 @@ function renderNatal(ctx, paginasProduto) {
       ...(index === 0 ? [] : [cardIdFor(p, index)]), ...(option.ancorasLegadas || [])
     ].map(anchor => `<span class="catalog-anchor" id="${esc(anchor)}" data-anchor-variant="${esc(option.id)}"></span>`)).join('');
     const details = p.variantes.map(option => `<details class="product-details"><summary>${p.variantes.length === 1 ? 'Detalhes' : `Detalhes · ${esc(option.nome)}`}</summary><div class="details-body">${detalhesVersao(p, option)}<p class="fallback-order">${priceMarkup(priceFor(option))} ${orderLink(p, option)}</p>${p.sabores ? `<ul class="flavor-links">${flavorsFor(p, option).map(flavor => `<li>${ctx.encerrada ? esc(flavor.nome) : orderLink(p, option, flavor)}</li>`).join('')}</ul>` : ''}</div></details>`).join('');
+    const linkFicha = ctx.publico && snippetsNatal.has(p.id) ? `<p><a class="text-link" href="${esc(paginasProduto.get(p.id))}">Ver ficha de ${esc(p.nome)}</a></p>` : '';
     return `<article class="product-card" id="${cardId}" data-product="${p.id}" data-variant-id="${v.id}" data-families="${p.familias.join(' ')}">
       <span class="catalog-anchor" id="${natalCatalogo.ancoraProduto(p)}"></span>${anchors}${media}
       <div class="product-content">
@@ -1956,7 +2014,7 @@ function renderNatal(ctx, paginasProduto) {
       ${priceNotes(p)}
       </div>
       <button class="n-button product-open js-only" type="button" data-open-product="${p.id}" data-variant-id="${v.id}" aria-label="Ver opções de ${esc(p.nome)}" aria-haspopup="dialog" aria-controls="product-dialog">${opcoesLabel}</button>
-      <details class="product-fallback"><summary class="n-button product-fallback-action" aria-label="Ver opções de ${esc(p.nome)}">${opcoesLabel}</summary>${details}</details>
+      <details class="product-fallback"><summary class="n-button product-fallback-action" aria-label="Ver opções de ${esc(p.nome)}">${opcoesLabel}</summary>${details}${linkFicha}</details>
       </div></article>`;
   };
   const cardCount = ctx.produtosPrincipais.length;
@@ -2027,7 +2085,7 @@ function renderNatal(ctx, paginasProduto) {
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400,20,1;9..144,500,20,1&family=Nunito+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="/css/natal.css?v=${natalAssetsVersion}">${comDestaques ? estilosDestaquesNatal : ''}<script src="/js/app.js" defer></script><script src="/js/natal.js?v=${natalAssetsVersion}" defer></script>
-    ${jsonLd.map(value => `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`).join('')}
+    ${scriptsNatalLd(jsonLd)}
     <script id="natal-data" type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
     </head><body class="natal" data-catalog-page="${page.id}" data-campaign-year="${natal.ano}">
     <a href="#catalogo" class="skip-link">Pular para o catálogo</a>
@@ -2059,6 +2117,9 @@ function renderNatal(ctx, paginasProduto) {
 function renderSitemap() {
   const urls = [
     ...natalPublico.map(ctx => ({ loc: ctx.pagina.rota, updatedAt: ctx.pagina.updatedAt, priority: '0.9', changefreq: 'weekly', images: [{ loc: natalCatalogo.fotoLocal(ctx.pagina.seo.imagemSocial).url, title: ctx.pagina.seo.imagemSocialAlt }] })),
+    ...Array.from(snippetsNatal.values(), ({ rota, imagem, dados }) => ({
+      loc: rota, priority: '0.8', changefreq: 'weekly', images: [{ loc: imagem, title: dados.name }]
+    })),
     {
       loc: '/', priority: '1.0', changefreq: 'weekly',
       images: [

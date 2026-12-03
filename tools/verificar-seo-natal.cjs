@@ -25,7 +25,10 @@ function executarGerador(catalogo = load('natal.json'), site = load('site.json')
     NATAL_PREVIEW: options.preview ? '1' : '',
     NATAL_PRODUCT_LAYOUTS: options.productLayout || (options.legacyProductLayouts ? 'legacy' : '')
   };
-  vm.runInNewContext(fs.readFileSync(generator, 'utf8'), { URL, process: { env }, require: name => name === 'fs' ? virtualFs : name === './natal-catalogo.cjs' ? { ...lib, criarRegistro: (c, s) => lib.criarRegistro(c, s, options) } : realRequire(name), __dirname, console: { log() {} } }, { filename: generator });
+  const BuildDate = options.now ? class extends Date {
+    constructor(...args) { super(...(args.length ? args : [options.now])); }
+  } : Date;
+  vm.runInNewContext(fs.readFileSync(generator, 'utf8'), { URL, Date: BuildDate, process: { env }, require: name => name === 'fs' ? virtualFs : name === './natal-catalogo.cjs' ? { ...lib, criarRegistro: (c, s) => lib.criarRegistro(c, s, options) } : realRequire(name), __dirname, console: { log() {} } }, { filename: generator });
   return output;
 }
 function aprovarFixture(catalogo, site, options = {}) {
@@ -75,7 +78,8 @@ function testar() {
   const rejects = (fn, expected) => { assert.throws(fn, expected); checks++; };
   const vigente = load('natal.json'); const site = load('site.json');
   const registro = lib.criarRegistro(vigente, site);
-  const publicado = executarGerador(vigente, site);
+  const publicado = executarGerador(vigente, site, { now: new Date('2026-12-21T02:59:59.999Z') });
+  const expirado = executarGerador(vigente, site, { now: new Date('2026-12-21T03:00:00.000Z') });
   for (const ctx of registro.filter(c => c.publico)) {
     const html = publicado.get(`${ctx.pagina.rota.slice(1)}index.html`);
     check(html.includes('content="index, follow"') && html.includes(ctx.pagina.seo.imagemSocial), 'HTML público indexável com imagem aprovada');
@@ -240,6 +244,11 @@ function testar() {
   const paginasDeProduto = executarGerador(vigente, site, { preview: true, legacyProductLayouts: true });
   const itensDoHub = dataHtml(local.get('natal/index.html')).produtos;
   const itensPublicos = new Map(dataHtml(publicado.get('natal/index.html')).produtos.map(p => [p.id, p]));
+  const idsSnippets = new Set([
+    'livro-polaroid', 'tubo-lata', 'mini-chocotone', 'mini-chocotone-neve',
+    'caneca-biscoitos', 'caneca-globo-bites', 'caneca-mini-chocotone', 'caneca-globo-biscoitos'
+  ]);
+  check([...idsSnippets].every(id => itensPublicos.has(id)), 'As oito fichas solicitadas estão no catálogo público');
   const itensComConteudo = new Map(dataHtml(paginasDeProduto.get('natal/index.html')).produtos.map(p => [p.id, p]));
   const pilotoId = 'biscoito-saquinho-decorado';
   const piloto = executarGerador(vigente, site, { preview: true, productLayout: pilotoId });
@@ -254,9 +263,26 @@ function testar() {
     const html = local.get(arquivo);
     check(paginaProduto === rota && html?.includes('<main class='), `${id}: página completa ligada ao catálogo`);
     check(html.includes('<nav id="mainNav"') && html.includes('<footer '), 'Prévia mantém navegação e rodapé');
-    check(html.includes('content="noindex, nofollow"'), 'Página individual da prévia fica fora da busca');
-    check(itensPublicos.get(id)?.paginaProduto === rota && publicado.get(arquivo)?.includes('content="noindex, nofollow"'), `${id}: catálogo público abre a página individual com noindex`);
-    check(!publicado.get('sitemap.xml').includes(`${site.url}${rota}</loc>`) && !previewOutput.has(arquivo), `${id}: rota fora do sitemap e indisponível com a coleção privada`);
+    check(html.includes('content="noindex, nofollow"') && !jsonLd(html).some(item => item['@type'] === 'Product'), 'Prévia sem indexação nem snippet');
+    const fichaPublica = publicado.get(arquivo);
+    const url = `${site.url}${rota}`;
+    const estruturados = jsonLd(fichaPublica).filter(item => item['@type'] === 'Product');
+    const comSnippet = idsSnippets.has(id);
+    check(itensPublicos.get(id)?.paginaProduto === rota && fichaPublica.includes(`content="${comSnippet ? 'index, follow' : 'noindex, nofollow'}"`), `${id}: ficha pública com indexação seletiva`);
+    check(estruturados.length === Number(comSnippet) && publicado.get('sitemap.xml').includes(`<loc>${url}</loc>`) === comSnippet, `${id}: presença do snippet e da URL no sitemap`);
+    check(!previewOutput.has(arquivo), `${id}: coleção privada não gera a ficha`);
+    if (comSnippet) {
+      const [item] = estruturados;
+      const capa = produto.fotoGeral?.imagem || produto.variantes[0].imagem;
+      check(item.url === url && item.name === produto.nome && item.image === `${site.url}${capa}` && fichaPublica.includes(`rel="canonical" href="${url}"`), `${id}: nome, capa e URL canônica da ficha`);
+      const precoVisivel = fichaPublica.match(/<strong data-cookie-current-price[^>]*>R\$ ([\d,]+)<\/strong>/)?.[1];
+      check(item.offers.price === produto.variantes[0].preco && item.offers.priceCurrency === 'BRL' && item.offers.price === Number(precoVisivel?.replace(',', '.')), `${id}: preço da oferta igual ao preço visível`);
+      check(item.offers.availability === 'https://schema.org/LimitedAvailability' && item.offers.availableDeliveryMethod === 'https://schema.org/OnSitePickup', `${id}: disponibilidade limitada e retirada local`);
+      check(!('priceValidUntil' in item.offers) && !('availabilityEnds' in item.offers), `${id}: Offer sem prazo oculto`);
+      check(item.description === produto.descricao && !fichaPublica.includes('Encomendas até 20 de dezembro de 2026') && publicado.get('natal/index.html').includes(`href="${rota}">Ver ficha de `), `${id}: descrição sem aviso visível e link rastreável`);
+      const aposPrazo = expirado.get(arquivo);
+      check(aposPrazo.includes('content="noindex, nofollow"') && !jsonLd(aposPrazo).some(item => item['@type'] === 'Product') && !expirado.get('sitemap.xml').includes(`<loc>${url}</loc>`), `${id}: snippet removido do build após o prazo`);
+    }
     const htmlComConteudo = paginasDeProduto.get(arquivo);
     check(itensComConteudo.get(id)?.paginaProduto === rota && htmlComConteudo?.includes('<main class='), `${id}: prévia anterior continua disponível`);
     check(id === pilotoId ? piloto.get(arquivo) === htmlComConteudo : piloto.get(arquivo).includes('<main id="conteudoPrincipal" tabindex="-1"></main>'), `${id}: seleção explícita só preenche o piloto`);
@@ -310,6 +336,7 @@ function testar() {
   check(executarGerador(unusedHero, approved.site).has('natal/index.html'), 'Hero próprio válido prevalece sobre o comum ausente');
   const closedFixture = fixtureAprovada('encerrada');
   const closed = executarGerador(closedFixture.catalogo, closedFixture.site);
+  check([...idsSnippets].every(id => !jsonLd(closed.get(`natal/${id}/index.html`)).some(item => item['@type'] === 'Product')), 'Agenda fechada não divulga ofertas');
   for (const ctx of lib.criarRegistro(closedFixture.catalogo, closedFixture.site)) {
     const html = closed.get(`${ctx.pagina.rota.slice(1)}index.html`);
     check(html.includes('Agenda de Natal encerrada.') && html.includes('Contato geral'), 'Encerramento útil');

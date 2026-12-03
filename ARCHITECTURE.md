@@ -140,7 +140,9 @@ Coleções usam CollectionPage/ItemList sem ofertas. As famílias permanentes ta
 usam CollectionPage: seus antigos AggregateOffer misturavam modelos ou unidades.
 As páginas individuais usam o mesmo cadastro da coleção. O build normal gera as rotas
 quando a coleção está pública. O modal liga cada item a sua página e preserva modelo
-e recheio selecionados. As rotas individuais usam noindex e ficam fora do sitemap.
+e recheio selecionados. As fichas escolhidas em `natal.snippetsProdutos` usam
+Product/Offer, URL canônica e sitemap enquanto estiverem públicas e dentro do prazo.
+As demais fichas usam noindex e ficam fora do sitemap. O prazo é avaliado no build.
 O build copia as fotos do catálogo e dos destaques da home. Pedidos levam a referência
 escolhida ao WhatsApp da loja.
 Coordenadas antigas foram centralizadas em site.json como pendentes e não são
