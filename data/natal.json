@@ -1,5 +1,18 @@
 {
   "ano": 2026,
+  "snippetsProdutos": {
+    "disponiveisAte": "2026-12-20",
+    "ids": [
+      "livro-polaroid",
+      "tubo-lata",
+      "mini-chocotone",
+      "mini-chocotone-neve",
+      "caneca-biscoitos",
+      "caneca-globo-bites",
+      "caneca-mini-chocotone",
+      "caneca-globo-biscoitos"
+    ]
+  },
   "divulgacao": {
     "ativa": true,
     "fimExclusivo": "2027-01-01T00:00:00-03:00",
