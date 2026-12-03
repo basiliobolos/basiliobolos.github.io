@@ -1998,7 +1998,9 @@ function renderNatal(ctx, paginasProduto) {
           <button class="product-photo-arrow product-photo-next" type="button" aria-label="Próxima foto">${icon('chevron')}</button>
         </div>
       </div>
-      <div class="product-photo-dots" role="img" hidden></div>
+      <div class="product-photo-navigation">
+        <div class="product-photo-dots" role="img" hidden></div>
+      </div>
     </div>`;
     const anchors = p.variantes.flatMap((option, index) => [
       ...(index === 0 ? [] : [cardIdFor(p, index)]), ...(option.ancorasLegadas || [])
@@ -2010,8 +2012,8 @@ function renderNatal(ctx, paginasProduto) {
       <div class="product-content">
       <h4 class="product-title" title="${esc(p.nome)}">${esc(p.nome)}</h4>
       <div class="product-pricing">
-      <div class="product-price">${priceMarkup(price)}</div>
       ${priceNotes(p)}
+      <div class="product-price">${priceMarkup(price)}</div>
       </div>
       <button class="n-button product-open js-only" type="button" data-open-product="${p.id}" data-variant-id="${v.id}" aria-label="Ver opções de ${esc(p.nome)}" aria-haspopup="dialog" aria-controls="product-dialog">${opcoesLabel}</button>
       <details class="product-fallback"><summary class="n-button product-fallback-action" aria-label="Ver opções de ${esc(p.nome)}">${opcoesLabel}</summary>${details}${linkFicha}</details>

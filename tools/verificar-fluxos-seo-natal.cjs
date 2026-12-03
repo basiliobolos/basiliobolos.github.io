@@ -77,8 +77,16 @@ async function pagina(browser, ctx, origin) {
       const ts = getComputedStyle(title), ps = getComputedStyle(price);
       const photoBox = card.querySelector('.product-media').getBoundingClientRect(), titleBox = title.getBoundingClientRect();
       const priceBox = price.getBoundingClientRect(), buttonBox = card.querySelector('.product-open').getBoundingClientRect();
-      return photoBox.bottom <= titleBox.top + 1 && titleBox.bottom <= priceBox.top + 1 && priceBox.bottom <= buttonBox.top + 1 && Math.abs(titleBox.height - 2 * parseFloat(ts.lineHeight)) <= 1 && parseFloat(ts.fontSize) > parseFloat(ps.fontSize);
-    })), `${ctx.pagina.id}: foto, título, valor e botão; duas linhas fixas e título maior que preço ${width}`);
+      const photoDots = card.querySelector('.product-photo-dots');
+      const dotSlot = photoDots.parentElement.getBoundingClientRect();
+      const notes = [...card.querySelectorAll('.product-pricing .fee-note')];
+      return Math.abs(dotSlot.height - 18) <= 1 && dotSlot.top >= photoBox.top
+        && titleBox.top >= dotSlot.bottom && titleBox.bottom <= priceBox.top + 1
+        && notes.every(note => note.getBoundingClientRect().bottom <= priceBox.top + 1)
+        && priceBox.bottom <= buttonBox.top + 1
+        && Math.abs(titleBox.height - 2 * parseFloat(ts.lineHeight)) <= 1
+        && parseFloat(ts.fontSize) > parseFloat(ps.fontSize);
+    })), `${ctx.pagina.id}: faixa das bolinhas, título de duas linhas e avisos acima do preço ${width}`);
     check(await page.locator('.product-card .product-price, .related-card .product-price').evaluateAll(prices => prices.every(row => {
       const value = row.querySelector('strong').getBoundingClientRect();
       const prefix = row.querySelector('small');
@@ -91,12 +99,16 @@ async function pagina(browser, ctx, origin) {
       const rows = new Map();
       for (const card of grid.querySelectorAll('.product-card')) {
         const row = Math.round(card.getBoundingClientRect().top);
-        const position = [card.querySelector('.product-price').getBoundingClientRect().top, card.querySelector('.product-open').getBoundingClientRect().top];
+        const position = [
+          card.querySelector('.product-title').getBoundingClientRect().top,
+          card.querySelector('.product-price').getBoundingClientRect().bottom,
+          card.querySelector('.product-open').getBoundingClientRect().top
+        ];
         if (rows.has(row) && position.some((value, index) => Math.abs(value - rows.get(row)[index]) > 1)) return false;
         rows.set(row, position);
       }
       return true;
-    })), `${ctx.pagina.id}: preços e botões alinhados em cada linha ${width}`);
+    })), `${ctx.pagina.id}: títulos, bases dos preços e botões alinhados em cada linha ${width}`);
     check(await page.locator('.related-card').evaluateAll(cards => cards.every(el => el.scrollWidth <= el.clientWidth + 1 && el.querySelector('h3').scrollWidth <= el.querySelector('h3').clientWidth + 1)), `${ctx.pagina.id}: recomendação sem corte ${width}`);
   }
   await page.setViewportSize({ width: 390, height: 844 });
