@@ -91,8 +91,8 @@ function selecionar(grupo, produtos, publico) {
 }
 // Seleção pública explícita: nunca transportar campos internos ao JSON do navegador.
 function produtoPublico(p) {
-  const fields = ['id', 'nome', 'tipoProduto', 'publicos', 'categoria', 'familias', 'descricao', 'detalhes', 'cor', 'taxaArte', 'taxaArteDescricao', 'personalizacao', 'minimo', 'prazo', 'componentes', 'opcoes', 'cobertura', 'conteudoEmbalagem', 'embalagem', 'validade', 'conservacao', 'alergenicos', 'peso', 'dimensoes'];
-  const versionFields = ['id', 'varianteId', 'saborId', 'nome', 'referencia', 'detalhes', 'preco', 'precoStatus', 'unidade', 'foto', 'alt', 'imagem', 'imagemProvisoria', 'galeria', 'largura', 'altura', 'cor', 'ancorasLegadas', 'opcoes', 'cobertura', 'conteudoEmbalagem', 'embalagem', 'validade', 'conservacao', 'alergenicos', 'personalizacao', 'minimo', 'prazo'];
+  const fields = ['id', 'esgotado', 'nome', 'tipoProduto', 'publicos', 'categoria', 'familias', 'descricao', 'detalhes', 'cor', 'taxaArte', 'taxaArteDescricao', 'personalizacao', 'minimo', 'prazo', 'componentes', 'opcoes', 'cobertura', 'conteudoEmbalagem', 'embalagem', 'validade', 'conservacao', 'alergenicos', 'peso', 'dimensoes'];
+  const versionFields = ['id', 'esgotado', 'varianteId', 'saborId', 'nome', 'referencia', 'detalhes', 'preco', 'precoStatus', 'unidade', 'foto', 'alt', 'imagem', 'imagemProvisoria', 'galeria', 'largura', 'altura', 'cor', 'ancorasLegadas', 'opcoes', 'cobertura', 'conteudoEmbalagem', 'embalagem', 'validade', 'conservacao', 'alergenicos', 'personalizacao', 'minimo', 'prazo'];
   const pick = (obj, keys) => Object.fromEntries(keys.filter(k => obj[k] !== undefined).map(k => [k, obj[k]]));
   return {
     ...pick(p, fields),
@@ -251,6 +251,32 @@ function criarRegistro(catalogo, site, options = {}) {
   }
   const errors = registro.filter(c => c.publico).flatMap(c => c.pendencias);
   if (errors.length && options.validarPublicacao !== false) fail('Publicação de Natal rejeitada', errors.join('\n'));
+  // O estoque muda independentemente das revisões editoriais.
+  const { esgotados = [] } = catalogo;
+  if (!Array.isArray(esgotados) || new Set(esgotados).size !== esgotados.length) {
+    fail('esgotados', 'informe uma lista de IDs sem repetição');
+  }
+  for (const id of esgotados) {
+    if (!byId.has(id)) fail('esgotados', `produto inexistente: ${id}`);
+    byId.get(id).esgotado = true;
+  }
+  const { variantesEsgotadas = {} } = catalogo;
+  if (!variantesEsgotadas || typeof variantesEsgotadas !== 'object' || Array.isArray(variantesEsgotadas)) {
+    fail('variantesEsgotadas', 'informe as variantes por ID de produto');
+  }
+  for (const [id, ids] of Object.entries(variantesEsgotadas)) {
+    const produto = byId.get(id);
+    const campo = `variantesEsgotadas.${id}`;
+    if (!produto || !Array.isArray(ids) || new Set(ids).size !== ids.length) {
+      fail(campo, 'informe um produto existente e uma lista de variantes sem repetição');
+    }
+    for (const modelo of ids) {
+      const variante = produto.variantes.find(v => v.id === modelo);
+      if (!variante) fail(campo, `variante inexistente: ${modelo}`);
+      variante.esgotado = true;
+    }
+    if (produto.variantes.every(v => v.esgotado)) produto.esgotado = true;
+  }
   return registro;
 }
 function promoverRascunho(catalogo, rascunhos, id) {

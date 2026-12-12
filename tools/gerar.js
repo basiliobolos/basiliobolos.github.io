@@ -92,7 +92,7 @@ if (natalPreview) {
 }
 const seoPages = readJSON('seo-pages.json');
 const natalCatalogo = require('./natal-catalogo.cjs');
-const { renderProdutoNatal, renderProdutoNatalDetalhado, renderBiscoitoCarimbado } = require('./natal-paginas-produto.cjs');
+const { seloEsgotado, botaoEsgotado, renderProdutoNatal, renderProdutoNatalDetalhado, renderBiscoitoCarimbado } = require('./natal-paginas-produto.cjs');
 // Validar antes de limpar/escrever dist: build rejeitado não produz artefato publicável.
 const natalRegistro = natalCatalogo.criarRegistro(natalPreview ? { ...natal, publicado: false } : natal, site);
 const natalProductLayouts = new Set((natalPreview ? process.env.NATAL_PRODUCT_LAYOUTS || '' : '').split(',').map(id => id.trim()).filter(Boolean));
@@ -827,7 +827,7 @@ function chamadaNatal(titulo = 'Veja outros itens de Natal') {
     const media = foto.imagem
       ? `<img src="${esc(foto.imagem)}" alt="${esc(foto.alt || v.referencia)}" width="${Number(foto.largura) || 800}" height="${Number(foto.altura) || 800}" loading="lazy" decoding="async">`
       : `<span class="natal-feature-placeholder">${natalGiftIcon(40)}<span>Foto em breve</span></span>`;
-    return `<a class="natal-feature" href="${esc(url)}" data-feature-product="${esc(p.id)}" data-feature-variant="${esc(v.id)}"><div class="natal-feature-media">${media}</div><div class="natal-feature-copy"><h3>${esc(ref.titulo || v.referencia)}</h3><span class="natal-feature-action" aria-hidden="true">→</span></div></a>`;
+    return `<a class="natal-feature" href="${esc(url)}" data-feature-product="${esc(p.id)}" data-feature-variant="${esc(v.id)}"><div class="natal-feature-media">${media}${p.esgotado ? seloEsgotado : ''}</div><div class="natal-feature-copy"><h3>${esc(ref.titulo || v.referencia)}</h3><span class="natal-feature-action" aria-hidden="true">→</span></div></a>`;
   }).join('');
   return `<section class="natal-callout" id="natal-em-destaque" data-natal-promotion data-natal-until="${esc(info.fimExclusivo)}" aria-labelledby="natal-callout-title">
     <div class="container"><div class="natal-callout-card">
@@ -1649,7 +1649,7 @@ function criarSnippetsNatal() {
         url,
         price: preco,
         priceCurrency: 'BRL',
-        availability: 'https://schema.org/LimitedAvailability',
+        availability: produto.esgotado ? 'https://schema.org/OutOfStock' : 'https://schema.org/LimitedAvailability',
         availableDeliveryMethod: 'https://schema.org/OnSitePickup',
         seller: { '@id': `${site.url}/#organization` }
       }
@@ -1735,6 +1735,7 @@ function natalCondicoes(produto, variacao, corporativo) {
 }
 
 function renderKitCanecaBiscoitos(ctx, produto) {
+  const semPedido = ctx.encerrada || produto.esgotado;
   const icon = natalIcon;
   const { variantes } = produto;
   const compararSacola = variantes.every(variante => variante.galeria?.[0]?.imagem && variante.imagem);
@@ -1749,28 +1750,28 @@ function renderKitCanecaBiscoitos(ctx, produto) {
   };
   const modelos = variantes.map((variante, i) => {
     const nome = variante.nome.replace(/^Caneca \d+ · /u, '');
-    const value = ctx.encerrada ? variante.id : mensagemPedidoNatal(variante.referencia);
+    const value = semPedido ? variante.id : mensagemPedidoNatal(variante.referencia);
     return `<div class="kit-model">
       <div class="kit-model-media">${kitFoto(compararSacola ? variante.galeria[0] : variante, 'fora-da-sacola', i === 0)}${compararSacola ? kitFoto(variante, 'na-sacola') : ''}</div>
       <label class="kit-model-label">
-        <input class="sr-only" type="radio" name="${ctx.encerrada ? 'modelo' : 'text'}" data-kit-model="${esc(variante.id)}" value="${esc(value)}"${i === 0 ? ' checked' : ''}>
+        <input class="sr-only" type="radio" name="${semPedido ? 'modelo' : 'text'}" data-kit-model="${esc(variante.id)}" value="${esc(value)}"${i === 0 ? ' checked' : ''}>
         <span class="kit-radio" aria-hidden="true"></span>
         <span>${esc(nome)}${precoUnico ? '' : `<small>${esc(preco(variante))}</small>`}</span>
       </label>
     </div>`;
   }).join('\n');
-  const compra = ctx.encerrada
+  const compra = produto.esgotado && !ctx.encerrada ? botaoEsgotado('kit-buy') : ctx.encerrada
     ? `<a class="kit-buy" href="${esc(waHref())}" target="_blank" rel="noopener">${waIcon} Contato geral</a>`
     : `<button class="kit-buy" type="submit">${waIcon} Pedir pelo WhatsApp</button>`;
-  const checkoutTag = ctx.encerrada ? 'div' : 'form';
-  const checkoutAttrs = ctx.encerrada ? '' : ` action="${esc(waHref().split('?')[0])}" method="get" target="_blank" rel="noopener"`;
+  const checkoutTag = semPedido ? 'div' : 'form';
+  const checkoutAttrs = semPedido ? '' : ` action="${esc(waHref().split('?')[0])}" method="get" target="_blank" rel="noopener"`;
   const capa = compararSacola ? variantes[0].galeria[0] : variantes[0];
   const conteudo = `<main class="kit-preview" data-product-page="${esc(produto.id)}" id="conteudoPrincipal" tabindex="-1">
       <a class="kit-back" href="/natal/#${natalCatalogo.ancoraProduto(produto)}">${icon('arrow')} Voltar ao catálogo de Natal</a>
       <div class="kit-layout">
         <header class="kit-intro">
           <p class="kit-season">${icon('tree')} Natal ${natal.ano}</p>
-          <h1>${esc(produto.nome)}</h1>
+          ${produto.esgotado ? seloEsgotado : ''}<h1>${esc(produto.nome)}</h1>
           <p class="kit-description">${esc(produto.detalhes)}</p>
         </header>
         <section class="kit-showcase" aria-labelledby="kit-choose-title">
@@ -1810,6 +1811,7 @@ function renderKitCanecaBiscoitos(ctx, produto) {
 }
 
 function renderBiscoitoSaquinhoPiloto(ctx, produto) {
+  const semPedido = ctx.encerrada || produto.esgotado;
   const noelPequeno = produto.variantes.find(variante => variante.id === 'papai-noel-pequeno');
   const variantes = produto.variantes.filter(variante => variante !== noelPequeno).map(variante => {
     if (variante.id !== 'decorado' || !noelPequeno) return variante;
@@ -1839,9 +1841,9 @@ function renderBiscoitoSaquinhoPiloto(ctx, produto) {
   ).join('');
   const opcoes = variantes.map((variante, index) => {
     const imagem = fotos(variante)[0];
-    const message = ctx.encerrada ? variante.id : mensagemPedidoNatal(variante.referencia);
+    const message = semPedido ? variante.id : mensagemPedidoNatal(variante.referencia);
     return `<label class="cookie-option">
-      <input class="sr-only" type="radio" name="${ctx.encerrada ? 'modelo' : 'text'}" value="${esc(message)}" data-cookie-option="${esc(variante.id)}" data-cookie-name="${esc(variante.nome)}" data-cookie-price="${esc(preco(variante))}" data-cookie-details="${esc(variante.detalhes || produto.detalhes)}"${index === 0 ? ' checked' : ''}>
+      <input class="sr-only" type="radio" name="${semPedido ? 'modelo' : 'text'}" value="${esc(message)}" data-cookie-option="${esc(variante.id)}" data-cookie-name="${esc(variante.nome)}" data-cookie-price="${esc(preco(variante))}" data-cookie-details="${esc(variante.detalhes || produto.detalhes)}"${index === 0 ? ' checked' : ''}>
       <span class="cookie-option-card">
         <img src="${esc(imagem.imagem)}" alt="" width="72" height="72" loading="lazy" decoding="async">
         <span class="cookie-option-copy"><strong>${esc(variante.nome)}</strong><small>${esc(preco(variante))} por unidade</small></span>
@@ -1849,9 +1851,9 @@ function renderBiscoitoSaquinhoPiloto(ctx, produto) {
       </span>
     </label>`;
   }).join('\n');
-  const formTag = ctx.encerrada ? 'div' : 'form';
-  const formAttrs = ctx.encerrada ? '' : ` action="${esc(waHref().split('?')[0])}" method="get" target="_blank" rel="noopener"`;
-  const order = ctx.encerrada
+  const formTag = semPedido ? 'div' : 'form';
+  const formAttrs = semPedido ? '' : ` action="${esc(waHref().split('?')[0])}" method="get" target="_blank" rel="noopener"`;
+  const order = produto.esgotado && !ctx.encerrada ? botaoEsgotado('cookie-order-button') : ctx.encerrada
     ? `<a class="n-button cookie-order-button" href="${esc(waHref())}" target="_blank" rel="noopener">${waIcon}<span>Contato geral</span></a>`
     : `<button class="n-button cookie-order-button" type="submit">${waIcon}<span>Pedir pelo WhatsApp</span></button>`;
   const primeira = variantes[0];
@@ -1874,7 +1876,7 @@ function renderBiscoitoSaquinhoPiloto(ctx, produto) {
       <section class="cookie-info">
         <header class="cookie-heading">
           <p class="cookie-eyebrow">${natalIcon('tree')} Natal ${natal.ano} <span>·</span> Biscoitos</p>
-          <h1>${esc(produto.nome)}</h1>
+          ${produto.esgotado ? seloEsgotado : ''}<h1>${esc(produto.nome)}</h1>
           <p class="cookie-description">${esc(produto.descricao)}</p>
           <p class="cookie-gift-note">${natalIcon('gift')} ${esc(produto.detalhes)}</p>
         </header>
@@ -1953,28 +1955,32 @@ function renderNatal(ctx, paginasProduto) {
     return { prefix, value: money(option.preco) };
   };
   const prices = new Map(selected.map(p => {
-    const options = p.variantes.filter(v => v.precoStatus !== 'sob-consulta' && Number.isFinite(v.preco));
+    const disponiveis = p.esgotado ? p.variantes : p.variantes.filter(v => !v.esgotado);
+    const options = disponiveis.filter(v => v.precoStatus !== 'sob-consulta' && Number.isFinite(v.preco));
     const varies = new Set(options.map(v => v.preco)).size > 1;
     const lowest = options.reduce((min, v) => !min || v.preco < min.preco ? v : min, null);
-    const option = varies || p.fotoGeral ? lowest || p.variantes[0] : p.variantes[0];
+    const option = varies || p.fotoGeral ? lowest || disponiveis[0] : disponiveis[0];
     return [p.id, priceFor(option)];
   }));
   const priceMarkup = ({ prefix, value }) => `<small${prefix ? '' : ' hidden'}>${esc(prefix)}</small> <strong>${esc(value)}</strong>`;
-  const registerOrder = reference => {
+  const registerOrder = (bloqueado, reference) => {
     registerReference(reference);
+    if (bloqueado) return;
     const message = corporate ? mensagemOrcamentoNatal(reference) : mensagemPedidoNatal(reference);
     if (!ctx.encerrada) pedidos[reference] = whatsapp(message);
   };
   for (const p of selected) {
     for (const v of p.variantes) {
-      registerOrder(v.referencia);
-      for (const flavor of flavorsFor(p, v)) registerOrder(flavor.referencia);
+      const bloqueado = p.esgotado || v.esgotado;
+      registerOrder(bloqueado, v.referencia);
+      for (const flavor of flavorsFor(p, v)) registerOrder(bloqueado, flavor.referencia);
     }
   }
   const fullOrderLabel = ctx.encerrada ? 'Contato geral' : corporate ? 'Pedir orçamento' : 'Pedir pelo WhatsApp';
   const orderLink = (p, v, flavor = null) => {
     const reference = flavor?.referencia || v.referencia;
     if (ctx.encerrada) return `<a class="text-link" href="${esc(defaultWa)}" target="_blank" rel="noopener">${waIcon} Contato geral</a>`;
+    if (p.esgotado || v.esgotado) return seloEsgotado;
     const label = flavor?.nome || fullOrderLabel;
     return `<a class="text-link" href="${esc(pedidos[reference])}" target="_blank" rel="noopener" data-order-reference="${esc(reference)}" data-product-id="${esc(p.id)}" data-variant-id="${esc(v.id)}"${flavor ? ` data-flavor-id="${esc(flavor.id)}"` : ''} data-placement="${corporate ? 'empresas' : 'detalhes'}" aria-label="${corporate ? 'Orçar' : 'Pedir'} ${esc(reference)} no WhatsApp">${waIcon} ${esc(label)}</a>`;
   };
@@ -1989,8 +1995,10 @@ function renderNatal(ctx, paginasProduto) {
     const cardId = cardIdFor(p, 0);
     const cover = p.fotoGeral || v;
     const price = prices.get(p.id);
+    const total = p.variantes.length;
+    const disponiveis = p.variantes.filter(v => !v.esgotado).length;
     const media = `<div class="product-media">
-      <div class="product-photo-stage">
+      <div class="product-photo-stage">${p.esgotado ? seloEsgotado : ''}
         <div class="product-photos" tabindex="-1">${photo(cover.alt || v.foto || v.referencia, cover.cor || p.cor, false, cover.imagem, cover.largura, cover.altura)}</div>
         <span class="photo-counter" aria-hidden="true" hidden></span>
         <div class="product-photo-controls" role="group" aria-label="Fotos de ${esc(p.nome)}" hidden>
@@ -2005,18 +2013,19 @@ function renderNatal(ctx, paginasProduto) {
     const anchors = p.variantes.flatMap((option, index) => [
       ...(index === 0 ? [] : [cardIdFor(p, index)]), ...(option.ancorasLegadas || [])
     ].map(anchor => `<span class="catalog-anchor" id="${esc(anchor)}" data-anchor-variant="${esc(option.id)}"></span>`)).join('');
-    const details = p.variantes.map(option => `<details class="product-details"><summary>${p.variantes.length === 1 ? 'Detalhes' : `Detalhes · ${esc(option.nome)}`}</summary><div class="details-body">${detalhesVersao(p, option)}<p class="fallback-order">${priceMarkup(priceFor(option))} ${orderLink(p, option)}</p>${p.sabores ? `<ul class="flavor-links">${flavorsFor(p, option).map(flavor => `<li>${ctx.encerrada ? esc(flavor.nome) : orderLink(p, option, flavor)}</li>`).join('')}</ul>` : ''}</div></details>`).join('');
+    const details = p.variantes.map(option => `<details class="product-details"><summary>${p.variantes.length === 1 ? 'Detalhes' : `Detalhes · ${esc(option.nome)}`}</summary><div class="details-body">${detalhesVersao(p, option)}<p class="fallback-order">${priceMarkup(priceFor(option))} ${orderLink(p, option)}</p>${p.sabores ? `<ul class="flavor-links">${flavorsFor(p, option).map(flavor => `<li>${ctx.encerrada || p.esgotado || option.esgotado ? esc(flavor.nome) : orderLink(p, option, flavor)}</li>`).join('')}</ul>` : ''}</div></details>`).join('');
     const linkFicha = ctx.publico && snippetsNatal.has(p.id) ? `<p><a class="text-link" href="${esc(paginasProduto.get(p.id))}">Ver ficha de ${esc(p.nome)}</a></p>` : '';
     return `<article class="product-card" id="${cardId}" data-product="${p.id}" data-variant-id="${v.id}" data-families="${p.familias.join(' ')}">
       <span class="catalog-anchor" id="${natalCatalogo.ancoraProduto(p)}"></span>${anchors}${media}
       <div class="product-content">
       <h4 class="product-title" title="${esc(p.nome)}">${esc(p.nome)}</h4>
       <div class="product-pricing">
+      ${!p.esgotado && disponiveis < total ? `<p class="stock-partial">${disponiveis} de ${total} modelos disponíveis</p>` : ''}
       ${priceNotes(p)}
       <div class="product-price">${priceMarkup(price)}</div>
       </div>
-      <button class="n-button product-open js-only" type="button" data-open-product="${p.id}" data-variant-id="${v.id}" aria-label="Ver opções de ${esc(p.nome)}" aria-haspopup="dialog" aria-controls="product-dialog">${opcoesLabel}</button>
-      <details class="product-fallback"><summary class="n-button product-fallback-action" aria-label="Ver opções de ${esc(p.nome)}">${opcoesLabel}</summary>${details}${linkFicha}</details>
+      <button class="n-button product-open js-only" type="button" data-open-product="${p.id}" data-variant-id="${v.id}" aria-label="Ver opções de ${esc(p.nome)}${p.esgotado ? ' · Esgotado' : ''}" aria-haspopup="dialog" aria-controls="product-dialog">${opcoesLabel}</button>
+      <details class="product-fallback"><summary class="n-button product-fallback-action" aria-label="Ver opções de ${esc(p.nome)}${p.esgotado ? ' · Esgotado' : ''}">${opcoesLabel}</summary>${details}${linkFicha}</details>
       </div></article>`;
   };
   const cardCount = ctx.produtosPrincipais.length;
@@ -2071,10 +2080,10 @@ function renderNatal(ctx, paginasProduto) {
     return `<section class="${group.id === 'empresas' ? 'company-section' : 'catalog-group'}" id="${group.id === 'empresas' ? 'empresas' : `grupo-${esc(group.id)}`}" data-group="${esc(group.id)}" data-group-role="${group.funcao}" aria-labelledby="heading-${esc(group.id)}">${groupAliases(group)}<div class="n-wrap"><div class="group-heading"><span class="group-symbol">${icon(group.icone || 'gift')}</span><h3 id="heading-${esc(group.id)}">${heading}</h3></div><div class="${group.id === 'empresas' ? 'company-grid' : 'product-grid'}">${group.produtos.map(product).join('')}</div></div></section>`;
   };
   const filterCategories = [...new Set(mainSelected.flatMap(p => p.familias))].map(id => natal.categorias.find(c => c.id === id) || { id, nome: id, icone: 'gift' });
-  const renderRelated = () => ctx.itensRelacionados.length ? `<section class="related-section" aria-labelledby="related-title"><div class="n-wrap"><h2 id="related-title">Ver também</h2><div class="related-grid">${ctx.itensRelacionados.filter(({ produto, variante }) => variante === produto.variantes[0]).map(({ produto: p, variante: v }) => `<a class="related-card" id="${natalCatalogo.ancoraVersao(p, v)}" data-related-product="${esc(p.id)}" data-related-variant="${esc(v.id)}" href="${esc(itemUrl(p, v))}" data-open-product="${esc(p.id)}" data-variant-id="${esc(v.id)}" aria-label="Ver opções de ${esc(p.nome)}">
+  const renderRelated = () => ctx.itensRelacionados.length ? `<section class="related-section" aria-labelledby="related-title"><div class="n-wrap"><h2 id="related-title">Ver também</h2><div class="related-grid">${ctx.itensRelacionados.filter(({ produto, variante }) => variante === produto.variantes[0]).map(({ produto: p, variante: v }) => `<a class="related-card" id="${natalCatalogo.ancoraVersao(p, v)}" data-related-product="${esc(p.id)}" data-related-variant="${esc(v.id)}" href="${esc(itemUrl(p, v))}" data-open-product="${esc(p.id)}" data-variant-id="${esc(v.id)}" aria-label="Ver opções de ${esc(p.nome)}${p.esgotado ? ' · Esgotado' : ''}">
       ${p.variantes.slice(1).map(option => `<span class="catalog-anchor" id="${natalCatalogo.ancoraVersao(p, option)}"></span>`).join('')}
       ${photo(v.alt || v.foto || v.referencia, v.cor || p.cor, false, v.imagem, v.largura, v.altura)}
-      <div class="related-copy"><h3>${esc(v.referencia)}</h3><p class="product-price">${priceMarkup(priceFor(v))}</p>${priceNotes(p)}<span class="related-action">${opcoesLabel}</span></div>
+      <div class="related-copy">${p.esgotado ? seloEsgotado : ''}<h3>${esc(v.referencia)}</h3><p class="product-price">${priceMarkup(priceFor(v))}</p>${priceNotes(p)}<span class="related-action">${opcoesLabel}</span></div>
     </a>`).join('')}</div></div></section>` : '';
   return `<!doctype html><html lang="pt-BR"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -2108,7 +2117,7 @@ function renderNatal(ctx, paginasProduto) {
     ${privacyBanner()}
     <dialog class="product-dialog" id="product-dialog" aria-labelledby="dialog-title">
       <button class="icon-button dialog-close" type="button" data-close-dialog aria-label="Fechar detalhes" autofocus>${icon('close')}</button>
-      <div class="dialog-grid"><div class="dialog-image" id="dialog-image" role="group" aria-label="Fotos deste produto"><div class="gallery-frame"><div id="dialog-photo"><button class="cookie-zoom" id="gallery-zoom" type="button" aria-label="Ampliar foto" aria-haspopup="dialog" aria-controls="natal-photo-lightbox" hidden>${icon('search')}</button></div><div class="gallery-arrows" id="gallery-arrows" hidden><button class="icon-button gallery-prev" type="button" aria-label="Foto anterior">${icon('chevron')}</button><button class="icon-button gallery-next" type="button" aria-label="Próxima foto">${icon('chevron')}</button></div></div><div class="gallery-dots" id="gallery-dots" hidden></div><p class="gallery-status" id="gallery-status" aria-live="polite" hidden></p></div><div id="product-options"><h2 id="dialog-title"></h2><p class="dialog-description" id="dialog-description"></p><div class="field-group" id="variant-field"><label for="variant-select">Versão</label><select id="variant-select"></select></div><div class="field-group" id="flavor-field" hidden><label for="flavor-select">Sabor</label><select id="flavor-select"></select></div><div class="dialog-price" id="dialog-price" aria-live="polite"><p class="product-price"><small></small> <strong></strong></p><p class="dialog-disclaimer" id="dialog-disclaimer"></p><p class="dialog-disclaimer" id="dialog-minimum" hidden></p></div><div class="dialog-actions"><a class="n-button" id="dialog-order" href="${defaultWa}" target="_blank" rel="noopener">${waIcon}<span>${fullOrderLabel}</span></a><a class="text-link" id="dialog-product-page" hidden>Ver detalhes ${icon('arrow')}</a></div></div></div></dialog>
+      <div class="dialog-grid"><div class="dialog-image" id="dialog-image" role="group" aria-label="Fotos deste produto"><div class="gallery-frame"><div id="dialog-photo"><button class="cookie-zoom" id="gallery-zoom" type="button" aria-label="Ampliar foto" aria-haspopup="dialog" aria-controls="natal-photo-lightbox" hidden>${icon('search')}</button></div><div class="gallery-arrows" id="gallery-arrows" hidden><button class="icon-button gallery-prev" type="button" aria-label="Foto anterior">${icon('chevron')}</button><button class="icon-button gallery-next" type="button" aria-label="Próxima foto">${icon('chevron')}</button></div></div><div class="gallery-dots" id="gallery-dots" hidden></div><p class="gallery-status" id="gallery-status" aria-live="polite" hidden></p></div><div id="product-options"><h2 id="dialog-title"></h2><p class="dialog-description" id="dialog-description"></p><div class="field-group" id="variant-field"><label for="variant-select">Versão</label><select id="variant-select"></select></div><div class="field-group" id="flavor-field" hidden><label for="flavor-select">Sabor</label><select id="flavor-select"></select></div><div class="dialog-price" id="dialog-price" aria-live="polite"><p class="product-price"><small></small> <strong></strong></p><p class="dialog-disclaimer" id="dialog-disclaimer"></p><p class="dialog-disclaimer" id="dialog-minimum" hidden></p></div><div class="dialog-actions"><button class="n-button stock-disabled" type="button" id="dialog-sold-out" disabled hidden>Esgotado</button><a class="n-button" id="dialog-order" href="${defaultWa}" target="_blank" rel="noopener">${waIcon}<span>${fullOrderLabel}</span></a><a class="text-link" id="dialog-product-page" hidden>Ver detalhes ${icon('arrow')}</a></div></div></div></dialog>
     <dialog class="cookie-lightbox" id="natal-photo-lightbox" aria-label="Foto do produto">
       <form method="dialog"><button class="icon-button dialog-close" aria-label="Fechar foto" autofocus>${icon('close')}</button></form>
       <img alt="" width="800" height="800">
@@ -2251,7 +2260,7 @@ function renderLlms() {
   }
   for (const ctx of natalPublico) {
     linhas.push(`- [${ctx.pagina.seo.title}](${site.url}${ctx.pagina.rota}): ${ctx.pagina.seo.description}${ctx.encerrada ? ' Agenda de Natal encerrada; contato geral.' : ''}`);
-    for (const { produto: p, variante: v } of ctx.itens) linhas.push(`  - ${v.referencia}: ${v.precoStatus === 'sob-consulta' ? 'sob consulta' : `${moneyCents(v.preco)} por ${v.unidade}`}.${p.taxaArte ? ` Taxa adicional de ${moneyCents(p.taxaArte)} ${p.taxaArteDescricao || 'por arte'}.` : ''}${v.minimo?.mensagem ? ` ${v.minimo.mensagem}` : ''}${v.prazo?.mensagem ? ` ${v.prazo.mensagem}` : ''}`);
+    for (const { produto: p, variante: v } of ctx.itens) linhas.push(`  - ${v.referencia}:${p.esgotado || v.esgotado ? ' Esgotado.' : ''} ${v.precoStatus === 'sob-consulta' ? 'sob consulta' : `${moneyCents(v.preco)} por ${v.unidade}`}.${p.taxaArte ? ` Taxa adicional de ${moneyCents(p.taxaArte)} ${p.taxaArteDescricao || 'por arte'}.` : ''}${v.minimo?.mensagem ? ` ${v.minimo.mensagem}` : ''}${v.prazo?.mensagem ? ` ${v.prazo.mensagem}` : ''}`);
   }
   return `# ${site.nome}
 
@@ -2304,11 +2313,12 @@ for (const produto of produtosComPagina) {
     writeFile(`${rota.slice(1)}index.html`, paginaProdutoNatal(colecao, produto));
     continue;
   }
-  const conteudo = layoutLegado && produto.id === 'caneca-globo-biscoitos'
+  const parcial = !produto.esgotado && produto.variantes.some(v => v.esgotado);
+  const conteudo = !parcial && layoutLegado && produto.id === 'caneca-globo-biscoitos'
     ? renderKitCanecaBiscoitos(colecao, produto)
-    : produto.id === 'biscoito-saquinho-decorado'
+    : !parcial && produto.id === 'biscoito-saquinho-decorado'
       ? renderBiscoitoSaquinhoPiloto(colecao, produto)
-      : produto.id === 'biscoito-saquinho'
+      : !parcial && produto.id === 'biscoito-saquinho'
         ? paginaProdutoNatal(colecao, produto, {
             css: 'natal-biscoito-saquinho-decorado.css',
             classe: 'natal-cookie-pilot',

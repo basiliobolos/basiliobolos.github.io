@@ -557,3 +557,50 @@
 }
 
 .natal .gallery-status { margin: 6px 0 0; text-align: center; color: var(--pine); font-size: .8rem; }
+
+/* Mantém as fotos e opções acessíveis mesmo sem estoque. */
+.natal .stock-badge {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #722637;
+  color: #fff;
+  font: 800 .8rem/1.3 "Nunito Sans", sans-serif;
+  letter-spacing: .03em;
+}
+.natal #dialog-photo > .stock-badge,
+.natal .product-photo-stage > .stock-badge {
+  position: absolute;
+  inset: 9px auto auto 9px;
+  z-index: 1;
+  pointer-events: none;
+}
+.natal .product-photo-stage:has(.stock-badge) img,
+.natal .related-card:has(.stock-badge) img { filter: saturate(.35); }
+.natal .product-card:has(.product-photo-stage > .stock-badge) :is(.product-open, .product-fallback-action) {
+  background: var(--paper);
+  border-color: var(--pine);
+  color: var(--pine);
+}
+.natal .product-card:has(.product-photo-stage > .stock-badge) :is(.product-open, .product-fallback-action):hover {
+  background: var(--pine-light);
+}
+.natal .n-button.stock-disabled:disabled {
+  background: #e6e5e0;
+  border-color: #e6e5e0;
+  color: #484741;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.natal .stock-partial { margin: 0 0 5px; color: var(--pine); font-size: .83rem; font-weight: 700; }
+.natal .cookie-option-copy .model-sold-out {
+  justify-self: start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f7e3e6;
+  color: #722637;
+  font-weight: 800;
+}
+.natal #dialog-photo:has(> .stock-badge:not([hidden])) img,
+.natal .cookie-option-card:has(.model-sold-out) img { filter: grayscale(.85); }
+.natal .cookie-order .stock-disabled { order: 1; }

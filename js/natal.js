@@ -136,7 +136,14 @@
         price = choice.cookiePrice;
         currentUnit.textContent = choice.cookieUnit;
         currentUnit.hidden = !choice.cookieUnit;
-        order.href = choice.cookieOrder;
+        if (order) {
+          const unavailable = !choice.cookieOrder;
+          order.hidden = unavailable;
+          const soldOut = root.querySelector('.cookie-order .stock-disabled');
+          if (soldOut) soldOut.hidden = !unavailable;
+          if (unavailable) order.removeAttribute('href');
+          else order.href = choice.cookieOrder;
+        }
         for (const panel of conditions) panel.hidden = panel.dataset.cookieConditionsFor !== model;
         const text = conditions.find(panel => !panel.hidden)?.dataset.cookieNote || '';
         note.textContent = text;
@@ -289,7 +296,11 @@
   galleryCounter.className = 'photo-counter';
   galleryCounter.hidden = true;
   galleryCounter.setAttribute('aria-hidden', 'true');
-  galleryPhoto.prepend(galleryTrack, galleryCounter);
+  const galleryBadge = document.createElement('span');
+  galleryBadge.className = 'stock-badge';
+  galleryBadge.textContent = 'Esgotado';
+  galleryBadge.hidden = true;
+  galleryPhoto.prepend(galleryTrack, galleryCounter, galleryBadge);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const cardGalleries = new WeakMap();
   const money = value => value == null ? 'Sob consulta' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
@@ -457,7 +468,12 @@
     setOptionalText(document.getElementById('dialog-minimum'), minimum?.estado === 'confirmado' ? minimum.mensagem : '');
 
     const order = document.getElementById('dialog-order');
-    const disabled = !data.encerrada && !option;
+    const unavailable = Boolean(current.esgotado || option?.esgotado);
+    galleryBadge.hidden = !unavailable;
+    const soldOut = unavailable && !data.encerrada;
+    order.hidden = soldOut;
+    document.getElementById('dialog-sold-out').hidden = !soldOut;
+    const disabled = soldOut || (!data.encerrada && !option);
     if (disabled) {
       order.removeAttribute('href');
       order.setAttribute('aria-disabled', 'true');
@@ -636,10 +652,10 @@
     slideFrames.clear();
     productPageLink.hidden = !current.paginaProduto;
     productPageLink.removeAttribute('href');
-    document.getElementById('dialog-title').textContent = current.nome;
+    document.getElementById('dialog-title').textContent = current.esgotado ? current.nome + ' · Esgotado' : current.nome;
     document.getElementById('dialog-description').textContent = current.descricao || '';
     document.getElementById('dialog-disclaimer').textContent = current.taxaArte ? `+ ${money(current.taxaArte)} ${current.taxaArteDescricao || 'por arte'}.` : '';
-    const options = current.variantes.map(v => new Option(`${v.nome} · ${priceLabel(v)}`, v.id));
+    const options = current.variantes.map(v => new Option(`${v.nome} · ${v.esgotado && !current.esgotado ? 'Esgotado' : priceLabel(v)}`, v.id));
     if (current.fotoGeral) options.unshift(new Option('Selecione...', ''));
     variant.replaceChildren(...options);
     document.getElementById('variant-field').hidden = options.length < 2;
@@ -648,7 +664,9 @@
     const anchoredId = card && anchor?.closest('.product-card') === card
       ? anchor.dataset.anchorVariant || (anchor === card && card.dataset.variantId)
       : null;
-    variant.value = anchoredId || (current.fotoGeral ? '' : chosenId);
+    const initial = current.variantes.find(v => v.id === chosenId);
+    const available = initial?.esgotado ? current.variantes.find(v => !v.esgotado) : initial;
+    variant.value = anchoredId || (current.fotoGeral ? '' : available?.id || chosenId);
     flavor.replaceChildren();
     delete flavor.dataset.variantKey;
     slides = buildSlides(current);
