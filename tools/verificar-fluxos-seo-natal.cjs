@@ -7,7 +7,8 @@ const http = require('node:http');
 const { chromium } = require('playwright');
 const { ancoraVersao, criarRegistro } = require('./natal-catalogo.cjs');
 const { executarGerador, fixtureAprovada } = require('./verificar-seo-natal.cjs');
-const data = require('../data/natal.json');
+// Os cenários de compra exercitam todos os itens. O bloqueio usa um cenário próprio.
+const data = { ...require('../data/natal.json'), esgotados: [], variantesEsgotadas: {} };
 const site = require('../data/site.json');
 const registro = criarRegistro(data, site);
 const servers = [];
@@ -486,6 +487,39 @@ async function pagina(browser, ctx, origin) {
   }
   await noJs.close();
 }
+async function estoque(browser) {
+  const id = 'chocotone-trufado';
+  const origin = await servir(executarGerador({
+    ...data, esgotados: [id], variantesEsgotadas: { 'caneca-mini-chocotone': ['kit-recheado'] }
+  }));
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(origin + '/natal/');
+  const card = page.locator(`[data-product="${id}"]`);
+  await page.locator('[data-privacy-reject]').click();
+  check(await card.locator('.product-photo-stage > .stock-badge').isVisible(), 'Selo no card esgotado');
+  await card.locator('.product-open').click();
+  await page.locator('#flavor-select').selectOption('leite-em-po');
+  const badge = page.locator('#dialog-photo > .stock-badge');
+  check(await badge.isVisible(), 'Foto do modal identifica o produto esgotado');
+  const order = page.locator('#dialog-order');
+  check(await page.locator('#dialog-sold-out:disabled').isVisible() && await order.isHidden()
+    && !await order.getAttribute('href') && !await order.getAttribute('data-order-reference'), 'Trocar recheio mantém o pedido bloqueado');
+  const ficha = await page.locator('#dialog-product-page').getAttribute('href');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-product="livro-polaroid"] .product-open').click();
+  check(await order.isVisible() && await order.getAttribute('href'), 'Produto disponível recupera o pedido');
+  check(await badge.isHidden(), 'O selo não persiste ao abrir outro produto');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-product="caneca-mini-chocotone"] .product-open').click();
+  await page.locator('#variant-select').selectOption('kit-recheado');
+  check(await badge.isVisible(), 'Foto indica o modelo esgotado');
+  await page.locator('#variant-select').selectOption('kit-recheado-caneca-2');
+  check(await badge.isHidden(), 'Foto do modelo disponível sem selo');
+  await page.goto(origin + ficha);
+  check(await page.locator('main .stock-disabled:disabled').isVisible() && !await page.locator('main [data-cookie-order]').count(), 'Ficha direta sem link de pedido');
+  await page.close();
+}
+
 async function estados(browser) {
   const f = fixtureAprovada();
   const origin = await servir(executarGerador(f.catalogo, f.site));
@@ -510,7 +544,7 @@ async function estados(browser) {
   await page.close();
 }
 async function chamadas(browser) {
-  const output = executarGerador(undefined, undefined, { preview: true });
+  const output = executarGerador(data, undefined, { preview: true });
   const origin = await servir(output);
   const end = Date.parse(data.divulgacao.fimExclusivo);
   const readNavigation = nav => ({
@@ -651,7 +685,7 @@ async function chamadas(browser) {
 }
 
 async function opcoesNoCelular(browser) {
-  const origin = await servir(executarGerador(undefined, undefined, { preview: true, legacyProductLayouts: true }));
+  const origin = await servir(executarGerador(data, undefined, { preview: true, legacyProductLayouts: true }));
   const product = data.produtos.find(p => p.id === 'caneca-globo-biscoitos');
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await desktop.goto(`${origin}/natal/`);
@@ -715,7 +749,7 @@ async function opcoesNoCelular(browser) {
     await locator.scrollIntoViewIfNeeded();
     const box = await locator.boundingBox();
     const x = box.x + box.width * .88;
-    const y = box.y + box.height / 2;
+    const y = box.y + box.height * .32; // Iniciar sobre a foto, fora das setas laterais.
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     for (let i = 1; i <= 5; i++) {
       await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - box.width * .14 * i, y }] });
@@ -747,7 +781,11 @@ async function opcoesNoCelular(browser) {
   check(!await enlargedPhoto.isVisible(), 'Arrastar mantém a ampliação fechada');
   const active = page.locator('#dialog-photo .photo-frame:not([aria-hidden]) img');
   const activeSource = await active.getAttribute('src');
+  await page.locator('#dialog-photo .photo-frame:only-child').waitFor();
+  await active.evaluate(image => image.decode());
+  await page.waitForTimeout(350); // Separar o toque do gesto de arraste no emulador móvel.
   await active.tap();
+  await enlargedPhoto.waitFor();
   check(await enlargedPhoto.isVisible() && (await enlargedPhoto.locator('img').getAttribute('src')).endsWith(activeSource), 'Toque amplia a foto atual');
   await enlargedPhoto.getByRole('button', { name: 'Fechar foto' }).tap();
   check(!await enlargedPhoto.isVisible() && await page.locator('#product-dialog').isVisible(), 'Fechar a foto mantém as opções abertas');
@@ -873,7 +911,7 @@ async function paginasIndividuais(browser, origin) {
   try {
     const soProdutos = process.argv.includes('--produtos');
     const urlInformada = process.env.NATAL_URL ? new URL(process.env.NATAL_URL).origin : null;
-    const servirPrevia = () => servir(executarGerador(undefined, undefined, { preview: true }));
+    const servirPrevia = () => servir(executarGerador(data, undefined, { preview: true }));
     browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
     const qa = {
       async newContext(options) { const context = await browser.newContext(options); await context.route('https://**', route => route.abort()); return context; },
@@ -885,8 +923,9 @@ async function paginasIndividuais(browser, origin) {
       return;
     }
     if (!process.argv.includes('--chamadas')) {
-      const origin = urlInformada || await servir(executarGerador());
+      const origin = urlInformada || await servir(executarGerador(data));
       for (const ctx of registro) await pagina(qa, ctx, origin);
+      await estoque(qa);
       await estados(qa);
       await opcoesNoCelular(qa);
       await paginasIndividuais(qa, await servirPrevia());

@@ -43,3 +43,5 @@
   .natal-feature-placeholder{font-size:.7rem;gap:8px;}
   .natal-feature-placeholder svg{width:30px;height:30px;}
 }
+.natal-feature-media .stock-badge{position:absolute;top:6px;left:6px;padding:4px 8px;border-radius:999px;background:#722637;color:#fff;font-size:.75rem;font-weight:800;}
+.natal-feature-media:has(.stock-badge) img{filter:saturate(.35);}

@@ -39,7 +39,20 @@ A coleção tem 26 produtos em cinco páginas. A agenda está aberta.
 A disponibilidade para cada data e o horário de retirada são combinados pelo WhatsApp.
 Preços, variantes, fotos e seleções ficam em `data/natal.json`.
 
+Para marcar produtos como **Esgotado**, use a lista no início de `data/natal.json`.
+Por exemplo, `"esgotados": ["mini-chocotone", "livro-polaroid"]` bloqueia todos os
+modelos e recheios desses dois produtos. Os kits têm IDs próprios e continuam
+disponíveis até serem incluídos na lista. Remova um ID para reabrir pedidos ou
+use `"esgotados": []` para retirar os bloqueios de produtos inteiros. A agenda geral continua valendo.
+
+Para bloquear só um modelo, liste os IDs das variantes em `variantesEsgotadas`,
+agrupados pelo ID do produto. Por exemplo, `"caneca-biscoitos": ["kit"]` bloqueia
+a caneca de boneco de neve nesse kit. Cada kit tem seu próprio cadastro. Remova
+a entrada correspondente para liberar o modelo. O bloqueio do produto inteiro
+prevalece sobre as variantes.
+
 Gere o site com `node tools/gerar.js`. Valide o catálogo antes do merge.
+O estoque muda no site quando o GitHub Pages publica o novo build.
 
 ```bash
 node tools/revisar-natal.cjs --check

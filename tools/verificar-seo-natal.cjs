@@ -46,6 +46,8 @@ function aprovarFixture(catalogo, site, options = {}) {
 }
 function fixtureAprovada(estado = 'aberta') {
   const catalogo = load('natal.json'); const site = load('site.json');
+  catalogo.esgotados = [];
+  catalogo.variantesEsgotadas = {};
   const image = '/assets/images/brand/logo.jpeg'; // Teste de encanamento, não aprovação de foto comercial.
   catalogo.ano = Number(new Intl.DateTimeFormat('en', { timeZone: 'America/Sao_Paulo', year: 'numeric' }).format(new Date()));
   catalogo.publicado = true;
@@ -94,6 +96,8 @@ function testar() {
     check(publicado.get('llms.txt').includes(vigente.agenda.mensagem), 'Resumo traz a agenda publicada no catálogo');
   }
   const real = clone(vigente);
+  real.esgotados = [];
+  real.variantesEsgotadas = {};
   real.publicado = false; // As simulações abaixo começam com a campanha fora do ar.
   const originalSource = fs.readFileSync(path.join(ROOT, 'data/natal.json'));
   const draftsPath = path.join(ROOT, 'data/natal-rascunhos.json');
@@ -277,7 +281,8 @@ function testar() {
       check(item.url === url && item.name === produto.nome && item.image === `${site.url}${capa}` && fichaPublica.includes(`rel="canonical" href="${url}"`), `${id}: nome, capa e URL canônica da ficha`);
       const precoVisivel = fichaPublica.match(/<strong data-cookie-current-price[^>]*>R\$ ([\d,]+)<\/strong>/)?.[1];
       check(item.offers.price === produto.variantes[0].preco && item.offers.priceCurrency === 'BRL' && item.offers.price === Number(precoVisivel?.replace(',', '.')), `${id}: preço da oferta igual ao preço visível`);
-      check(item.offers.availability === 'https://schema.org/LimitedAvailability' && item.offers.availableDeliveryMethod === 'https://schema.org/OnSitePickup', `${id}: disponibilidade limitada e retirada local`);
+      const disponibilidade = registro.find(ctx => ctx.pagina.id === 'colecao').produtos.find(p => p.id === id).esgotado ? 'OutOfStock' : 'LimitedAvailability';
+      check(item.offers.availability === `https://schema.org/${disponibilidade}` && item.offers.availableDeliveryMethod === 'https://schema.org/OnSitePickup', `${id}: disponibilidade do cadastro e retirada local`);
       check(!('priceValidUntil' in item.offers) && !('availabilityEnds' in item.offers), `${id}: Offer sem prazo oculto`);
       check(item.description === produto.descricao && !fichaPublica.includes('Encomendas até 20 de dezembro de 2026') && publicado.get('natal/index.html').includes(`href="${rota}">Ver ficha de `), `${id}: descrição sem aviso visível e link rastreável`);
       const aposPrazo = expirado.get(arquivo);
@@ -303,7 +308,59 @@ function testar() {
   check(multiProducts.length === 2 && multiProducts.some(p => p.id === pilotoId) && multiProducts.some(p => p.id === 'biscoito-saquinho'), 'Duas páginas escolhidas recebem links na prévia');
   const stamped = multi.get('natal/biscoito-saquinho/index.html');
   check((stamped.match(/data-cookie-photo-for/g) || []).length === 7 && stamped.includes('data-cookie-pilot'), 'Biscoito carimbado usa a galeria da página aprovada');
-  check(stamped.includes('R$ 2,90') && stamped.includes('R$ 3,20') && stamped.includes('Pedir pelo WhatsApp'), 'Biscoito carimbado mostra preços e ação');
+  const acaoCarimbado = vigente.esgotados?.includes('biscoito-saquinho') ? 'Esgotado' : 'Pedir pelo WhatsApp';
+  check(stamped.includes('R$ 2,90') && stamped.includes('R$ 3,20') && stamped.includes(acaoCarimbado), 'Biscoito carimbado mostra preços e ação');
+  for (const esgotados of [null, 'mini-chocotone', [123], ['inexistente'], ['mini-chocotone', 'mini-chocotone']]) {
+    rejects(() => lib.criarRegistro({ ...vigente, esgotados }, site), /esgotados/i);
+  }
+  const esgotados = ['mini-chocotone', 'logo-impressa', pilotoId, 'biscoito-saquinho', 'caneca-globo-biscoitos'];
+  const naCampanha = { now: new Date('2026-12-20T12:00:00Z') };
+  const semEstoque = executarGerador({ ...vigente, esgotados }, site, naCampanha);
+  const reaberto = executarGerador({ ...vigente, esgotados: [], variantesEsgotadas: {} }, site, naCampanha);
+  check(semEstoque.get('sitemap.xml') === reaberto.get('sitemap.xml'), 'Estoque não altera a indexação');
+  for (const ctx of registro) {
+    const arquivo = `${ctx.pagina.rota.slice(1)}index.html`;
+    const html = semEstoque.get(arquivo);
+    const dados = dataHtml(html);
+    const disponiveis = dataHtml(reaberto.get(arquivo));
+    assert.deepEqual(dados.produtos.map(p => p.id), disponiveis.produtos.map(p => p.id), 'Estoque preserva a ordem dos produtos');
+    check(dados.contatoGeral === disponiveis.contatoGeral && html.includes(dados.contatoGeral), 'Contato geral preservado');
+    for (const p of dados.produtos.filter(p => esgotados.includes(p.id))) {
+      check(p.esgotado && !html.includes(`data-product-id="${p.id}" data-variant-id=`), `${arquivo}: ${p.id} sem ação de pedido`);
+      for (const { referencia } of [...p.variantes, ...(p.sabores || [])]) {
+        const url = disponiveis.pedidos[referencia];
+        check(url && !(referencia in dados.pedidos) && !html.includes(url), `${arquivo}: pedido bloqueado até reposição de ${referencia}`);
+      }
+    }
+  }
+  const legado = executarGerador({ ...vigente, esgotados }, site, { preview: true, legacyProductLayouts: true });
+  for (const id of esgotados) {
+    const arquivo = `natal/${id}/index.html`;
+    for (const output of [semEstoque, legado]) {
+      const ficha = output.get(arquivo).match(/<main\b[\s\S]*?<\/main>/)?.[0];
+      check(ficha?.includes('Esgotado') && !ficha.includes('https://wa.me/'), `${id}: ficha esgotada sem URL de pedido ou orçamento`);
+    }
+    if (idsSnippets.has(id)) {
+      const oferta = output => jsonLd(output.get(arquivo)).find(item => item['@type'] === 'Product').offers;
+      check(oferta(semEstoque).availability === 'https://schema.org/OutOfStock' && oferta(reaberto).availability === 'https://schema.org/LimitedAvailability', `${id}: oferta acompanha reposição`);
+    }
+  }
+  const kitId = 'caneca-mini-chocotone';
+  const kitParcial = vigente.produtos.find(p => p.id === kitId);
+  const comVariantes = ids => ({ ...vigente, esgotados: [], variantesEsgotadas: { [kitId]: ids } });
+  rejects(() => lib.criarRegistro(comVariantes(['inexistente']), site), /variantesEsgotadas/);
+  const parcial = executarGerador(comVariantes([kitParcial.variantes[0].id]), site, naCampanha);
+  const dadosParciais = dataHtml(parcial.get('natal/index.html'));
+  const fichaParcial = parcial.get(`natal/${kitId}/index.html`);
+  check(fichaParcial.includes('model-sold-out') && parcial.get('natal/index.html').includes('2 de 3 modelos disponíveis'), 'Disponibilidade parcial na ficha e na vitrine');
+  for (const sabor of kitParcial.sabores) {
+    const disponivel = sabor.varianteId !== kitParcial.variantes[0].id;
+    check(Boolean(dadosParciais.pedidos[sabor.referencia]) === disponivel && fichaParcial.includes(encodeURIComponent(sabor.referencia)) === disponivel, 'Cada recheio acompanha o estoque do modelo');
+  }
+  const todos = executarGerador(comVariantes(kitParcial.variantes.map(v => v.id)), site, naCampanha);
+  check(todos.get(`natal/${kitId}/index.html`).includes('schema.org/OutOfStock'), 'Todos os modelos esgotados bloqueiam o kit');
+  const kitDisponivel = semEstoque.get('natal/caneca-mini-chocotone/index.html');
+  check(kitDisponivel.includes('data-cookie-order="https:') && jsonLd(kitDisponivel).find(item => item['@type'] === 'Product').offers.availability === 'https://schema.org/LimitedAvailability', 'Kit disponível mesmo com o mini chocotone avulso esgotado');
   check(!multi.get('natal/cartao-biscoito/index.html').includes('data-stamp-page'), 'A seleção múltipla deixa as outras páginas vazias');
   const badLinks = clone(real); badLinks.paginas[0].linksIds.push('pagina-ausente');
   rejects(() => executarGerador(badLinks, site), /linksIds/);

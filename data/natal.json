@@ -1,5 +1,7 @@
 {
   "ano": 2026,
+  "esgotados": ["globo-mini-biscoitos", "caneca-globo-biscoitos"],
+  "variantesEsgotadas": {},
   "snippetsProdutos": {
     "disponiveisAte": "2026-12-20",
     "ids": [

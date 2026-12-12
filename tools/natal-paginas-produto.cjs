@@ -1,5 +1,8 @@
 'use strict';
 
+const seloEsgotado = '<span class="stock-badge">Esgotado</span>';
+const botaoEsgotado = classe => `<button class="n-button stock-disabled ${classe}" type="button" disabled>Esgotado</button>`;
+
 const fotosDeCorte = new Set([
   'chocotone-trufado',
   'pao-mel-saquinho-grande',
@@ -47,6 +50,7 @@ function renderProdutoNatal(produto, { esc, site, waHref, waIcon, encerrada, ico
   };
 
   const compra = (variante, sabores) => {
+    if ((produto.esgotado || variante.esgotado) && !encerrada) return botaoEsgotado('item-pedir');
     if (encerrada || !sabores.length) {
       return `<a class="n-button item-pedir" href="${esc(waHref(encerrada ? '' : mensagem(variante.referencia)))}" target="_blank" rel="noopener">${waIcon} ${acao}</a>`;
     }
@@ -86,7 +90,7 @@ function renderProdutoNatal(produto, { esc, site, waHref, waIcon, encerrada, ico
     <a class="item-back" href="/natal/#${esc(ancora)}">${icon('arrow')} Voltar ao catálogo de Natal</a>
     <div class="item-layout">
       <header class="item-intro">
-        <h1>${esc(produto.nome)}</h1>
+        ${produto.esgotado ? seloEsgotado : ''}<h1>${esc(produto.nome)}</h1>
         <p>${esc(produto.descricao)}</p>
       </header>
       <div class="item-capa">${capa ? foto(capa, { capa: true }) : '<p>Foto em breve</p>'}</div>
@@ -164,7 +168,7 @@ function renderProdutoNatalDetalhado(produto, {
   esc, site, waHref, waIcon, encerrada, icon, preco, moeda, condicoes, ancora, pedido, orcamento, ano
 }) {
   const { variantes } = produto;
-  const primeiro = variantes[0];
+  const primeiro = variantes.find(v => !v.esgotado) || variantes[0];
   const multiplosModelos = variantes.length > 1;
   const temSabores = Boolean(produto.sabores?.length);
   const corporativo = produto.publicos.includes('corporativo');
@@ -185,23 +189,23 @@ function renderProdutoNatalDetalhado(produto, {
   const detalhesModelo = modelo => modelo.detalhes && ![produto.detalhes, produto.descricao].includes(modelo.detalhes) ? modelo.detalhes : '';
   const notasDoModelo = modelo => [modelo.minimo?.mensagem, modelo.prazo?.mensagem].filter(Boolean).join(' ');
   const dadosDaEscolha = (modelo, sabor) => `data-cookie-price="${esc(precoDoSabor(modelo, sabor))}"
-          data-cookie-unit="${esc(unidadeDoPreco(modelo, sabor))}" data-cookie-order="${esc(link(sabor || modelo))}"`;
+          data-cookie-unit="${esc(unidadeDoPreco(modelo, sabor))}"${(produto.esgotado || modelo.esgotado) && !encerrada ? '' : ` data-cookie-order="${esc(link(sabor || modelo))}"`}`;
 
-  const modelos = variantes.map((modelo, index) => {
+  const modelos = variantes.map(modelo => {
     const input = `<input class="sr-only" type="radio" name="modelo" value="${esc(modelo.id)}" data-cookie-option="${esc(modelo.id)}"
-          data-cookie-name="${esc(modelo.nome)}" data-cookie-details="${esc(detalhesModelo(modelo))}" ${dadosDaEscolha(modelo)}${index === 0 ? ' checked' : ''}${multiplosModelos ? '' : ' hidden'}>`;
+          data-cookie-name="${esc(modelo.nome)}" data-cookie-details="${esc(detalhesModelo(modelo))}" ${dadosDaEscolha(modelo)}${modelo === primeiro ? ' checked' : ''}${multiplosModelos ? '' : ' hidden'}>`;
     if (!multiplosModelos) return input;
     const foto = mostraMiniaturas && modelo.imagem
       ? `<img src="${esc(modelo.imagem)}" alt="" width="58" height="58" loading="lazy" decoding="async">` : '';
     return `<label class="cookie-option">${input}
         <span class="cookie-option-card${foto ? '' : ' cookie-option-card--text'}">
-          ${foto}<span class="cookie-option-copy"><strong>${esc(modelo.nome)}</strong><small>${temSabores && preco(modelo) !== 'Sob consulta' ? 'A partir de ' : ''}${esc(preco(modelo))}</small></span>
+          ${foto}<span class="cookie-option-copy"><strong>${esc(modelo.nome)}</strong>${modelo.esgotado && !produto.esgotado ? '<small class="model-sold-out">Esgotado</small>' : ''}<small>${temSabores && preco(modelo) !== 'Sob consulta' ? 'A partir de ' : ''}${esc(preco(modelo))}</small></span>
           <span class="cookie-option-mark" aria-hidden="true"></span>
         </span>
       </label>`;
   }).join('\n');
 
-  const seletoresDeRecheio = variantes.map((modelo, index) => {
+  const seletoresDeRecheio = variantes.map(modelo => {
     const sabores = saboresPorModelo.get(modelo.id);
     const fotosDoModelo = new Set([modelo, ...(modelo.galeria || [])].map(foto => foto.imagem));
     const opcoes = sabores.map(sabor => {
@@ -211,17 +215,17 @@ function renderProdutoNatalDetalhado(produto, {
       return `<option value="${esc(sabor.id)}" data-cookie-flavor-key="${esc(sabor.saborId || sabor.id)}"${imagem ? ` data-cookie-image="${esc(imagem)}"` : ''}
           ${dadosDaEscolha(modelo, sabor)}>${esc(rotulo)}</option>`;
     }).join('');
-    return sabores.length ? `<label class="cookie-flavors" data-cookie-flavors-for="${esc(modelo.id)}"${index ? ' hidden' : ''}>
-        <span>${rotuloSabor}</span><select${index ? ' disabled' : ''}>${opcoes}</select>
+    return sabores.length ? `<label class="cookie-flavors" data-cookie-flavors-for="${esc(modelo.id)}"${modelo !== primeiro ? ' hidden' : ''}>
+        <span>${rotuloSabor}</span><select${modelo !== primeiro ? ' disabled' : ''}>${opcoes}</select>
       </label>` : '';
   }).join('\n');
 
-  const regras = variantes.map((modelo, index) => {
+  const regras = variantes.map(modelo => {
     const termos = condicoes(produto, modelo, corporativo);
     const nota = notasDoModelo(modelo);
     if (!termos && !nota) return '';
     const copiarNota = `data-cookie-note="${esc(nota)}"`;
-    return `<div data-cookie-conditions-for="${esc(modelo.id)}" ${copiarNota}${index ? ' hidden' : ''}>${termos ? `<details class="cookie-extra">
+    return `<div data-cookie-conditions-for="${esc(modelo.id)}" ${copiarNota}${modelo !== primeiro ? ' hidden' : ''}>${termos ? `<details class="cookie-extra">
         <summary>${icon(kit ? 'gift' : 'list')} Detalhes ${icon('chevron')}</summary>
         ${termos}
       </details>` : ''}</div>`;
@@ -230,8 +234,8 @@ function renderProdutoNatalDetalhado(produto, {
   const primeiraEscolha = saboresPorModelo.get(primeiro.id)[0];
   const primeiraUnidade = unidadeDoPreco(primeiro, primeiraEscolha);
   const avisoInicial = notasDoModelo(primeiro);
-  const fallback = !encerrada && (multiplosModelos || temSabores)
-    ? `<noscript><section class="cookie-extra"><h2>Opções para pedir</h2><ul>${variantes.flatMap(modelo => {
+  const fallback = !encerrada && !produto.esgotado && (multiplosModelos || temSabores)
+    ? `<noscript><section class="cookie-extra"><h2>Opções para pedir</h2><ul>${variantes.filter(modelo => !modelo.esgotado).flatMap(modelo => {
         const sabores = saboresPorModelo.get(modelo.id);
         return (sabores.length ? sabores : [modelo]).map(escolha => `<li><a class="text-link" href="${esc(link(escolha))}" target="_blank" rel="noopener">${esc(escolha === modelo ? modelo.nome : `${modelo.nome} · ${escolha.nome}`)} · ${esc(precoDoSabor(modelo, escolha))}</a></li>`);
       }).join('')}</ul></section></noscript>` : '';
@@ -241,7 +245,7 @@ function renderProdutoNatalDetalhado(produto, {
     <div class="cookie-layout">
       <header class="cookie-heading">
         <p class="cookie-eyebrow">${icon(corporativo ? 'bag' : kit ? 'gift' : 'tree')} Natal ${ano}${corporativo ? ' <span>·</span> Empresas' : kit ? ' <span>·</span> Kits' : ''}</p>
-        <h1>${esc(produto.nome)}</h1>
+        ${produto.esgotado ? seloEsgotado : ''}<h1>${esc(produto.nome)}</h1>
         <p class="cookie-description">${esc(produto.descricao)}</p>
       </header>
       ${renderGaleriaProduto(produto, fotos, { esc, icon })}
@@ -257,9 +261,10 @@ function renderProdutoNatalDetalhado(produto, {
           </div>
           <p class="fee-note" data-cookie-model-note${avisoInicial ? '' : ' hidden'}>${esc(avisoInicial)}</p>${taxa}
           <div class="cookie-order">
+            ${!encerrada && !produto.esgotado && variantes.some(v => v.esgotado) ? '<button class="n-button cookie-order-button stock-disabled" type="button" disabled hidden>Esgotado</button>' : ''}
             <span class="cookie-order-price"><small data-cookie-current-unit${primeiraUnidade ? '' : ' hidden'}>${esc(primeiraUnidade)}</small>
               <strong data-cookie-current-price aria-live="polite">${esc(precoDoSabor(primeiro, primeiraEscolha))}</strong></span>
-            <a class="n-button cookie-order-button" data-cookie-order-link href="${esc(link(primeiraEscolha || primeiro))}" target="_blank" rel="noopener">${waIcon}<span>${acao}</span></a>
+            ${produto.esgotado && !encerrada ? botaoEsgotado('cookie-order-button') : `<a class="n-button cookie-order-button" data-cookie-order-link href="${esc(link(primeiraEscolha || primeiro))}" target="_blank" rel="noopener">${waIcon}<span>${acao}</span></a>`}
           </div>
         </div>
         ${fallback}${regras}
@@ -299,11 +304,12 @@ function renderBiscoitoCarimbado(produto, {
   const pontos = fotos.map((media, index) =>
     '<button type="button" aria-label="Ver foto ' + (index + 1) + ': ' + esc(rotulo(media)) + '"></button>'
   ).join('\n');
+  const semPedido = encerrada || produto.esgotado;
   const opcoes = produto.variantes.map((variante, index) => {
     const imagem = fotos.find(media => media.varianteId === variante.id);
-    const valor = encerrada ? variante.id : pedido(variante.referencia);
+    const valor = semPedido ? variante.id : pedido(variante.referencia);
     return '<label class="cookie-option">' +
-      '\n        <input class="sr-only" type="radio" name="' + (encerrada ? 'modelo' : 'text') + '" value="' + esc(valor) + '" data-cookie-option="' + esc(variante.id) + '" data-cookie-name="' + esc(variante.nome) + '" data-cookie-price="' + esc(preco(variante)) + '" data-cookie-details="' + esc(variante.detalhes || produto.detalhes) + '"' + (index === 0 ? ' checked' : '') + '>' +
+      '\n        <input class="sr-only" type="radio" name="' + (semPedido ? 'modelo' : 'text') + '" value="' + esc(valor) + '" data-cookie-option="' + esc(variante.id) + '" data-cookie-name="' + esc(variante.nome) + '" data-cookie-price="' + esc(preco(variante)) + '" data-cookie-details="' + esc(variante.detalhes || produto.detalhes) + '"' + (index === 0 ? ' checked' : '') + '>' +
       '\n        <span class="cookie-option-card">' +
       '\n          <img src="' + esc(imagem?.imagem || '') + '" alt="" width="72" height="72" loading="lazy" decoding="async">' +
       '\n          <span class="cookie-option-copy"><strong>' + esc(variante.nome) + '</strong><small>' + esc(preco(variante)) + ' por unidade</small></span>' +
@@ -312,9 +318,9 @@ function renderBiscoitoCarimbado(produto, {
   }).join('\n');
   const first = produto.variantes[0];
   const min = produto.minimo?.estado === 'confirmado' ? produto.minimo.mensagem : '';
-  const formTag = encerrada ? 'div' : 'form';
-  const formAttrs = encerrada ? '' : ' action="' + esc(waHref().split('?')[0]) + '" method="get" target="_blank" rel="noopener"';
-  const order = encerrada
+  const formTag = semPedido ? 'div' : 'form';
+  const formAttrs = semPedido ? '' : ' action="' + esc(waHref().split('?')[0]) + '" method="get" target="_blank" rel="noopener"';
+  const order = produto.esgotado && !encerrada ? botaoEsgotado('cookie-order-button') : encerrada
     ? '<a class="n-button cookie-order-button" href="' + esc(waHref()) + '" target="_blank" rel="noopener">' + waIcon + '<span>Contato geral</span></a>'
     : '<button class="n-button cookie-order-button" type="submit">' + waIcon + '<span>Pedir pelo WhatsApp</span></button>';
   return '<main class="cookie-page" data-cookie-pilot id="conteudoPrincipal" tabindex="-1">' +
@@ -335,7 +341,7 @@ function renderBiscoitoCarimbado(produto, {
     '\n      <section class="cookie-info">' +
     '\n        <header class="cookie-heading">' +
     '\n          <p class="cookie-eyebrow">' + icon('tree') + ' Natal ' + ano + ' <span>·</span> Biscoitos</p>' +
-    '\n          <h1>' + esc(produto.nome) + '</h1>' +
+    '\n          ' + (produto.esgotado ? seloEsgotado : '') + '<h1>' + esc(produto.nome) + '</h1>' +
     '\n          <p class="cookie-description">' + esc(produto.descricao) + '</p>' +
     '\n          <p class="cookie-gift-note">' + icon('gift') + ' ' + esc(produto.detalhes) + '</p>' +
     '\n        </header>' +
@@ -369,4 +375,4 @@ function renderBiscoitoCarimbado(produto, {
     '\n  </main>';
 }
 
-module.exports = { renderProdutoNatal, renderProdutoNatalDetalhado, renderBiscoitoCarimbado };
+module.exports = { seloEsgotado, botaoEsgotado, renderProdutoNatal, renderProdutoNatalDetalhado, renderBiscoitoCarimbado };
